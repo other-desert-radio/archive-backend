@@ -6,5 +6,5 @@
    4. set UID and GID via `id -u` and `id -g` respectiely
 
 2. `docker compose up -d --build`
-3. run `./scripts/migrate-all`
+3. run `./scripts/run-migrations`
 4. run `./scripts/create-admin`
