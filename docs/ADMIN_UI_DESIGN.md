@@ -957,3 +957,7 @@ list after an association conflict. Shows must be unlinked separately; the modal
 never changes associations. Successful deletion removes the row and announces
 the name. Browser coverage lives in `integration-tests/specials.spec.ts` at
 desktop, 390px, and 320px.
+
+DJ create/edit forms include an optional alternate title immediately after the
+main title. It is search-only metadata: DJ resource search and Show DJ pickers
+match it, while cards, table cells and picker labels display the main title.

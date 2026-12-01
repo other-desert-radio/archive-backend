@@ -12,7 +12,7 @@ const submitForm = async (form: FormData) => {
 	const body = Buffer.from(await request.arrayBuffer());
 	const app = Fastify({ logger: false });
 	await app.register(multipart, {
-		limits: { fileSize: Infinity, files: 1, fields: 8, parts: 9 },
+		limits: { fileSize: Infinity, files: 1, fields: 9, parts: 10 },
 	});
 	app.post("/", async (routeRequest) => parseModifyDJMultipart(routeRequest));
 	const response = await app.inject({
@@ -29,6 +29,7 @@ const completeForm = () => {
 	const form = new FormData();
 	form.append("id", "42");
 	form.append("title", "DJ Updated");
+	form.append("alt_title", "Alias");
 	form.append("bio", "Updated bio");
 	form.append("tags", "dance, house");
 	form.append("socials", "@dj-updated");
@@ -54,6 +55,7 @@ describe("parseModifyDJMultipart", () => {
 			form: {
 				id: 42,
 				title: "DJ Updated",
+				alt_title: "Alias",
 				bio: "Updated bio",
 				tags: ["dance", "house"],
 				socials: "@dj-updated",
@@ -87,6 +89,7 @@ describe("parseModifyDJMultipart", () => {
 			form: {
 				id: 42,
 				title: "DJ Updated",
+				alt_title: "Alias",
 				bio: "Updated bio",
 				tags: [],
 				removeImage: true,

@@ -28,6 +28,7 @@ export const getDJSearchValue = (dj: DJsAdminRow, tags: TagsJSON[]): string => {
 	return [
 		dj.id,
 		dj.title,
+		dj.alt_title,
 		dj.image_small,
 		dj.image_large,
 		dj.showTitle,

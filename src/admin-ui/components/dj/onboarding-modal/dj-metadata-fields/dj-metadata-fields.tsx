@@ -5,6 +5,7 @@ type TextField = { value: string; onChange: (value: string) => void };
 type Props = {
 	idPrefix: string;
 	title: TextField;
+	altTitle: TextField;
 	showTitle: TextField;
 	showDescription: TextField;
 	socials: TextField;
@@ -16,6 +17,7 @@ type Props = {
 export const DJMetadataFields = ({
 	idPrefix,
 	title,
+	altTitle,
 	showTitle,
 	showDescription,
 	socials,
@@ -29,6 +31,12 @@ export const DJMetadataFields = ({
 			label="title"
 			{...title}
 			required
+		/>
+		<LabeledFormControl
+			id={`${idPrefix}-alt-title-input`}
+			name="alt_title"
+			label="alternate title"
+			{...altTitle}
 		/>
 		<LabeledFormControl
 			id={`${idPrefix}-show-title-input`}

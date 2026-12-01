@@ -68,6 +68,7 @@ export const SearchableMultiSelect = ({
 				query,
 				options.filter((option) => !selectedIds.includes(option.id)),
 				(option) => option.label,
+				(option) => `${option.label} ${option.searchText}`,
 			),
 		[options, query, selectedIds],
 	);

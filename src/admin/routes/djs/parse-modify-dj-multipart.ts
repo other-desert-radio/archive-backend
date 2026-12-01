@@ -7,6 +7,7 @@ import type { DJImageUpload } from "./validate-dj-image.js";
 type ModifyDJMultipartFields = {
 	id?: string;
 	title?: string;
+	alt_title?: string;
 	bio?: string;
 	tags?: string;
 	socials?: string;
@@ -27,6 +28,7 @@ export type ModifyDJMultipartResult =
 const textFields = new Set([
 	"id",
 	"title",
+	"alt_title",
 	"bio",
 	"tags",
 	"socials",
@@ -107,6 +109,9 @@ export const parseModifyDJMultipart = async (
 		form: {
 			id: Number(fields.id),
 			title: fields.title ?? "",
+			...(fields.alt_title === undefined
+				? {}
+				: { alt_title: fields.alt_title }),
 			bio: fields.bio ?? "",
 			tags: splitCommaSeparated(fields.tags ?? ""),
 			...(fields.socials?.trim() === "" || fields.socials === undefined

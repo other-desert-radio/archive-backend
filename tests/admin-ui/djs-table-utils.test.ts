@@ -10,6 +10,7 @@ const djs = [
 		id: 2,
 		createdAt: "2026-01-02T00:00:00.000Z",
 		title: "Zulu",
+		alt_title: "Secret Alias",
 		bio: "Late night",
 		socials: "@zulu",
 		showTitle: "Night Drive",
@@ -37,6 +38,11 @@ describe("DJ table helpers", () => {
 		expect(
 			filterDJs(djs, "DANCE", [{ id: 1, title: "Dance", color: "#f0f" }]),
 		).toEqual([djs[0]]);
+	});
+
+	test("searches alternate titles without changing the main title", () => {
+		expect(filterDJs(djs, "SECRET ALIAS", [])).toEqual([djs[0]]);
+		expect(djs[0].title).toBe("Zulu");
 	});
 
 	test("sorts without mutating the source array", () => {

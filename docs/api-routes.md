@@ -454,14 +454,15 @@ when a tag is associated with a Mixcloud genre; absent database values are
 omitted from the JSON response.
 
 `POST /api/admin/create-dj` accepts `multipart/form-data` with required `title`
-and optional `bio`, `tags`, `socials`, `showTitle`, and `showDescription` text
-fields, and an optional `image` file field. Tags are submitted as a
-comma-separated string. JSON requests are no longer accepted by this route.
-Admin API request logs include the request method, URL, content type, content
-length, and user agent. DJ multipart logs include field names and safe file
-metadata such as filename, MIME type, and byte length, but never image bytes or
-form contents. Application events use readable labels such as `[DJ Creation]`
-and `[DJ Creation [image upload]]` and include a shortened browser identifier.
+and optional `alt_title`, `bio`, `tags`, `socials`, `showTitle`, and
+`showDescription` text fields, and an optional `image` file field. Tags are
+submitted as a comma-separated string. JSON requests are no longer accepted by
+this route. Admin API request logs include the request method, URL, content
+type, content length, and user agent. DJ multipart logs include field names and
+safe file metadata such as filename, MIME type, and byte length, but never image
+bytes or form contents. Application events use readable labels such as
+`[DJ Creation]` and `[DJ Creation [image upload]]` and include a shortened
+browser identifier.
 
 `POST /api/admin/modify-dj` accepts multipart form data with required numeric
 `id`, `title`, `tags`, and boolean `removeImage` fields, plus optional `bio`. It
@@ -471,7 +472,7 @@ direct-tag set without changing tags inherited from linked shows. An optional
 `image` is validated and processed like DJ creation; omitting it preserves the
 current image unless `removeImage` is true, which clears both stored WebP
 variants. A request cannot both upload an image and request its removal. The
-multipart limit permits all eight documented text fields and one optional image
+multipart limit permits all nine documented text fields and one optional image
 file. Successful edits return `200` with the admin DJ shape; an unknown DJ
 returns `404 { "error": "Not Found" }`.
 
@@ -851,3 +852,7 @@ pending uploads. Unknown timestamps are omitted from provider fields.
 Preparation returns the pending `tracklist`; reviewed saves accept an optional
 replacement tracklist, which changes only the archive. Omission retains the
 pending tracklist.
+
+DJ create/edit accepts optional plain-text `alt_title` for search aliases.
+Values are trimmed; blank or omitted values clear the alias on edit. Admin DJ
+responses omit `alt_title` when unset. It never replaces the main `title`.

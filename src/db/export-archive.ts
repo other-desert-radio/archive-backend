@@ -79,6 +79,7 @@ export type ArchiveShowDetail = {
 };
 
 export type ArchiveDJBrief = {
+	alt_title?: string;
 	id: number;
 	title: string;
 	image_small?: string;
@@ -242,6 +243,7 @@ export const buildArchiveDocuments = ({
 		return {
 			id: dj.id,
 			title: dj.title,
+			...(dj.alt_title == null ? {} : { alt_title: dj.alt_title }),
 			...imageVariantsForDJ(dj.id),
 			tagIds,
 		};
@@ -250,6 +252,7 @@ export const buildArchiveDocuments = ({
 		return {
 			id: dj.id,
 			title: dj.title,
+			...(dj.alt_title == null ? {} : { alt_title: dj.alt_title }),
 			...imageVariantsForDJ(dj.id),
 			bio: dj.bio === null ? null : sanitizeArchiveHtml(dj.bio),
 			...(dj.socials === null

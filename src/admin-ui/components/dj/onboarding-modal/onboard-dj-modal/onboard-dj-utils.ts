@@ -2,6 +2,7 @@ import { splitCommaSeparated } from "../../../../../utils/index.js";
 
 export type CreateDJForm = {
 	title: string;
+	alt_title?: string;
 	bio?: string;
 	tags?: string[];
 	socials?: string;
@@ -12,6 +13,7 @@ export type CreateDJForm = {
 
 export type OnboardDJFieldValues = {
 	title: string;
+	alt_title?: string;
 	image?: File;
 	tags: string[];
 	tagDraft: string;
@@ -40,6 +42,7 @@ export const buildCreateDJRequest = (
 
 	return {
 		title: fields.title.trim(),
+		...(fields.alt_title?.trim() ? { alt_title: fields.alt_title.trim() } : {}),
 		bio: fields.bio.trim(),
 		...(socials === "" ? {} : { socials }),
 		...(showTitle === "" ? {} : { showTitle }),

@@ -7,10 +7,11 @@ export const findAutocompleteMatches = <T,>(
 	draft: string,
 	options: T[],
 	getTitle: (option: T) => string,
+	getSearchText: (option: T) => string = getTitle,
 ): T[] => {
 	const query = normalize(draft);
 	return options
-		.filter((option) => normalize(getTitle(option)).includes(query))
+		.filter((option) => normalize(getSearchText(option)).includes(query))
 		.sort((first, second) => {
 			const firstPrefix = normalize(getTitle(first)).startsWith(query);
 			const secondPrefix = normalize(getTitle(second)).startsWith(query);

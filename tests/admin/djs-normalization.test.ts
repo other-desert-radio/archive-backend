@@ -6,6 +6,7 @@ describe("normalizeCreateDJRequest", () => {
 		expect(
 			normalizeCreateDJRequest({
 				title: " DJ New ",
+				alt_title: " Alias ",
 				image: " image.jpg ",
 				tags: [" dance ", "", "  ", "house"],
 				socials: " @dj-new ",
@@ -15,6 +16,7 @@ describe("normalizeCreateDJRequest", () => {
 			}),
 		).toEqual({
 			title: "DJ New",
+			alt_title: "Alias",
 			image: "image.jpg",
 			tags: ["dance", "house"],
 			socials: "@dj-new",
@@ -36,6 +38,7 @@ describe("normalizeCreateDJRequest", () => {
 			}),
 		).toEqual({
 			title: "DJ New",
+			alt_title: null,
 			image: null,
 			tags: [],
 			socials: null,
@@ -54,6 +57,7 @@ describe("normalizeCreateDJRequest", () => {
 			}),
 		).toEqual({
 			title: "DJ New",
+			alt_title: null,
 			image: null,
 			tags: ["Dance", "dance"],
 			socials: null,

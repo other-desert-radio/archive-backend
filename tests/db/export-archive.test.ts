@@ -378,6 +378,7 @@ describe("archive export documents", () => {
 					id: 1,
 					createdAt: new Date("2026-01-01T00:00:00.000Z"),
 					title: "DJ One",
+					alt_title: "Alias",
 					bio: "<p>Bio</p><script>bad()</script>",
 					image_small: Buffer.from("portrait-small"),
 					image_large: Buffer.from("portrait-large"),
@@ -447,6 +448,7 @@ describe("archive export documents", () => {
 			{
 				id: 1,
 				title: "DJ One",
+				alt_title: "Alias",
 				image_small: "assets/djs/1_small.webp",
 				image_large: "assets/djs/1_large.webp",
 				tagIds: [2, 4],
@@ -456,6 +458,7 @@ describe("archive export documents", () => {
 		expect(documents.djs[0]).toEqual({
 			id: 1,
 			title: "DJ One",
+			alt_title: "Alias",
 			image_small: "assets/djs/1_small.webp",
 			image_large: "assets/djs/1_large.webp",
 			bio: "<p>Bio</p>",
@@ -593,11 +596,12 @@ describe("archive export writer", () => {
 		const logs: string[] = [];
 		await writeArchiveDocuments(
 			{
-				djsBrief: [{ id: 1, title: "DJ One", tagIds: [] }],
+				djsBrief: [{ id: 1, title: "DJ One", alt_title: "Alias", tagIds: [] }],
 				djs: [
 					{
 						id: 1,
 						title: "DJ One",
+						alt_title: "Alias",
 						bio: "Bio",
 						shows: [],
 						tagIds: [],
@@ -634,7 +638,7 @@ describe("archive export writer", () => {
 			JSON.parse(
 				await readFile(path.join(resourceDirectory, "djs_brief.json"), "utf8"),
 			).data,
-		).toEqual([{ id: 1, title: "DJ One", tagIds: [] }]);
+		).toEqual([{ id: 1, title: "DJ One", alt_title: "Alias", tagIds: [] }]);
 		expect(
 			await readFile(path.join(resourceDirectory, "djs", "1.json"), "utf8"),
 		).toContain('"title": "DJ One"');

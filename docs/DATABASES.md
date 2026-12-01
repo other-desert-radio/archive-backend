@@ -49,6 +49,11 @@ an eligible DJ removes their direct tag associations. Mixcloud tracking uses
 timestamps; see the
 [tracking deletion contract](MIXCLOUD_IMPORT.md#consistency-and-deletion).
 
+Migration `0051_add_dj_alt_title` adds nullable text `djs.alt_title` for an
+optional search alias. Existing DJs start with NULL. Apply this migration before
+deploying the updated DJ routes and exports; startup does not migrate. Rollback
+drops stored aliases while preserving other DJ metadata.
+
 ## Archive dataset versions
 
 Migration `0040_add_archive_dataset_versions` adds `archive_dataset_versions`,

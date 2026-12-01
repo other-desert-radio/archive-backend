@@ -29,6 +29,7 @@ test.beforeEach(async ({ page }) => {
 				{
 					id: 1,
 					title: "Modal test DJ",
+					alt_title: "Hidden Alias",
 					bio: "Original bio",
 					createdAt: "2026-09-29T00:00:00Z",
 					tags: [],
@@ -458,4 +459,34 @@ test("Show duration accepts clock input and sends seconds", async ({
 	await expect(duration).toHaveValue("1:02:03");
 	await form.getByRole("button", { name: "Cancel", exact: true }).click();
 	await expect(page.getByRole("alertdialog")).toBeVisible();
+});
+
+test("Show DJ picker matches alternate titles but keeps main labels and completion", async ({
+	page,
+}) => {
+	await page.goto("/admin/#shows");
+	await page.getByRole("button", { name: "+ show", exact: true }).click();
+	const form = page.getByRole("dialog", { name: "Upload Show" });
+	const input = form.getByRole("combobox", { name: "Search DJs" });
+	await input.fill("HIDDEN ALIAS");
+	await expect(
+		form.getByRole("option", { name: "Modal test DJ", exact: true }),
+	).toBeVisible();
+	await expect(form.getByRole("listbox")).not.toContainText("Hidden Alias");
+	await input.press("Enter");
+	await expect(
+		form.getByRole("button", { name: "Remove Modal test DJ", exact: true }),
+	).toBeVisible();
+	await input.click();
+	await expect(
+		form.getByRole("option", { name: "Modal test DJ", exact: true }),
+	).toHaveCount(0);
+	await form
+		.getByRole("button", { name: "Remove Modal test DJ", exact: true })
+		.click();
+	await input.fill("Modal");
+	await input.press("Tab");
+	await expect(
+		form.getByRole("button", { name: "Remove Modal test DJ", exact: true }),
+	).toBeVisible();
 });

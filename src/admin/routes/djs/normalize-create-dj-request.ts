@@ -3,6 +3,7 @@ import type { CreateDJRequest } from "./types.js";
 
 export type NormalizedCreateDJRequest = {
 	title: string;
+	alt_title: string | null;
 	image: string | null;
 	tags: string[];
 	socials: string | null;
@@ -24,6 +25,7 @@ export type NormalizedCreateDJRequest = {
 export const normalizeCreateDJRequest = (
 	request: CreateDJRequest,
 ): NormalizedCreateDJRequest => {
+	const altTitle = request.alt_title?.trim();
 	const image = request.image?.trim();
 	const socials = request.socials?.trim();
 	const showTitle = request.showTitle?.trim();
@@ -31,6 +33,7 @@ export const normalizeCreateDJRequest = (
 
 	return {
 		title: request.title.trim(),
+		alt_title: undefinedOrEmpty(altTitle) ? null : altTitle,
 		image: undefinedOrEmpty(image) ? null : image,
 		tags:
 			request.tags?.map((tag) => tag.trim()).filter((tag) => tag !== "") ?? [],
