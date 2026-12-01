@@ -149,7 +149,7 @@ reviewed, `scripts/run-migrations` applies them together. See
 Build and start the API after migrating:
 
 ```sh
-docker compose -f compose.yml -f compose.remote.yml up -d --build
+scripts/build-container-deployed
 curl --fail http://localhost:3000/health
 docker compose logs --tail=100 api
 ```

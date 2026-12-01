@@ -506,10 +506,9 @@ another publisher or an interactive editing workflow.
 ### Publication operation and recovery
 
 Apply reviewed database migrations before starting publication, then build and
-start the local API with `scripts/build-container`. The build helpers use the
-base Compose file without inspecting publication settings. For remote startup,
-use `scripts/setup-server` or explicitly select the SSH overlay with
-`docker compose -f compose.yml -f compose.remote.yml up -d --build`. Publication
+start the local API with `scripts/build-container`, which uses the base Compose
+file. For remote startup, use `scripts/build-container-deployed` to include the
+SSH credential mounts, or `scripts/setup-server` for initial setup. Publication
 is restricted to authenticated admins. The header appears for pending archive
 revisions; confirming Publish starts a durable server job. Closing or refreshing
 the page does not cancel it. Reopen the control to view progress and retained
