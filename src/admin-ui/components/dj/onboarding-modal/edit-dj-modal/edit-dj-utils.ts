@@ -3,6 +3,7 @@ import { splitCommaSeparated } from "../../../../../utils/index.js";
 export type EditDJForm = {
 	id: number;
 	title: string;
+	alt_title?: string;
 	bio?: string;
 	tags: string[];
 	socials?: string;
@@ -27,6 +28,7 @@ export const buildEditDJRequest = (fields: EditDJFieldValues): EditDJForm => {
 	return {
 		id: fields.id,
 		title: fields.title.trim(),
+		...(fields.alt_title?.trim() ? { alt_title: fields.alt_title.trim() } : {}),
 		bio: fields.bio?.trim() ?? "",
 		tags: splitCommaSeparated([...fields.tags, fields.tagDraft].join(",")),
 		...(socials === "" || socials === undefined ? {} : { socials }),

@@ -123,6 +123,9 @@ export const DJsPage = () => {
 		return {
 			id: editingDJ.id,
 			title: editingDJ.title,
+			...(editingDJ.alt_title === undefined
+				? {}
+				: { alt_title: editingDJ.alt_title }),
 			bio: editingDJ.bio ?? "",
 			...(editingDJ.socials === undefined
 				? {}

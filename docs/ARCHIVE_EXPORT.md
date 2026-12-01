@@ -271,3 +271,7 @@ Publication previews merge show details by show ID and report detail edits under
 the existing changed-show list. Tracklist ordering contributes to that
 comparison. Legacy baselines without a details file retain their embedded show
 details.
+
+DJ briefs and individual DJ documents include optional plain-text `alt_title`
+when set. Consumers should include it in search but display `title` only. Unset
+aliases are omitted. Embedded Show DJ cards retain their existing shape.

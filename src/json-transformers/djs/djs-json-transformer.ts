@@ -71,6 +71,7 @@ export const transformDJs = ({
 		id: dj.id,
 		createdAt: dj.createdAt,
 		title: dj.title,
+		...(dj.alt_title == null ? {} : { alt_title: dj.alt_title }),
 		bio: dj.bio === null ? null : sanitizeArchiveHtml(dj.bio),
 		...(dj.image_small === null || dj.image_large === null
 			? {}

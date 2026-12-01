@@ -71,8 +71,8 @@ const adminApiRoutes = (
 			limits: {
 				fileSize: 10 * 1024 * 1024,
 				files: 1,
-				fields: 8,
-				parts: 9,
+				fields: 9,
+				parts: 10,
 			},
 		});
 		await app.register(userRoutes(auth, database));

@@ -10,6 +10,7 @@ export type DJJSON = {
 	id: number;
 	createdAt: Date;
 	title: string;
+	alt_title?: string;
 	bio: string | null;
 	image_small?: string;
 	image_large?: string;
@@ -27,6 +28,7 @@ export type TransformDJsParams = {
 			| "id"
 			| "createdAt"
 			| "title"
+			| "alt_title"
 			| "bio"
 			| "image_small"
 			| "image_large"

@@ -146,6 +146,7 @@ export type MixcloudImportTable = {
 };
 
 export type DJsTable = {
+	alt_title: string | null;
 	id: Generated<number>;
 	createdAt: Generated<Date>;
 	title: string;

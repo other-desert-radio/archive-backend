@@ -18,6 +18,7 @@ export const listDJsHandler =
 						"id",
 						"createdAt",
 						"title",
+						"alt_title",
 						"bio",
 						// The transformer needs presence only; keep photo bytes out of list reads.
 						sql<Buffer | null>`case when image_small is null then null else ''::bytea end`.as(

@@ -38,6 +38,7 @@ export const OnboardDJModal = ({
 	} = useImageSelection(isOpen);
 	const initialValues = useRef({
 		title: "",
+		alt_title: "",
 		bio: "",
 		socials: "",
 		showTitle: "",
@@ -47,6 +48,7 @@ export const OnboardDJModal = ({
 		image: undefined as File | undefined,
 	});
 	const [title, setTitle] = useState("");
+	const [altTitle, setAltTitle] = useState("");
 	const [tags, setTags] = useState<TagsInputValue>({ tags: [], draft: "" });
 	const [showTitle, setShowTitle] = useState("");
 	const [showDescription, setShowDescription] = useState("");
@@ -57,6 +59,7 @@ export const OnboardDJModal = ({
 		if (!isOpen) return;
 		initialValues.current = {
 			title: "",
+			alt_title: "",
 			bio: "",
 			socials: "",
 			showTitle: "",
@@ -66,6 +69,7 @@ export const OnboardDJModal = ({
 			image: undefined as File | undefined,
 		};
 		setTitle("");
+		setAltTitle("");
 		setTags({ tags: [], draft: "" });
 		setShowTitle("");
 		setShowDescription("");
@@ -81,6 +85,7 @@ export const OnboardDJModal = ({
 		await onSubmit(
 			buildCreateDJRequest({
 				title,
+				alt_title: altTitle,
 				showTitle,
 				showDescription,
 				tags: tags.tags.map(({ title }) => title),
@@ -99,6 +104,7 @@ export const OnboardDJModal = ({
 				hasUnsavedChanges={hasFormChanges(
 					{
 						title,
+						alt_title: altTitle,
 						bio,
 						socials,
 						showTitle,
@@ -118,6 +124,7 @@ export const OnboardDJModal = ({
 				<DJMetadataFields
 					idPrefix="onboard-dj"
 					title={{ value: title, onChange: setTitle }}
+					altTitle={{ value: altTitle, onChange: setAltTitle }}
 					showTitle={{ value: showTitle, onChange: setShowTitle }}
 					showDescription={{
 						value: showDescription,

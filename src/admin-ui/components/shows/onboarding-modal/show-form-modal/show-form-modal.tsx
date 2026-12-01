@@ -36,7 +36,7 @@ import { validateShowMP3 } from "./validate-show-mp3.js";
 export type { ShowFormValues } from "../show-form-state/index.js";
 
 export type ShowFormOptions = {
-	djs: { id: number; title: string }[];
+	djs: { id: number; title: string; alt_title?: string }[];
 	isDJsLoading: boolean;
 	djsError?: string;
 	onRetryDJs: () => void;

@@ -22,6 +22,7 @@ import {
 export type EditDJModalValues = {
 	id: number;
 	title: string;
+	alt_title?: string;
 	bio: string;
 	socials?: string;
 	showTitle?: string;
@@ -63,6 +64,7 @@ export const EditDJModal = ({
 	} = useImageSelection(isOpen, dj);
 	const initialValues = useRef({
 		title: "",
+		alt_title: "",
 		bio: "",
 		socials: "",
 		showTitle: "",
@@ -73,6 +75,7 @@ export const EditDJModal = ({
 		removeImage: false,
 	});
 	const [title, setTitle] = useState("");
+	const [altTitle, setAltTitle] = useState("");
 	const [tags, setTags] = useState<TagsInputValue>({ tags: [], draft: "" });
 	const [showTitle, setShowTitle] = useState("");
 	const [showDescription, setShowDescription] = useState("");
@@ -83,6 +86,7 @@ export const EditDJModal = ({
 		if (!isOpen || dj === undefined) return;
 		initialValues.current = {
 			title: dj.title,
+			alt_title: dj.alt_title ?? "",
 			bio: safeHtmlToPlainText(dj.bio),
 			socials: dj.socials === undefined ? "" : safeHtmlToPlainText(dj.socials),
 			showTitle: dj.showTitle ?? "",
@@ -93,6 +97,7 @@ export const EditDJModal = ({
 			removeImage: false,
 		};
 		setTitle(dj.title);
+		setAltTitle(dj.alt_title ?? "");
 		setTags({
 			tags: dj.directTagTitles.map((title) => ({ title })),
 			draft: "",
@@ -111,6 +116,7 @@ export const EditDJModal = ({
 			buildEditDJRequest({
 				id: dj.id,
 				title,
+				alt_title: altTitle,
 				bio,
 				tags: tags.tags.map(({ title }) => title),
 				tagDraft: tags.draft,
@@ -131,6 +137,7 @@ export const EditDJModal = ({
 				hasUnsavedChanges={hasFormChanges(
 					{
 						title,
+						alt_title: altTitle,
 						bio,
 						socials,
 						showTitle,
@@ -154,6 +161,7 @@ export const EditDJModal = ({
 				<DJMetadataFields
 					idPrefix="edit-dj"
 					title={{ value: title, onChange: setTitle }}
+					altTitle={{ value: altTitle, onChange: setAltTitle }}
 					showTitle={{ value: showTitle, onChange: setShowTitle }}
 					showDescription={{
 						value: showDescription,

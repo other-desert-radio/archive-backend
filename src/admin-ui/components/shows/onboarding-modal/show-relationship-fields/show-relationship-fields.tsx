@@ -17,7 +17,7 @@ type Props = {
 	fields: ShowFormValues;
 	setFields: Dispatch<SetStateAction<ShowFormValues>>;
 	idPrefix: string;
-	djs: { id: number; title: string }[];
+	djs: { id: number; title: string; alt_title?: string }[];
 	isDJsLoading: boolean;
 	djsError?: string | undefined;
 	onRetryDJs: () => void;
@@ -52,7 +52,7 @@ export const ShowAssignmentFields = ({
 	const djOptions = djs.map((dj) => ({
 		id: dj.id,
 		label: dj.title,
-		searchText: `${dj.title} ${dj.id}`,
+		searchText: `${dj.title} ${dj.alt_title ?? ""} ${dj.id}`,
 	}));
 	return (
 		<div className={groupRelationships ? styles.group : styles.relationships}>

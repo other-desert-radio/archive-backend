@@ -94,6 +94,7 @@ export const modifyDJHandler =
 						.updateTable("djs")
 						.set({
 							title: normalized.title,
+							alt_title: normalized.alt_title,
 							bio: safeBio,
 							socials: safeSocials,
 							showTitle: normalized.showTitle,
@@ -112,6 +113,7 @@ export const modifyDJHandler =
 							"id",
 							"createdAt",
 							"title",
+							"alt_title",
 							"bio",
 							"image_small",
 							"image_large",
@@ -174,6 +176,9 @@ export const modifyDJHandler =
 				id: modified.updated.id,
 				createdAt: modified.updated.createdAt,
 				title: modified.updated.title,
+				...(modified.updated.alt_title == null
+					? {}
+					: { alt_title: modified.updated.alt_title }),
 				bio: modified.updated.bio,
 				...(modified.updated.image_small === null ||
 				modified.updated.image_large === null

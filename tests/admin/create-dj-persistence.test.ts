@@ -23,6 +23,7 @@ type TagRow = {
 };
 
 type DJRow = {
+	alt_title?: string;
 	id: number;
 	createdAt: Date;
 	title: string;
@@ -133,6 +134,17 @@ const createSourceImage = () =>
 		.toBuffer();
 
 describe("DJ creation persistence", () => {
+	test("persists and returns a trimmed alternate title", async () => {
+		const { database, state } = buildDatabase();
+		const response = await createDJ(database, {
+			title: "Main title",
+			alt_title: " Alias ",
+		});
+		expect(response.statusCode).toBe(201);
+		expect(response.json().alt_title).toBe("Alias");
+		expect(state.djs[0]?.alt_title).toBe("Alias");
+	});
+
 	for (const bio of [undefined, "", " \t\n "]) {
 		test(`creates a DJ without a biography: ${JSON.stringify(bio)}`, async () => {
 			const { database, state } = buildDatabase();

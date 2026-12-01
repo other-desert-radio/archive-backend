@@ -62,7 +62,9 @@ export const ImportShowForm = ({
 	const specialOptions = useSpecialOptions();
 	const { tagOptions, isTagsLoading, tagsError, loadTagOptions } =
 		useTagOptions(true);
-	const [djs, setDJs] = useState<{ id: number; title: string }[]>([]);
+	const [djs, setDJs] = useState<
+		{ id: number; title: string; alt_title?: string }[]
+	>([]);
 	const [unmatchedDJs, setUnmatchedDJs] = useState<string[]>([]);
 	const [isResolving, setIsResolving] = useState(true);
 	const [pendingTags, setPendingTags] = useState<{

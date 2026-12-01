@@ -88,6 +88,9 @@ export const createDJHandler =
 						.insertInto("djs")
 						.values({
 							title: normalized.title,
+							...(normalized.alt_title === null
+								? {}
+								: { alt_title: normalized.alt_title }),
 							bio: safeBio,
 							image_small: imageVariants?.small ?? null,
 							image_large: imageVariants?.large ?? null,
@@ -121,6 +124,9 @@ export const createDJHandler =
 						id: insertedDJ.id,
 						createdAt: insertedDJ.createdAt,
 						title: normalized.title,
+						...(normalized.alt_title === null
+							? {}
+							: { alt_title: normalized.alt_title }),
 						bio: safeBio,
 						...(imageVariants === undefined
 							? {}
