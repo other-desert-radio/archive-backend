@@ -49,7 +49,7 @@ test("@auth sign-in panel fits desktop and phones, focuses email and preserves i
 }) => {
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto(`/admin/?viewport=${width}#users`);
+		await page.goto(`/?viewport=${width}#users`);
 		await expect(page.getByLabel("email", { exact: true })).toBeFocused();
 		await checkFormFits(page);
 		await page.keyboard.press("Tab");
@@ -95,7 +95,7 @@ test("@auth administrators create, edit, reset and delete accounts through the U
 	const editor = await editorContext.newPage();
 	let accountId: string | undefined;
 	try {
-		await page.goto("/admin/#users");
+		await page.goto("/#users");
 		await login(page, adminCredentials.email, adminCredentials.password);
 		await page.getByRole("button", { name: "+ account", exact: true }).click();
 		const create = page.getByRole("dialog", {
@@ -119,7 +119,7 @@ test("@auth administrators create, edit, reset and delete accounts through the U
 			(account: { email: string }) => account.email === email,
 		)?.id;
 		expect(accountId).toBeTruthy();
-		await editor.goto("/admin/#shows");
+		await editor.goto("/#shows");
 		await login(editor, email, initial);
 		await expect(
 			editor.getByRole("heading", {
@@ -148,7 +148,7 @@ test("@auth administrators create, edit, reset and delete accounts through the U
 		await expect(
 			editor.getByRole("link", { name: "⤷ users", exact: true }),
 		).toHaveCount(0);
-		await editor.goto("/admin/#users");
+		await editor.goto("/#users");
 		await expect(editor.getByRole("alert")).toHaveText(
 			"Administrator access is required.",
 		);

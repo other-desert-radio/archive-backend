@@ -45,7 +45,7 @@ test("@auth login, account lifecycle, roles and session revocation", async ({
 	let id: string | undefined;
 	try {
 		expect((await anonymous.get("/api/admin/users")).status()).toBe(401);
-		expect((await anonymous.get("/admin/")).status()).toBe(200);
+		expect((await anonymous.get("/")).status()).toBe(200);
 		const invalid = await anonymous.post("/api/auth/sign-in/email", {
 			data: { ...adminCredentials, password: "incorrect password" },
 		});
@@ -212,7 +212,7 @@ test("@auth login, account lifecycle, roles and session revocation", async ({
 test("@auth login form is accessible and retains failed email", async ({
 	page,
 }) => {
-	await page.goto("/admin/");
+	await page.goto("/");
 	await page.getByLabel("email", { exact: true }).fill(adminCredentials.email);
 	await page.getByLabel("password", { exact: true }).fill("incorrect password");
 	await page.getByRole("button", { name: /^sign in$/i }).click();

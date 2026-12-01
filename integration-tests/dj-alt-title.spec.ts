@@ -6,7 +6,7 @@ test("alternate title persists, matches search without display, and can be clear
 	request,
 	dj,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	const dialog = await openEditor(page, dj.id);
 	await dialog
 		.getByLabel("alternate title", { exact: true })

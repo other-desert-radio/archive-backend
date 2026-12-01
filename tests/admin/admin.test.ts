@@ -109,6 +109,19 @@ afterEach(async () => {
 });
 
 describe("admin route boundary", () => {
+	test("serves the public UI and its built assets at the root", async () => {
+		const app = buildApp(testAuth);
+		apps.push(app);
+		const response = await app.inject("/");
+		expect(response.statusCode).toBe(200);
+		const asset = response.body.match(/src="([^"]+\.js)"/)?.[1];
+		expect(asset).toStartWith("/assets/");
+		const script = await app.inject(asset ?? "/missing-script.js");
+		expect(script.statusCode).toBe(200);
+		expect(script.headers["content-type"]).toContain("application/javascript");
+		expect((await app.inject("/missing-asset.js")).statusCode).toBe(404);
+	});
+
 	test("keeps health public", async () => {
 		const app = buildApp(testAuth);
 		apps.push(app);
@@ -127,7 +140,7 @@ describe("admin route boundary", () => {
 			method: "GET",
 			url: "/api/admin",
 		});
-		const uiResponse = await app.inject({ method: "GET", url: "/admin" });
+		const uiResponse = await app.inject({ method: "GET", url: "/" });
 
 		expect(apiResponse.statusCode).toBe(401);
 		expect(apiResponse.json()).toEqual({ error: "Unauthorized" });
@@ -212,9 +225,9 @@ describe("admin route boundary", () => {
 		const response = await app.inject({ method: "GET", url: "/api/admin/djs" });
 		expect(response.statusCode).toBe(403);
 		expect(response.json()).toMatchObject({ code: "PASSWORD_CHANGE_REQUIRED" });
-		expect(
-			(await app.inject({ method: "GET", url: "/admin" })).statusCode,
-		).toBe(200);
+		expect((await app.inject({ method: "GET", url: "/" })).statusCode).toBe(
+			200,
+		);
 		await app.close();
 	});
 	test("rejects admin requests without a Better Auth session", async () => {
@@ -237,7 +250,7 @@ describe("admin route boundary", () => {
 
 		const uiResponse = await app.inject({
 			method: "GET",
-			url: "/admin",
+			url: "/",
 		});
 
 		expect(uiResponse.statusCode).toBe(200);
@@ -268,7 +281,7 @@ describe("admin route boundary", () => {
 
 		const uiResponse = await app.inject({
 			method: "GET",
-			url: "/admin",
+			url: "/",
 		});
 
 		expect(uiResponse.statusCode).toBe(200);

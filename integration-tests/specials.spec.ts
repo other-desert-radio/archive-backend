@@ -10,7 +10,7 @@ for (const width of [1280, 390, 320]) {
 	}) => {
 		let title = `Special ${randomUUID()}`;
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#specials");
+		await page.goto("/#specials");
 		await expect(
 			page.getByRole("link", { name: "⤷ specials" }),
 		).toHaveAttribute("aria-current", "page");
@@ -159,7 +159,7 @@ test("special forms retain failed drafts and deletion reloads after a concurrent
 	show,
 }) => {
 	const title = `Retry special ${randomUUID()}`;
-	await page.goto("/admin/#specials");
+	await page.goto("/#specials");
 	await page.getByRole("button", { name: "+ special", exact: true }).click();
 	const form = page.getByRole("dialog", {
 		name: "Create special",
@@ -246,7 +246,7 @@ for (const width of [1280, 390, 320]) {
 		).json();
 		try {
 			await page.setViewportSize({ width, height: 900 });
-			await page.goto("/admin/#shows");
+			await page.goto("/#shows");
 			await page
 				.getByRole("textbox", { name: "Search Shows" })
 				.fill(show.title);

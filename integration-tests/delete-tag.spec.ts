@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 	await page.route("**/api/admin/tags/7/delete-impact", (route) =>
 		route.fulfill({ json: impact }),
 	);
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	await expect(row(page)).toBeVisible();
 });
 

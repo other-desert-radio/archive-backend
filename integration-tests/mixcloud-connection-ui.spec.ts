@@ -66,7 +66,7 @@ for (const width of [1440, 390, 320]) {
 				body: "<h1>Mock consent</h1>",
 			}),
 		);
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await expect(page.getByText("UTILS", { exact: true })).toHaveCount(0);
 		await expect(page.getByRole("link", { name: "⤷ upload" })).toHaveCount(0);
 		await expect(
@@ -89,7 +89,7 @@ for (const width of [1440, 390, 320]) {
 			page.getByRole("heading", { name: "Mock consent" }),
 		).toBeVisible();
 		connected = true;
-		await page.goto("/admin/?mixcloud=connected#shows");
+		await page.goto("/?mixcloud=connected#shows");
 		await expect(
 			page.getByText("Signed into Mixcloud as", { exact: false }),
 		).toBeVisible();
@@ -130,7 +130,7 @@ for (const width of [1440, 390, 320]) {
 		await page.screenshot({
 			path: `/tmp/mixcloud-connection-compact-${width}.png`,
 		});
-		await expect(page).toHaveURL(/\/admin\/#shows$/);
+		await expect(page).toHaveURL(/\/#shows$/);
 		await expect(page.locator("#show-title")).toBeVisible();
 		await page.evaluate(() => document.fonts.ready);
 		expect(
@@ -147,7 +147,7 @@ for (const width of [1440, 390, 320]) {
 			page.getByRole("button", { name: "sign into mixcloud" }),
 		).toBeEnabled();
 		expect(disconnects).toBe(1);
-		await page.goto("/admin/?mixcloud=denied#shows");
+		await page.goto("/?mixcloud=denied#shows");
 		await expect(page.getByRole("status")).toHaveText(
 			"Mixcloud sign-in was cancelled.",
 		);

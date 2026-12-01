@@ -107,7 +107,7 @@ for (const mode of ["remote", "local"] as const) {
 				}
 				return route.fulfill({ json: status });
 			});
-			await page.goto("/admin/#djs");
+			await page.goto("/#djs");
 			await page
 				.getByRole("button", { name: "publish changes", exact: true })
 				.click();
@@ -313,7 +313,7 @@ test("editors do not request or expose publication", async ({ page }) => {
 		requests++;
 		return route.abort();
 	});
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await expect(
 		page.getByRole("heading", { name: "DJs", exact: true }),
 	).toBeVisible();
@@ -384,7 +384,7 @@ test("failed publication requires an explicit retry and preserves failure logs",
 		reads++;
 		return route.fulfill({ json: { ...initial, latestJob: failed } });
 	});
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page
 		.getByRole("button", { name: "publish changes", exact: true })
 		.click();
@@ -428,7 +428,7 @@ test("an expired publication event session returns to sign in", async ({
 	await page.route("**/api/admin/publication/events", (route) =>
 		route.fulfill({ status: 401, json: { error: "Unauthorized" } }),
 	);
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await expect(
 		page.getByRole("heading", { name: "Sign in", exact: true }),
 	).toBeVisible();
@@ -457,7 +457,7 @@ test("status failures keep the publish changes label", async ({ page }) => {
 		route.fulfill({ status: 500, json: { error: "Internal Server Error" } }),
 	);
 	await page.route("**/api/admin/publication/events", (route) => route.abort());
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page
 		.getByRole("button", { name: "publish changes", exact: true })
 		.click();
@@ -520,7 +520,7 @@ for (const mode of ["remote", "local"] as const) {
 			if (route.request().method() === "POST") posts++;
 			return route.fulfill({ json: status });
 		});
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		await expect(
 			page.getByRole("button", {
 				name: mode === "local" ? "all changes saved" : "all changes pushed",
@@ -620,7 +620,7 @@ for (const width of [1440, 390, 320]) {
 		});
 		for (const reload of [false, true]) {
 			if (reload) await page.reload();
-			else await page.goto("/admin/#djs");
+			else await page.goto("/#djs");
 			await page
 				.getByRole("button", { name: "Publishing…", exact: true })
 				.click();
@@ -690,7 +690,7 @@ for (const mode of ["remote", "local"] as const) {
 				json: { ...initial, mode, target: { ...initial.target, mode } },
 			});
 		});
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		await page
 			.getByRole("button", { name: "publish changes", exact: true })
 			.click();
@@ -794,7 +794,7 @@ for (const viewport of [
 				},
 			}),
 		);
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		await page
 			.getByRole("button", { name: "publish changes", exact: true })
 			.click();

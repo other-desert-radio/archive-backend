@@ -138,7 +138,7 @@ test.beforeEach(async ({ page }) => {
 			json: show,
 		});
 	});
-	await page.goto("/admin/#mixcloud");
+	await page.goto("/#mixcloud");
 	await expect(
 		page.getByRole("button", { name: /^ready for import/ }),
 	).toBeEnabled();

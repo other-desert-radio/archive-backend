@@ -14,7 +14,7 @@ export const buildSharedModalFixture = async (
 	await build({
 		configFile: false,
 		plugins: [react()],
-		base: "/admin/__modal-test/",
+		base: "/__modal-test/",
 		build: {
 			outDir: directory,
 			emptyOutDir: true,
@@ -33,6 +33,6 @@ export const buildSharedModalFixture = async (
 	}
 	const script = [...assets.keys()].find((name) => name.endsWith(".js"));
 	const css = [...assets.keys()].find((name) => name.endsWith(".css"));
-	const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/admin/__modal-test/${css}"></head><body><div id="root"></div><script type="module" src="/admin/__modal-test/${script}"></script></body></html>`;
+	const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/__modal-test/${css}"></head><body><div id="root"></div><script type="module" src="/__modal-test/${script}"></script></body></html>`;
 	return { directory, assets, html };
 };

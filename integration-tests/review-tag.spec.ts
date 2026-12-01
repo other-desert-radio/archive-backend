@@ -91,7 +91,7 @@ const mark = async (page: Page, tag: Tag, reviewed: boolean) => {
 	).toBeVisible();
 };
 test.beforeEach(async ({ page, tag }) => {
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	await expect(row(page, tag.id)).toBeVisible();
 });
 

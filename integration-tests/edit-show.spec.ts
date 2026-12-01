@@ -11,7 +11,7 @@ import {
 
 test.use({ timezoneId: "America/Los_Angeles" });
 test.beforeEach(async ({ page, show }) => {
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	await page.getByRole("button", { name: "table", exact: true }).click();
 	await expect(showRow(page, show.id)).toBeVisible();
 });

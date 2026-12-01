@@ -105,7 +105,7 @@ For browser verification, open the login page and sign in with the disposable
 admin credentials before exercising archive controls.
 
 ```sh
-agent-browser --session database-e2e-verify open http://localhost:3001/admin/#shows
+agent-browser --session database-e2e-verify open http://localhost:3001/#shows
 agent-browser --session database-e2e-verify wait 500
 agent-browser --session database-e2e-verify snapshot -i
 agent-browser --session database-e2e-verify screenshot /tmp/database-e2e-shows.png

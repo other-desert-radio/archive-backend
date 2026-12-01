@@ -43,7 +43,7 @@ for (const width of [1440, 390, 320]) {
 				await route.fulfill({ json: { success: true } });
 			}
 		});
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		const opener = page.getByRole("button", { name: "Account", exact: true });
 		await expect(page.locator("aside")).not.toContainText(
 			"editor@example.test",

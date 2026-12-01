@@ -7,7 +7,7 @@ for (const width of [1280, 390, 320]) {
 		show,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await page.getByRole("button", { name: "table", exact: true }).click();
 		const opener = showRow(page, show.id).getByRole("button", {
 			name: "Delete",

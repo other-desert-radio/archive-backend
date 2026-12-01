@@ -171,8 +171,8 @@ hidden, requires confirmation, and must contain 8–128 characters. Do not put i
 in `.env` or a command argument. The command refuses to create an initial admin
 if one already exists.
 
-Once HTTPS is configured, open `https://YOUR_PUBLIC_HOST/admin/` and sign in.
-Use **Users** to create additional accounts or perform password resets. See
+Once HTTPS is configured, open `https://YOUR_PUBLIC_HOST/` and sign in. Use
+**Users** to create additional accounts or perform password resets. See
 [administrator and login behavior](DEVELOPMENT.md#initial-administrator-and-browser-login)
 for role and session details.
 
@@ -241,10 +241,10 @@ curl -i https://YOUR_PUBLIC_HOST/api/auth/get-session
 Without cookies, both should normally return HTTP 200 with JSON `null`.
 
 - **No API log for Retry, or HTML instead of JSON:** check that the proxy/tunnel
-  routes `/api/` as well as `/admin/` to this API, and that the public hostname
-  reaches the intended deployment. A static-site fallback can return HTML with
-  HTTP 200. Compare direct and public responses before changing application
-  code.
+  routes `/`, including `/assets/` and `/api/`, to this API, and that the public
+  hostname reaches the intended deployment. A static-site fallback can return
+  HTML with HTTP 200. Compare direct and public responses before changing
+  application code.
 - **HTTP 502/503:** check API container health and proxy upstream host/port.
 - **HTTP 500:** match the reference in authentication logs; check database
   connectivity, applied authentication migrations, and the runtime environment.
