@@ -46,7 +46,7 @@ test.beforeEach(async ({ page }) => {
 test("unchanged modal submits are disabled and ignore hover until edited", async ({
 	page,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.getByRole("button", { name: "+ DJ", exact: true }).click();
@@ -79,7 +79,7 @@ test("unchanged modal submits are disabled and ignore hover until edited", async
 test("all dismissal paths protect drafts and confirmation preserves focus", async ({
 	page,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.getByRole("button", { name: "+ DJ", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Onboard DJ" });
 	const title = page.locator("#onboard-dj-title-input");
@@ -130,7 +130,7 @@ for (const width of [1280, 390, 320]) {
 			route.fulfill({ json: [{ id: 1, title: "Test tag", color: "#abcdef" }] }),
 		);
 		for (const resource of ["djs", "shows"]) {
-			await page.goto(`/admin/#${resource}`);
+			await page.goto(`/#${resource}`);
 			const add = page.getByRole("button", {
 				name: resource === "djs" ? "+ DJ" : "+ show",
 				exact: true,
@@ -177,7 +177,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 test("Show selections retain unsaved changes", async ({ page }) => {
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	await page.getByRole("button", { name: "+ show", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Upload Show" });
 	await form.getByRole("combobox", { name: "Search DJs" }).focus();
@@ -200,7 +200,7 @@ test("Show selections retain unsaved changes", async ({ page }) => {
 test("edit image undo and crop layering protect the parent form", async ({
 	page,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.getByRole("button", { name: "Edit", exact: true }).first().click();
 	const form = page.getByRole("dialog", { name: "Edit DJ" });
 	const remove = form.getByRole("button", { name: "Remove", exact: true });
@@ -244,7 +244,7 @@ test("submission blocks dismissal and successful save bypasses confirmation", as
 			body: JSON.stringify({ id: 1 }),
 		});
 	});
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.getByRole("button", { name: "Edit", exact: true }).first().click();
 	const form = page.getByRole("dialog", { name: "Edit DJ" });
 	await page.locator("#edit-dj-title-input").fill("Changed draft");
@@ -269,7 +269,7 @@ test("submission blocks dismissal and successful save bypasses confirmation", as
 test("shared tag loading supports retry and reloads when either DJ form opens", async ({
 	page,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await expect(
 		page.getByRole("button", { name: "+ DJ", exact: true }),
 	).toBeVisible();
@@ -315,7 +315,7 @@ test("Show and DJ forms share tag suggestions and compact helper spacing", async
 	page,
 }) => {
 	for (const resource of ["djs", "shows"]) {
-		await page.goto(`/admin/#${resource}`);
+		await page.goto(`/#${resource}`);
 		const add = page.getByRole("button", {
 			name: resource === "djs" ? "+ DJ" : "+ show",
 			exact: true,
@@ -426,7 +426,7 @@ test("Show duration accepts clock input and sends seconds", async ({
 			],
 		}),
 	);
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	await page.getByRole("button", { name: "Edit", exact: true }).first().click();
 	const form = page.getByRole("dialog", { name: "Edit Show" });
 	await expect(form).toBeVisible();
@@ -464,7 +464,7 @@ test("Show duration accepts clock input and sends seconds", async ({
 test("Show DJ picker matches alternate titles but keeps main labels and completion", async ({
 	page,
 }) => {
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	await page.getByRole("button", { name: "+ show", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Upload Show" });
 	const input = form.getByRole("combobox", { name: "Search DJs" });

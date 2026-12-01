@@ -90,7 +90,7 @@ test.use({
 	baseURL: process.env.E2E_BASE_URL ?? "http://api:3000",
 });
 test.beforeEach(async ({ page, tag }) => {
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	await expect(row(page, "Tags", tag.id)).toBeVisible();
 });
 

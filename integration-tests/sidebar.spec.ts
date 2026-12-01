@@ -9,7 +9,7 @@ test("floating navigation expands without moving its links", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.evaluate(() => document.fonts.ready);
 	const sidebar = page.getByRole("complementary", { name: "Admin navigation" });
 	const link = sidebar.getByRole("link", { name: "⤷ DJs" });
@@ -75,7 +75,7 @@ test("sidebar arrows and highlights use consistent link spacing", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	const sidebar = page.getByRole("complementary", { name: "Admin navigation" });
 	await expect(sidebar.getByRole("link")).toHaveText([
 		"⤷ shows",

@@ -14,7 +14,7 @@ import {
 } from "./dj-fixtures.js";
 
 test.beforeEach(async ({ page, dj }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await expect(rowFor(page, dj.id)).toBeVisible();
 });
 

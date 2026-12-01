@@ -178,7 +178,7 @@ rejects partial settings without printing their values. Startup validates these
 settings and constructs the provider client and store once. Partial settings
 prevent startup; complete all four or clear all four. Connect, status, callback,
 and disconnect routes are registered under the admin API boundary. The Shows
-page at `/admin/#shows` opens an upload modal that provides connection status,
+page at `/#shows` opens an upload modal that provides connection status,
 sign-in, and sign-out. OAuth returns automatically reopen this modal. Review and
 explicitly apply migration `0034_add_mixcloud_connections` before using
 configured routes.
@@ -212,11 +212,11 @@ already exists. Passwords are hashed by Better Auth; never pass them on a
 command line or put them in `.env`. Existing accounts retain admin access after
 upgrade.
 
-Open `/admin/` and sign in with email/password. Admins manage accounts and roles
-from Users; editors manage all archive resources. Newly assigned/reset passwords
-must be replaced on first sign-in. Account owners can change their password
-using the current password. Public signup and email-based recovery are absent;
-another admin performs resets. Basic Auth credentials no longer grant access.
+Open `/` and sign in with email/password. Admins manage accounts and roles from
+Users; editors manage all archive resources. Newly assigned/reset passwords must
+be replaced on first sign-in. Account owners can change their password using the
+current password. Public signup and email-based recovery are absent; another
+admin performs resets. Basic Auth credentials no longer grant access.
 
 Set `BETTER_AUTH_URL` to the browser's canonical application URL; HTTPS enables
 secure cookies. Better Auth shares the API server and its `PORT`; when using a

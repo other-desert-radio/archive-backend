@@ -44,7 +44,7 @@ test("refresh preserves table state, blocks duplicate clicks, and surfaces failu
 			json: failRefresh ? { error: "Internal Server Error" } : { status: "ok" },
 		});
 	});
-	await page.goto("/admin/#mixcloud");
+	await page.goto("/#mixcloud");
 	const search = page.getByRole("textbox", { name: "Search Mixcloud" });
 	await search.fill("source");
 	await page.getByRole("button", { name: /^ID / }).click();

@@ -24,7 +24,7 @@ for (const counts of [
 		await page.route("**/api/admin/mixcloud-import/status", (route) =>
 			route.fulfill({ json: { ...counts, missing_djs: [] } }),
 		);
-		await page.goto("/admin/#mixcloud");
+		await page.goto("/#mixcloud");
 		for (const [label, count] of [
 			["ready for import", counts.auto_parsed],
 			["needs review", counts.unparsable],
@@ -71,7 +71,7 @@ test("removes badges when refreshed counts become zero", async ({ page }) => {
 	await page.route("**/api/admin/refresh-mixcloud", (route) =>
 		route.fulfill({ json: { status: "ok" } }),
 	);
-	await page.goto("/admin/#mixcloud");
+	await page.goto("/#mixcloud");
 	await expect(
 		page.getByText("Missing DJs: DJ Alice, DJ Bob", { exact: true }),
 	).toBeVisible();
@@ -112,7 +112,7 @@ test("missing DJs banner spans the resource below search and survives filtering"
 			json: { auto_parsed: 0, unparsable: 1, missing_djs: names },
 		}),
 	);
-	await page.goto("/admin/#mixcloud");
+	await page.goto("/#mixcloud");
 	const banner = page.getByText(`Missing DJs: ${names.join(", ")}`, {
 		exact: true,
 	});

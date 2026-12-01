@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 for (const width of [1440, 1024, 768, 505, 504, 390, 320]) {
 	test(`resource bounds and controls at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		await page.getByRole("button", { name: "table", exact: true }).click();
 		const viewPicker = page.getByRole("group", { name: "View mode" });
 		await expect(

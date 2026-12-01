@@ -51,7 +51,7 @@ for (const width of [1280, 390, 320]) {
 		show,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#djs");
+		await page.goto("/#djs");
 		await page.getByRole("button", { name: "table", exact: true }).click();
 		const opener = rowFor(page, dj.id).getByRole("button", {
 			name: "Delete",
@@ -103,7 +103,7 @@ test("DJ preview retry, stale links, pending lock, and committed refresh failure
 	page,
 	dj,
 }) => {
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.getByRole("button", { name: "table", exact: true }).click();
 	let previews = 0;
 	await page.route(`**/api/admin/djs/${dj.id}/delete-impact`, (route) => {
@@ -191,7 +191,7 @@ test("long linked-Show list scrolls on a narrow phone", async ({
 			},
 		}),
 	);
-	await page.goto("/admin/#djs");
+	await page.goto("/#djs");
 	await page.getByRole("button", { name: "table", exact: true }).click();
 	await rowFor(page, dj.id)
 		.getByRole("button", { name: "Delete", exact: true })

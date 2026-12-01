@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 	await page.route("**/api/admin/tags", (route) =>
 		route.fulfill({ json: tags }),
 	);
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	await page.getByRole("button", { name: "grid", exact: true }).click();
 });
 

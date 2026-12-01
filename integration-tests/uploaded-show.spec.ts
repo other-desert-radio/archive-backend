@@ -253,7 +253,7 @@ async function setup(
 			json: { error: "Unexpected test request" },
 		});
 	});
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	return {
 		calls,
 		releasePrepare: () => releasePrepare(),

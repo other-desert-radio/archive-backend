@@ -6,8 +6,8 @@ Read this document before adding or changing an API route.
 
 `adminRoutes` in `src/admin/admin.ts` protects `/api/admin/*` with a Better Auth
 cookie session. Admins and editors can manage archive resources; only admins can
-list, create, delete, reset passwords, or change roles for accounts. The
-`/admin/*` shell and `/health` are public. Basic Auth is removed.
+list, create, delete, reset passwords, or change roles for accounts. The `/`
+shell, its assets, and `/health` are public. Basic Auth is removed.
 
 Browser auth routes allow sign-in, session lookup, and sign-out under
 `/api/auth/*`. Public signup and direct Admin plugin/alternate password mutation
@@ -57,7 +57,7 @@ accepts a user or session ID from the browser. Responses use
   expiry and single use before invoking code exchange and identity lookup, then
   saves the encrypted connection. Provider denial or failure consumes the
   attempt while preserving an existing connection. Success/failure uses a 303
-  redirect to `/admin/?mixcloud=OUTCOME#upload`, where OUTCOME is `connected`,
+  redirect to `/?mixcloud=OUTCOME#shows`, where OUTCOME is `connected`,
   `denied`, `invalid_attempt`, `unavailable`, or `failed`. These markers are
   informational; the UI must fetch status as the source of truth. No provider
   text, credentials, or caller-supplied redirect destination is forwarded.

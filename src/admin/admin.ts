@@ -96,7 +96,7 @@ const adminApiRoutes = (
 /**
  * Registers the authenticated admin boundary.
  *
- * `/api/admin/*` requires an admin/editor session. SPA assets at `/admin/*`
+ * `/api/admin/*` requires an admin/editor session. SPA shell at `/` and its assets
  * are public so the browser can render sign-in before a session exists.
  */
 export const adminRoutes = (
@@ -109,6 +109,6 @@ export const adminRoutes = (
 		await app.register(adminApiRoutes(auth, database, publication, mixcloud), {
 			prefix: "/api/admin",
 		});
-		await app.register(adminUiRoutes, { prefix: "/admin" });
+		await app.register(adminUiRoutes);
 	};
 };

@@ -9,7 +9,7 @@ test("creates a reviewed tag with metadata, reloads, and reuses existing titles"
 	page,
 	request,
 }) => {
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	const title = `Onboard ${randomUUID()}`;
 	const mixcloudKey = `key-${randomUUID()}`;
 	await page.getByRole("button", { name: "+ tag", exact: true }).click();
@@ -54,7 +54,7 @@ test("validates locally, retains failed drafts, and protects dirty dismissal on 
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 844 });
-	await page.goto("/admin/#tags");
+	await page.goto("/#tags");
 	await page.getByRole("button", { name: "+ tag", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Onboard Tag", exact: true });
 	await page.locator("#tag-title").fill("Draft");

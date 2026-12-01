@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 for (const width of [1280, 390, 320]) {
 	test(`new show has only upload metadata at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await page.getByRole("button", { name: "+ show", exact: true }).click();
 		const form = page.getByRole("dialog", { name: "Upload Show", exact: true });
 		await expect(form).toBeVisible();
@@ -69,7 +69,7 @@ for (const width of [1280, 390, 320]) {
 				],
 			}),
 		);
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await page.getByRole("button", { name: "+ show", exact: true }).click();
 		const form = page.getByRole("dialog", { name: "Upload Show", exact: true });
 		const output = form.getByRole("textbox", {
@@ -162,7 +162,7 @@ for (const { status, body, text } of [
 		await page.route("**/api/admin/mixcloud/status", (route) =>
 			route.fulfill({ status, json: body }),
 		);
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await page.getByRole("button", { name: "+ show", exact: true }).click();
 		const form = page.getByRole("dialog", { name: "Upload Show", exact: true });
 		await expect(form.getByRole("status")).toHaveText(text);
@@ -177,7 +177,7 @@ for (const width of [1280, 390, 320]) {
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/admin/#shows");
+		await page.goto("/#shows");
 		await page.getByRole("button", { name: "+ show", exact: true }).click();
 		const form = page.getByRole("dialog", { name: "Upload Show", exact: true });
 		const buffer = await sharp({
@@ -241,7 +241,7 @@ test("Upload Show requires every field except description and tags", async ({
 	await page.route("**/api/admin/djs", (route) =>
 		route.fulfill({ json: [{ id: 1, title: "DJ", tags: [], shows: [] }] }),
 	);
-	await page.goto("/admin/#shows");
+	await page.goto("/#shows");
 	await page.getByRole("button", { name: "+ show", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Upload Show", exact: true });
 	const submit = form.locator('button[type="submit"]');

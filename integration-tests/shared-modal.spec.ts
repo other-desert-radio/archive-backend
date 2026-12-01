@@ -14,9 +14,9 @@ test.afterAll(async () => {
 	if (fixture) await rm(fixture.directory, { recursive: true, force: true });
 });
 test.beforeEach(async ({ page }) => {
-	await page.route("**/admin/__modal-test/**", async (route) => {
+	await page.route("**/__modal-test/**", async (route) => {
 		const name = new URL(route.request().url()).pathname.replace(
-			"/admin/__modal-test/",
+			"/__modal-test/",
 			"",
 		);
 		if (name === "")
@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 			body,
 		});
 	});
-	await page.goto("/admin/__modal-test/");
+	await page.goto("/__modal-test/");
 });
 
 test("clean and dirty navigation, discard focus, and successful-save advance", async ({
