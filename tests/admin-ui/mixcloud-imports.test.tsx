@@ -110,12 +110,12 @@ describe("Mixcloud table", () => {
 		expect(html).toContain("Refreshing Mixcloud…");
 		expect(html).toContain('role="alert"');
 	});
-	test("places the lowercase two-line sidebar label below tags", () => {
+	test("places the lowercase import sidebar label below tags", () => {
 		const html = renderToStaticMarkup(
 			<ManagementShell activeResource="mixcloud">content</ManagementShell>,
 		);
 		expect(html).toContain('href="#mixcloud" aria-current="page"');
-		expect(html).toContain("mixcloud<br/>import");
+		expect(html).toContain("<span>⤷ import</span>");
 		expect(html.indexOf('href="#mixcloud"')).toBeGreaterThan(
 			html.indexOf('href="#tags"'),
 		);
