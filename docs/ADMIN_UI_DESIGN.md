@@ -976,3 +976,14 @@ desktop, 390px, and 320px.
 DJ create/edit forms include an optional alternate title immediately after the
 main title. It is search-only metadata: DJ resource search and Show DJ pickers
 match it, while cards, table cells and picker labels display the main title.
+
+### Mixcloud import exclusion
+
+The Mixcloud table includes sortable “Excluded from import”. Its Import action
+remains available on excluded pending rows. The import modal places a full-width
+“Don't import” checkbox at the bottom of the form, with shared `.muted` gray
+subtext: “Mark this show as one that won't be imported into the archive (this
+can be changed later)”. Checking hides the archive fields and changes Import to
+Save. Saving excludes and advances without creating a Show. Reopening retains
+the checked state; unchecking restores the archive fields and Import action.
+Excluded rows leave both queues, counts, and missing-DJ warnings.

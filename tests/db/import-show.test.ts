@@ -71,6 +71,7 @@ test.skipIf(!databaseUrl)(
 				"0037_add_show_webp_images",
 				"0038_add_show_description",
 				"0044_add_show_tracklist",
+				"0052_add_mixcloud_import_exclusion",
 			]) {
 				const migration = await import(`../../src/db/migrations/${name}.js`);
 				await db.transaction().execute(migration.up);
@@ -83,6 +84,7 @@ test.skipIf(!databaseUrl)(
 					name: "Source",
 					image_small: "source-small",
 					image_large: "source-large",
+					excluded_from_import: true,
 					data_changed: true,
 				})
 				.execute();
@@ -151,6 +153,7 @@ test.skipIf(!databaseUrl)(
 				.executeTakeFirstOrThrow();
 			expect(tracking).toMatchObject({
 				show_id: saved.id,
+				excluded_from_import: false,
 				data_changed: false,
 			});
 			expect(tracking.imported_at).toBeInstanceOf(Date);

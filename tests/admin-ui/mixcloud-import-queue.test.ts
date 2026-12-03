@@ -5,6 +5,7 @@ import type { MixcloudImportAdminRow } from "../../src/admin-ui/loaders/mixcloud
 const ready = (id: number): MixcloudImportAdminRow => ({
 	id,
 	key: `/${id}/`,
+	excluded_from_import: false,
 	data_changed: false,
 	djs: [],
 	dj_names: [],

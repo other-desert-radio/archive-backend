@@ -114,6 +114,7 @@ export type ArchivePublicationLogsTable = {
 };
 
 export type MixcloudImportTable = {
+	excluded_from_import: Generated<boolean>;
 	data_changed: Generated<boolean>;
 	id: Generated<number>;
 	createdAt: Generated<Date>;

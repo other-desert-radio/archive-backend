@@ -3,6 +3,7 @@ export const importRows: MixcloudImportAdminRow[] = [
 	{
 		id: 7,
 		key: "/otherdesertradio/source/",
+		excluded_from_import: false,
 		data_changed: false,
 		djs: [],
 		dj_names: [],
@@ -37,6 +38,7 @@ export const importRows: MixcloudImportAdminRow[] = [
 	{
 		id: 8,
 		key: "/otherdesertradio/second/",
+		excluded_from_import: false,
 		data_changed: false,
 		djs: [],
 		dj_names: [],

@@ -28,6 +28,7 @@ export const filterMixcloudImports = (
 			row.show_id,
 			row.imported_at,
 			row.data_changed,
+			row.excluded_from_import,
 			row.imported_at === undefined ? "" : formatUTCDateTime(row.imported_at),
 			row.show_name,
 			row.djs.join(", "),

@@ -29,6 +29,7 @@ const rows = [
 		id: 1,
 		decoded_djs_exist: true,
 		missing_djs: [] as string[],
+		excluded_from_import: false,
 		data_changed: true,
 		mixcloud_tags: [{ key: "/genres/experimental/", name: "ExPeRiMeNtAl" }],
 		key: "/odr/show/",
@@ -52,6 +53,7 @@ const rows = [
 		id: 2,
 		decoded_djs_exist: true,
 		missing_djs: [] as string[],
+		excluded_from_import: false,
 		data_changed: false,
 		mixcloud_tags: null,
 		key: "/odr/pending/",
@@ -108,6 +110,7 @@ describe("Mixcloud import list", () => {
 					{
 						id: 2,
 						decoded_djs_exist: true,
+						excluded_from_import: false,
 						data_changed: false,
 						key: "/odr/pending/",
 						djs: [],
@@ -144,6 +147,7 @@ describe("Mixcloud import list", () => {
 				{
 					id: 2,
 					decoded_djs_exist: true,
+					excluded_from_import: false,
 					data_changed: false,
 					key: "/odr/pending/",
 					djs: [],
@@ -338,6 +342,7 @@ describe("Mixcloud import list", () => {
 				{
 					id: 1,
 					decoded_djs_exist: true,
+					excluded_from_import: false,
 					data_changed: true,
 					mixcloud_tags: rows[0].mixcloud_tags,
 					key: "/odr/show/",
@@ -357,6 +362,7 @@ describe("Mixcloud import list", () => {
 				{
 					id: 2,
 					decoded_djs_exist: true,
+					excluded_from_import: false,
 					data_changed: false,
 					key: "/odr/pending/",
 					djs: [],
@@ -396,6 +402,7 @@ describe("Mixcloud import list", () => {
 			expect(response.json()[0]).toEqual({
 				id: 1,
 				decoded_djs_exist: true,
+				excluded_from_import: false,
 				data_changed: true,
 				mixcloud_tags: rows[0].mixcloud_tags,
 				key: rows[0].key,
@@ -504,6 +511,7 @@ describe("Mixcloud import status", () => {
 				{ ...ready, date_source: "created_time" },
 				rows[1],
 				{ ...ready, show_id: 10 },
+				{ ...ready, excluded_from_import: true, missing_djs: ["Excluded DJ"] },
 			],
 			false,
 			queries,
@@ -602,6 +610,49 @@ describe("Mixcloud import status", () => {
 				);
 				if (role !== "admin" && role !== "editor")
 					expect(queries).toHaveLength(0);
+			} finally {
+				await app.close();
+				await db.destroy();
+			}
+		});
+	}
+});
+
+describe("Mixcloud exclusion", () => {
+	for (const scenario of [
+		"success",
+		"missing",
+		"failure",
+		"invalid",
+	] as const) {
+		test(scenario, async () => {
+			const queries: string[] = [];
+			const db = database(
+				scenario === "missing"
+					? []
+					: [{ ...rows[1], excluded_from_import: true }],
+				scenario === "failure",
+				queries,
+			);
+			const app = Fastify();
+			try {
+				await app.register(mixcloudImportRoutes(db));
+				const response = await app.inject({
+					method: "PATCH",
+					url: "/mixcloud-import/exclusion",
+					payload: {
+						id: 2,
+						excluded_from_import: scenario === "invalid" ? "true" : true,
+					},
+				});
+				expect(response.statusCode).toBe(
+					{ success: 200, missing: 404, failure: 500, invalid: 400 }[scenario],
+				);
+				if (scenario === "success") {
+					expect(response.json().excluded_from_import).toBe(true);
+					expect(queries[0]).toContain('"show_id" is null');
+				}
+				if (scenario === "invalid") expect(queries).toHaveLength(0);
 			} finally {
 				await app.close();
 				await db.destroy();

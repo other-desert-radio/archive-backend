@@ -20,6 +20,7 @@ export type MixcloudCloudcasts = Pick<MixcloudPage, "data">;
 
 /** JSON contract for the authenticated, read-only Mixcloud import list. */
 export type MixcloudImportAdminRow = {
+	excluded_from_import: boolean;
 	data_changed: boolean;
 	id: number;
 	key: string;
@@ -64,4 +65,9 @@ export type GetMixcloudImportStatusRoute = {
 
 export type ListMixcloudImportsRoute = {
 	Reply: AdminApiReply<MixcloudImportAdminRow[]>;
+};
+
+export type ExcludeMixcloudImportRoute = {
+	Body: { id: number; excluded_from_import: boolean };
+	Reply: AdminApiReply<{ id: number; excluded_from_import: boolean }>;
 };

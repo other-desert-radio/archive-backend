@@ -1,5 +1,6 @@
 /** Fields shared by database rows and the admin JSON contract. */
 type ImportSuggestions = {
+	excluded_from_import?: boolean;
 	show_id?: number | null;
 	derived_title?: string | null;
 	derived_date?: Date | string | null;
@@ -16,7 +17,7 @@ export type MixcloudImportCategory = "auto_parsed" | "unparsable";
 export const classifyMixcloudImport = (
 	row: ImportSuggestions,
 ): MixcloudImportCategory | undefined => {
-	if (row.show_id != null) return undefined;
+	if (row.show_id != null || row.excluded_from_import) return undefined;
 	const ready =
 		Boolean(row.derived_title?.trim()) &&
 		row.derived_date != null &&
