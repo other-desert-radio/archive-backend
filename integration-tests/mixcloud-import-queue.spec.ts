@@ -766,10 +766,13 @@ for (const width of [1280, 390, 320]) {
 			name: "Don't import",
 			exact: true,
 		});
+		const fields = page.locator("fieldset[data-excluded]");
+		await expect(page.locator("#import-show-title")).toBeVisible();
+		const height = (await fields.boundingBox())?.height;
 		await checkbox.check();
-		await expect(
-			page.getByRole("textbox", { name: "Title", exact: true }),
-		).toBeHidden();
+		await expect(page.locator("#import-show-title")).toBeDisabled();
+		expect((await fields.boundingBox())?.height).toBe(height);
+		await expect(fields).toHaveCSS("opacity", "0.5");
 		await expect(page.locator("#import-exclusion-help")).toHaveCSS(
 			"color",
 			"rgb(85, 85, 85)",

@@ -13,7 +13,7 @@ import { up as addFlag } from "../../src/db/migrations/0021_add_mixcloud_data_ch
 import { up as addParserResults } from "../../src/db/migrations/0022_add_mixcloud_parser_results.js";
 import { up as addSourceTags } from "../../src/db/migrations/0025_add_mixcloud_source_tags.js";
 import { up as dropTagKeys } from "../../src/db/migrations/0026_drop_mixcloud_tag_keys.js";
-import { up as addExclusion } from "../../src/db/migrations/0052_add_mixcloud_import_exclusion.js";
+import { up as addExclusion } from "../../src/db/migrations/0053_add_mixcloud_import_exclusion.js";
 import type { Database } from "../../src/db/types.js";
 import {
 	MIXCLOUD_PARSER_VERSION,

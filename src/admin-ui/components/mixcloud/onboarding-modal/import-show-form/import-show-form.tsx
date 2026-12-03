@@ -228,95 +228,96 @@ export const ImportShowForm = ({
 			>
 				<MixcloudSourceData row={row} />
 
-				{!excluded && (
-					<>
-						{(isResolving || resolutionError !== undefined) && (
-							<div
-								className={styles.status}
-								role={resolutionError === undefined ? "status" : "alert"}
+				<fieldset
+					className={styles.importFields}
+					disabled={excluded}
+					data-excluded={excluded}
+				>
+					{(isResolving || resolutionError !== undefined) && (
+						<div
+							className={styles.status}
+							role={resolutionError === undefined ? "status" : "alert"}
+						>
+							{resolutionError ?? "Resolving source DJs and tags…"}
+							{resolutionError !== undefined && (
+								<button type="button" onClick={initialize}>
+									Retry source suggestions
+								</button>
+							)}
+						</div>
+					)}
+					<ShowTitleDateFields
+						fields={fields}
+						setFields={setFields}
+						idPrefix="import-show"
+						onDateChange={() => setDateEdited(true)}
+						dateError={
+							(row.date_source !== "title" || row.derived_date === undefined) &&
+							(!dateEdited || !fields.date)
+								? "Unable to parse date automatically"
+								: undefined
+						}
+					/>
+					<ShowRelationshipFields
+						groupRelationships
+						hideInstructions
+						specialOptions={specialOptions}
+						highlightEmptyDJs
+						fields={fields}
+						setFields={setFields}
+						idPrefix="import-show"
+						djs={djs}
+						isDJsLoading={isResolving}
+						onRetryDJs={initialize}
+						tagOptions={tagOptions}
+						isTagsLoading={isTagsLoading}
+						tagError={tagsError}
+						loadTagOptions={loadTagOptions}
+						specialAction={
+							<button
+								type="button"
+								className={styles.addResource}
+								aria-label="Add Special"
+								disabled={specialOptions.isLoading}
+								onClick={(event) => {
+									onboardingOpener.current = event.currentTarget;
+									setOnboarding("special");
+								}}
 							>
-								{resolutionError ?? "Resolving source DJs and tags…"}
-								{resolutionError !== undefined && (
-									<button type="button" onClick={initialize}>
-										Retry source suggestions
-									</button>
-								)}
-							</div>
-						)}
-						<ShowTitleDateFields
-							fields={fields}
-							setFields={setFields}
-							idPrefix="import-show"
-							onDateChange={() => setDateEdited(true)}
-							dateError={
-								(row.date_source !== "title" ||
-									row.derived_date === undefined) &&
-								(!dateEdited || !fields.date)
-									? "Unable to parse date automatically"
-									: undefined
-							}
-						/>
-						<ShowRelationshipFields
-							groupRelationships
-							hideInstructions
-							specialOptions={specialOptions}
-							highlightEmptyDJs
-							fields={fields}
-							setFields={setFields}
-							idPrefix="import-show"
-							djs={djs}
-							isDJsLoading={isResolving}
-							onRetryDJs={initialize}
-							tagOptions={tagOptions}
-							isTagsLoading={isTagsLoading}
-							tagError={tagsError}
-							loadTagOptions={loadTagOptions}
-							specialAction={
-								<button
-									type="button"
-									className={styles.addResource}
-									aria-label="Add Special"
-									disabled={specialOptions.isLoading}
-									onClick={(event) => {
-										onboardingOpener.current = event.currentTarget;
-										setOnboarding("special");
-									}}
+								+ Add
+							</button>
+						}
+						djAction={
+							<button
+								type="button"
+								className={styles.addResource}
+								disabled={isResolving}
+								aria-label="Add DJ"
+								onClick={(event) => {
+									onboardingOpener.current = event.currentTarget;
+									setOnboarding("dj");
+								}}
+							>
+								+ Add
+							</button>
+						}
+						djHelper={
+							unmatchedDJs.length > 0 ? (
+								<span
+									className={styles.unmatchedDJs}
+									data-special-selected={fields.special_id != null}
 								>
-									+ Add
-								</button>
-							}
-							djAction={
-								<button
-									type="button"
-									className={styles.addResource}
-									disabled={isResolving}
-									aria-label="Add DJ"
-									onClick={(event) => {
-										onboardingOpener.current = event.currentTarget;
-										setOnboarding("dj");
-									}}
-								>
-									+ Add
-								</button>
-							}
-							djHelper={
-								unmatchedDJs.length > 0 ? (
-									<span
-										className={styles.unmatchedDJs}
-										data-special-selected={fields.special_id != null}
-									>
-										<strong>Unmatched DJs: {unmatchedDJs.join(", ")}</strong>
-									</span>
-								) : undefined
-							}
-						/>
-						<ShowDurationField
-							fields={fields}
-							setFields={setFields}
-							idPrefix="import-show"
-						/>
-					</>
-				)}
+									<strong>Unmatched DJs: {unmatchedDJs.join(", ")}</strong>
+								</span>
+							) : undefined
+						}
+					/>
+					<ShowDurationField
+						fields={fields}
+						setFields={setFields}
+						idPrefix="import-show"
+					/>
+				</fieldset>
 				<label className={styles.exclusion}>
 					<input
 						type="checkbox"
@@ -327,7 +328,7 @@ export const ImportShowForm = ({
 					/>
 					<span>
 						<span id="import-exclusion-title">Don't import</span>
-						<span id="import-exclusion-help" className="muted">
+						<span id="import-exclusion-help" className={styles.exclusionHelp}>
 							Mark this show as one that won't be imported into the archive
 							(this can be changed later)
 						</span>

@@ -249,7 +249,7 @@ continued uniqueness of archive genre keys.
 ## Excluding a source from import
 
 `mixcloud_import.excluded_from_import` is a non-null boolean defaulting to false
-(migration `0052_add_mixcloud_import_exclusion`). Apply the migration before
+(migration `0053_add_mixcloud_import_exclusion`). Apply the migration before
 deploying; startup does not migrate. Rollback loses exclusion choices. Refresh
 preserves the flag. Excluded sources remain in the table but leave both import
 queues, readiness counts, and missing-DJ warnings.
@@ -264,3 +264,8 @@ persists exclusion without creating a Show or validating import fields and
 advances the queue. Unchecking restores Import; successful import clears the
 flag in the existing Show transaction. Checkbox edits use the normal unsaved
 change guard and failed saves retain the draft.
+
+The recorded `0052_add_mixcloud_refresh_state` migration is retained so
+databases used on the refresh-state branch can migrate safely here. It stores
+the last refresh timestamp in a singleton table; this branch does not change
+refresh behavior. Exclusion follows it as `0053`.
