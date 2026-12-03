@@ -72,10 +72,10 @@ make sure the actions remain reachable.
 ### Floating navigation
 
 On desktop, the black sidebar rests at `left: 2rem`, a top offset of the shared
-header height plus `2rem`, with a `10.75rem` width and `1.25rem` padding on
-every side. Its height follows the navigation content, keeping top and bottom
-padding equal. Shell variables share the sidebar gap, top offset, and width
-between resting, expanded, and content styles; the top offset derives from
+header height plus `2rem`, with a `17.5rem` width and `1.25rem` padding on every
+side. Its height follows the navigation content, keeping top and bottom padding
+equal. Shell variables share the sidebar gap, top offset, and width between
+resting, expanded, and content styles; the top offset derives from
 `--management-header-height`. Hover or keyboard focus expands its background to
 the left edge and full viewport height behind the header over 250ms. Navigation
 text stays fixed throughout expansion and collapse. Mouse exit collapses the
@@ -86,6 +86,11 @@ block above the resource content. Links use `⤷` markers, `1.0625rem` text with
 indent. The DATABASE label has a 2px solid white bottom border, `0.5rem` padding
 below its text, and a `1rem` gap below it. Active, hovered, and keyboard-focused
 links are bold without moving surrounding items.
+
+The Mixcloud import navigation link uses a horizontal flex row with a
+single-line label and a vertically centered small red number badge for the
+needs-review count. Hide it when zero or unavailable; share status with the
+import view so successful imports update it.
 
 Mixcloud connection controls live in a compact row at the top of the upload
 modal. There is no separate upload navigation item.
@@ -949,12 +954,13 @@ gray when a Special is selected. Unmatched source DJ names do not prevent saving
 with a Special. Clearing an assignment sends an explicit null. Selected
 relationships must exist; failed Special loads offer Retry.
 
-Import Show offers compact, content-width Add DJ and Add Special buttons below
-the corresponding selectors. They open the existing onboarding dialogs over an
-inert import form, preserving its draft. Successful creation selects the new
-resource; DJs retain existing selections and Special replaces the current
-selection. Created resources persist even if the import is canceled. Users table
-actions (Reset password, Edit, Delete) stack vertically.
+Import Show offers compact, content-width + Add buttons to the right of the DJ
+and Special selectors in flex rows, with accessible resource-specific labels.
+They open the existing onboarding dialogs over an inert import form, preserving
+its draft. Successful creation selects the new resource; DJs retain existing
+selections and Special replaces the current selection. Created resources persist
+even if the import is canceled. Users table actions (Reset password, Edit,
+Delete) stack vertically.
 
 Create special uses the shared form shell with one required name field.
 Whitespace-only names cannot be submitted. Creation assigns no Shows. Delete

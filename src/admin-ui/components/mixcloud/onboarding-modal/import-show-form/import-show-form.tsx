@@ -63,6 +63,11 @@ export const ImportShowForm = ({
 }: ImportShowFormProps) => {
 	const { fields, setFields, hasUnsavedChanges, addOpeningRelationships } =
 		useShowFormState(initialImportValues(row));
+	const onboardingOpener = useRef<HTMLButtonElement | null>(null);
+	const closeOnboarding = () => {
+		setOnboarding(undefined);
+		window.setTimeout(() => onboardingOpener.current?.focus());
+	};
 	const [onboarding, setOnboarding] = useState<"dj" | "special">();
 	const specialOptions = useSpecialOptions();
 	const { tagOptions, isTagsLoading, tagsError, loadTagOptions } =
@@ -251,34 +256,43 @@ export const ImportShowForm = ({
 					isTagsLoading={isTagsLoading}
 					tagError={tagsError}
 					loadTagOptions={loadTagOptions}
-					specialHelper={
+					specialAction={
 						<button
 							type="button"
 							className={styles.addResource}
-							onClick={() => setOnboarding("special")}
+							aria-label="Add Special"
+							disabled={specialOptions.isLoading}
+							onClick={(event) => {
+								onboardingOpener.current = event.currentTarget;
+								setOnboarding("special");
+							}}
 						>
-							Add Special
+							+ Add
+						</button>
+					}
+					djAction={
+						<button
+							type="button"
+							className={styles.addResource}
+							disabled={isResolving}
+							aria-label="Add DJ"
+							onClick={(event) => {
+								onboardingOpener.current = event.currentTarget;
+								setOnboarding("dj");
+							}}
+						>
+							+ Add
 						</button>
 					}
 					djHelper={
-						<>
-							<button
-								type="button"
-								className={styles.addResource}
-								disabled={isResolving}
-								onClick={() => setOnboarding("dj")}
+						unmatchedDJs.length > 0 ? (
+							<span
+								className={styles.unmatchedDJs}
+								data-special-selected={fields.special_id != null}
 							>
-								Add DJ
-							</button>
-							{unmatchedDJs.length > 0 ? (
-								<span
-									className={styles.unmatchedDJs}
-									data-special-selected={fields.special_id != null}
-								>
-									<strong>Unmatched DJs: {unmatchedDJs.join(", ")}</strong>
-								</span>
-							) : undefined}
-						</>
+								<strong>Unmatched DJs: {unmatchedDJs.join(", ")}</strong>
+							</span>
+						) : undefined
 					}
 				/>
 				<ShowDurationField
@@ -290,7 +304,7 @@ export const ImportShowForm = ({
 			{onboarding === "dj" && (
 				<OnboardDJModal
 					isOpen
-					onClose={() => setOnboarding(undefined)}
+					onClose={closeOnboarding}
 					onSubmit={async (request) => {
 						const saved = await createDJ(request);
 						setDJs((current) => [...current, saved]);
@@ -306,7 +320,7 @@ export const ImportShowForm = ({
 			)}
 			{onboarding === "special" && (
 				<OnboardSpecialModal
-					onClose={() => setOnboarding(undefined)}
+					onClose={closeOnboarding}
 					onSubmit={async (request) => {
 						const saved = await createSpecial(request);
 						specialOptions.addSpecial(saved);

@@ -24,6 +24,7 @@ type SearchableMultiSelectProps = {
 	error?: string;
 	onRetry?: () => void;
 	helper?: ReactNode;
+	action?: ReactNode;
 	highlightEmptySelection?: boolean;
 	muted?: boolean;
 };
@@ -40,6 +41,7 @@ export const SearchableMultiSelect = ({
 	error,
 	onRetry,
 	helper,
+	action,
 	highlightEmptySelection = false,
 	muted = false,
 }: SearchableMultiSelectProps) => {
@@ -97,155 +99,159 @@ export const SearchableMultiSelect = ({
 		>
 			<label htmlFor={id}>{label}</label>
 			<div className={`${styles.control} ${helper ? styles.withHelper : ""}`}>
-				{isLoading ? (
-					<p className={styles.message}>Loading {label.toLowerCase()}…</p>
-				) : error !== undefined ? (
-					<p className={`${styles.message} ${styles.error}`} role="alert">
-						{error}{" "}
-						{onRetry !== undefined && (
-							<button type="button" onClick={onRetry}>
-								Retry
-							</button>
-						)}
-					</p>
-				) : options.length === 0 ? (
-					<p className={styles.message}>{emptyMessage}</p>
-				) : (
-					<fieldset
-						className={styles.inputGroup}
-						aria-label={`${label} selection`}
-						onBlur={(event) => {
-							if (!event.currentTarget.contains(event.relatedTarget))
-								setIsOpen(false);
-						}}
-					>
-						<div className={styles.box}>
-							{selectedOptions.map((option) => (
-								<span
-									key={option.id}
-									className={`${styles.chip} ${armedChip === option.id ? styles.armed : ""}`}
-								>
-									{option.label}
-									<button
-										type="button"
-										className={styles.remove}
-										aria-label={`Remove ${option.label}`}
-										onClick={() => {
-											toggle(option.id);
-											resetBackspace();
-											inputRef.current?.focus();
-										}}
+				<div className={action ? styles.actionRow : undefined}>
+					{isLoading ? (
+						<p className={styles.message}>Loading {label.toLowerCase()}…</p>
+					) : error !== undefined ? (
+						<p className={`${styles.message} ${styles.error}`} role="alert">
+							{error}{" "}
+							{onRetry !== undefined && (
+								<button type="button" onClick={onRetry}>
+									Retry
+								</button>
+							)}
+						</p>
+					) : options.length === 0 ? (
+						<p className={styles.message}>{emptyMessage}</p>
+					) : (
+						<fieldset
+							className={styles.inputGroup}
+							aria-label={`${label} selection`}
+							onBlur={(event) => {
+								if (!event.currentTarget.contains(event.relatedTarget))
+									setIsOpen(false);
+							}}
+						>
+							<div className={styles.box}>
+								{selectedOptions.map((option) => (
+									<span
+										key={option.id}
+										className={`${styles.chip} ${armedChip === option.id ? styles.armed : ""}`}
 									>
-										x
-									</button>
-								</span>
-							))}
-							<div className={styles.draftWrap}>
-								<div className={styles.preview} aria-hidden="true">
-									<span style={{ transform: `translateX(-${scrollLeft}px)` }}>
-										{query}
-										{completion !== undefined && (
-											<span className={styles.completion}>{completion}</span>
-										)}
-									</span>
-								</div>
-								<input
-									ref={inputRef}
-									id={id}
-									className={styles.input}
-									placeholder={`Search ${label}`}
-									value={query}
-									role="combobox"
-									aria-autocomplete="both"
-									aria-invalid={isMissingSelection || undefined}
-									aria-expanded={isOpen}
-									aria-controls={isOpen ? `${id}-options` : undefined}
-									aria-activedescendant={
-										isOpen && activeIndex !== undefined
-											? `${id}-option-${activeIndex}`
-											: undefined
-									}
-									aria-label={`Search ${label}`}
-									aria-describedby={helper ? `${id}-help` : undefined}
-									onScroll={(event) =>
-										setScrollLeft(event.currentTarget.scrollLeft)
-									}
-									onFocus={() => setIsOpen(true)}
-									onClick={() => setIsOpen(true)}
-									onBlur={() => setIsOpen(false)}
-									onChange={(event) => {
-										setQuery(event.target.value);
-										resetBackspace();
-										setActiveIndex(undefined);
-										setIsOpen(true);
-									}}
-									onKeyDown={(event) => {
-										if (event.nativeEvent.isComposing) return;
-										if (handleBackspace(event)) return;
-										if (event.key === "Escape" && isOpen) {
-											setIsOpen(false);
-											setActiveIndex(undefined);
-										}
-										if (
-											(event.key === "ArrowDown" || event.key === "ArrowUp") &&
-											visibleOptions.length > 0
-										) {
-											event.preventDefault();
-											setIsOpen(true);
-											setActiveIndex((current) =>
-												event.key === "ArrowDown"
-													? ((current ?? -1) + 1) % visibleOptions.length
-													: ((current ?? 0) - 1 + visibleOptions.length) %
-														visibleOptions.length,
-											);
-										}
-										if (event.key === "Enter") {
-											event.preventDefault();
-											if (isOpen && activeMatch) select(activeMatch);
-										}
-										if (
-											event.key === "Tab" &&
-											!event.shiftKey &&
-											isOpen &&
-											completion !== undefined &&
-											activeMatch
-										) {
-											event.preventDefault();
-											select(activeMatch);
-										}
-									}}
-								/>
-							</div>
-						</div>
-
-						{isOpen && (
-							<div
-								id={`${id}-options`}
-								className={styles.options}
-								role="listbox"
-								aria-label={`Matching ${label}`}
-							>
-								{visibleOptions.length === 0 ? (
-									<p className={styles.message}>
-										No {label.toLowerCase()} match your search.
-									</p>
-								) : (
-									visibleOptions.map((option, index) => (
-										<AutocompleteOption
-											key={option.id}
-											id={`${id}-option-${index}`}
-											selected={index === activeIndex}
-											className={`${styles.option} ${index === activeIndex ? styles.optionActive : ""}`}
-											onSelect={() => select(option)}
+										{option.label}
+										<button
+											type="button"
+											className={styles.remove}
+											aria-label={`Remove ${option.label}`}
+											onClick={() => {
+												toggle(option.id);
+												resetBackspace();
+												inputRef.current?.focus();
+											}}
 										>
-											{option.label}
-										</AutocompleteOption>
-									))
-								)}
+											x
+										</button>
+									</span>
+								))}
+								<div className={styles.draftWrap}>
+									<div className={styles.preview} aria-hidden="true">
+										<span style={{ transform: `translateX(-${scrollLeft}px)` }}>
+											{query}
+											{completion !== undefined && (
+												<span className={styles.completion}>{completion}</span>
+											)}
+										</span>
+									</div>
+									<input
+										ref={inputRef}
+										id={id}
+										className={styles.input}
+										placeholder={`Search ${label}`}
+										value={query}
+										role="combobox"
+										aria-autocomplete="both"
+										aria-invalid={isMissingSelection || undefined}
+										aria-expanded={isOpen}
+										aria-controls={isOpen ? `${id}-options` : undefined}
+										aria-activedescendant={
+											isOpen && activeIndex !== undefined
+												? `${id}-option-${activeIndex}`
+												: undefined
+										}
+										aria-label={`Search ${label}`}
+										aria-describedby={helper ? `${id}-help` : undefined}
+										onScroll={(event) =>
+											setScrollLeft(event.currentTarget.scrollLeft)
+										}
+										onFocus={() => setIsOpen(true)}
+										onClick={() => setIsOpen(true)}
+										onBlur={() => setIsOpen(false)}
+										onChange={(event) => {
+											setQuery(event.target.value);
+											resetBackspace();
+											setActiveIndex(undefined);
+											setIsOpen(true);
+										}}
+										onKeyDown={(event) => {
+											if (event.nativeEvent.isComposing) return;
+											if (handleBackspace(event)) return;
+											if (event.key === "Escape" && isOpen) {
+												setIsOpen(false);
+												setActiveIndex(undefined);
+											}
+											if (
+												(event.key === "ArrowDown" ||
+													event.key === "ArrowUp") &&
+												visibleOptions.length > 0
+											) {
+												event.preventDefault();
+												setIsOpen(true);
+												setActiveIndex((current) =>
+													event.key === "ArrowDown"
+														? ((current ?? -1) + 1) % visibleOptions.length
+														: ((current ?? 0) - 1 + visibleOptions.length) %
+															visibleOptions.length,
+												);
+											}
+											if (event.key === "Enter") {
+												event.preventDefault();
+												if (isOpen && activeMatch) select(activeMatch);
+											}
+											if (
+												event.key === "Tab" &&
+												!event.shiftKey &&
+												isOpen &&
+												completion !== undefined &&
+												activeMatch
+											) {
+												event.preventDefault();
+												select(activeMatch);
+											}
+										}}
+									/>
+								</div>
 							</div>
-						)}
-					</fieldset>
-				)}
+
+							{isOpen && (
+								<div
+									id={`${id}-options`}
+									className={styles.options}
+									role="listbox"
+									aria-label={`Matching ${label}`}
+								>
+									{visibleOptions.length === 0 ? (
+										<p className={styles.message}>
+											No {label.toLowerCase()} match your search.
+										</p>
+									) : (
+										visibleOptions.map((option, index) => (
+											<AutocompleteOption
+												key={option.id}
+												id={`${id}-option-${index}`}
+												selected={index === activeIndex}
+												className={`${styles.option} ${index === activeIndex ? styles.optionActive : ""}`}
+												onSelect={() => select(option)}
+											>
+												{option.label}
+											</AutocompleteOption>
+										))
+									)}
+								</div>
+							)}
+						</fieldset>
+					)}
+					{action}
+				</div>
 
 				{helper && (
 					<div id={`${id}-help`} className={styles.helper}>

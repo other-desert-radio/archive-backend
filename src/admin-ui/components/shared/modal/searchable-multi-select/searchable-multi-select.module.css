@@ -190,3 +190,18 @@
 .muted .input {
 	caret-color: #999;
 }
+
+.actionRow {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-width: 0;
+}
+.actionRow > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+.actionRow .draftWrap {
+	flex-basis: 4rem;
+	min-width: 4rem;
+}

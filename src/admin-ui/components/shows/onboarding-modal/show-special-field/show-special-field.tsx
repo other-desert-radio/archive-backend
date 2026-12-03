@@ -8,12 +8,12 @@ export const ShowSpecialField = ({
 	setFields,
 	idPrefix,
 	options,
-	helper,
+	action,
 }: {
 	fields: ShowFormValues;
 	setFields: Dispatch<SetStateAction<ShowFormValues>>;
 	idPrefix: string;
-	helper?: ReactNode;
+	action?: ReactNode;
 	options: ReturnType<typeof useSpecialOptions>;
 }) => {
 	const missing =
@@ -51,17 +51,11 @@ export const ShowSpecialField = ({
 			isLoading={options.isLoading}
 			{...(options.error === undefined ? {} : { error: options.error })}
 			onRetry={options.reload}
+			action={action}
 			helper={
-				missing || helper ? (
-					<>
-						{missing && (
-							<span>
-								Selected special no longer exists. Remove it or choose another.
-							</span>
-						)}
-						{helper}
-					</>
-				) : undefined
+				missing
+					? "Selected special no longer exists. Remove it or choose another."
+					: undefined
 			}
 		/>
 	);
