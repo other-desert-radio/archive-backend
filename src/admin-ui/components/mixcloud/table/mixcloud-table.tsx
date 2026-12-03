@@ -29,13 +29,6 @@ const compareOptionalNumbers = (
 };
 export const mixcloudColumns: ResourceTableColumn<Row, MixcloudSortColumn>[] = [
 	{
-		key: "excluded_from_import",
-		label: "Excluded from import",
-		render: (r) => String(r.excluded_from_import),
-		compare: (a, b) =>
-			Number(a.excluded_from_import) - Number(b.excluded_from_import),
-	},
-	{
 		key: "id",
 		label: "ID",
 		render: (r) => r.id,
@@ -173,6 +166,18 @@ export const mixcloudColumns: ResourceTableColumn<Row, MixcloudSortColumn>[] = [
 				r.duration === undefined ? undefined : formatDuration(r.duration),
 			),
 		compare: (a, b) => compareOptionalNumbers(a.duration, b.duration),
+	},
+	{
+		key: "excluded_from_import",
+		label: "Excluded from import",
+		render: (r) =>
+			formatMissing(
+				r.excluded_from_import == null
+					? undefined
+					: String(r.excluded_from_import),
+			),
+		compare: (a, b) =>
+			Number(a.excluded_from_import) - Number(b.excluded_from_import),
 	},
 	{
 		key: "show_id",
