@@ -178,7 +178,7 @@ export const ManagementShell = ({
 									activeResource === "mixcloud" ? "page" : undefined
 								}
 							>
-								<span>⤷ mixcloud import</span>
+								<span>⤷ import</span>
 								{mixcloudReviewCount !== undefined &&
 									mixcloudReviewCount > 0 && (
 										<span

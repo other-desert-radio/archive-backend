@@ -72,24 +72,26 @@ make sure the actions remain reachable.
 ### Floating navigation
 
 On desktop, the black sidebar rests at `left: 2rem`, a top offset of the shared
-header height plus `2rem`, with a `17.5rem` width and `1.25rem` padding on every
-side. Its height follows the navigation content, keeping top and bottom padding
-equal. Shell variables share the sidebar gap, top offset, and width between
-resting, expanded, and content styles; the top offset derives from
-`--management-header-height`. Hover or keyboard focus expands its background to
-the left edge and full viewport height behind the header over 250ms. Navigation
-text stays fixed throughout expansion and collapse. Mouse exit collapses the
-pane even after clicking a link. Reduced-motion preferences disable the
-transition. At widths of 42rem or less, navigation remains a compact full-width
-block above the resource content. Links use `⤷` markers, `1.0625rem` text with a
-1.5 line height, `0.25rem` vertical padding, `0.5rem` gaps, and a `0.5rem` left
-indent. The DATABASE label has a 2px solid white bottom border, `0.5rem` padding
-below its text, and a `1rem` gap below it. Active, hovered, and keyboard-focused
-links are bold without moving surrounding items.
+header height plus `2rem`, with content-fitted width and `1.25rem` padding on
+every side. A max-content grid column reserves its width and a 40px gap before
+the main content; sticky positioning keeps navigation visible while scrolling.
+Its height follows the navigation content, keeping top and bottom padding equal.
+Shell variables share the sidebar gap and top offset between resting and
+expanded styles; the top offset derives from `--management-header-height`. Hover
+or keyboard focus expands its background to the left edge and full viewport
+height behind the header over 250ms. Navigation text stays fixed throughout
+expansion and collapse. Mouse exit collapses the pane even after clicking a
+link. Reduced-motion preferences disable the transition. At widths of 42rem or
+less, navigation remains a compact full-width block above the resource content.
+Links use `⤷` markers, `1.0625rem` text with a 1.5 line height, `0.25rem`
+vertical padding, `0.5rem` gaps, and a `0.5rem` left indent. The DATABASE label
+has a 2px solid white bottom border, `0.5rem` padding below its text, and a
+`1rem` gap below it. Active, hovered, and keyboard-focused links are bold
+without moving surrounding items.
 
 The Mixcloud import navigation link uses a horizontal flex row with a
-single-line label and a vertically centered small red number badge for the
-needs-review count. Hide it when zero or unavailable; share status with the
+single-line “import” label and a vertically centered small red number badge for
+the needs-review count. Hide it when zero or unavailable; share status with the
 import view so successful imports update it.
 
 Mixcloud connection controls live in a compact row at the top of the upload
