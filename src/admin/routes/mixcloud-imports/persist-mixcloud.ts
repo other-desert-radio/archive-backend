@@ -91,7 +91,6 @@ export const persistMixcloud = async (
 	logger?: FastifyBaseLogger,
 	parserResults?: ReadonlyMap<string, MixcloudParserResult | undefined>,
 ): Promise<void> => {
-	if (source.data.length === 0) return;
 	await database.transaction().execute(async (transaction) => {
 		let processed = 0;
 		for (const entry of source.data) {
@@ -111,6 +110,15 @@ export const persistMixcloud = async (
 					`[Mixcloud Refresh] saving progress -- ${processed}/${source.data.length} records (transaction not yet committed)`,
 				);
 		}
+		await transaction
+			.insertInto("mixcloud_refresh_state")
+			.values({ id: 1, refreshed_at: sql<Date>`clock_timestamp()` })
+			.onConflict((c) =>
+				c
+					.column("id")
+					.doUpdateSet({ refreshed_at: sql<Date>`clock_timestamp()` }),
+			)
+			.execute();
 	});
 };
 

@@ -856,3 +856,7 @@ pending tracklist.
 DJ create/edit accepts optional plain-text `alt_title` for search aliases.
 Values are trimmed; blank or omitted values clear the alias on edit. Admin DJ
 responses omit `alt_title` when unset. It never replaces the main `title`.
+
+Mixcloud import status includes optional `last_refreshed_at` (ISO timestamp) for
+the last successfully committed full refresh, including an empty provider
+result. It is omitted until a refresh is recorded.

@@ -165,6 +165,11 @@ export const AccountAccess = ({
 		if (!loading && (!user || user.mustChangePassword))
 			panelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
 	}, [loading, user]);
+	useEffect(() => {
+		if (!user || user.mustChangePassword) {
+			document.title = `${user?.mustChangePassword ? "Change password" : "Sign in"} | ODR Admin`;
+		}
+	}, [user]);
 	const logout = async () => {
 		await authRequest("/api/auth/sign-out", {});
 		setUser(undefined);

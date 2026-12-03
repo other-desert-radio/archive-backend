@@ -49,6 +49,7 @@ export type RefreshMixcloudResponse = { status: "ok" };
 
 /** Counts of pending source rows by import readiness. */
 export type MixcloudImportStatus = {
+	last_refreshed_at?: string;
 	auto_parsed: number;
 	unparsable: number;
 	missing_djs: string[];

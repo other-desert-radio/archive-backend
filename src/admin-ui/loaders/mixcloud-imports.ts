@@ -63,6 +63,7 @@ export const loadMixcloudImportStatus = async (
 	if (
 		!isMatching(
 			{
+				last_refreshed_at: P.optional(P.string),
 				auto_parsed: P.number.int().gte(0),
 				unparsable: P.number.int().gte(0),
 				missing_djs: P.array(P.string),
@@ -71,5 +72,17 @@ export const loadMixcloudImportStatus = async (
 		)
 	)
 		throw new Error("Invalid Mixcloud import status");
-	return value;
+	if (
+		value.last_refreshed_at !== undefined &&
+		!Number.isFinite(Date.parse(value.last_refreshed_at))
+	)
+		throw new Error("Invalid Mixcloud import status");
+	return {
+		auto_parsed: value.auto_parsed,
+		unparsable: value.unparsable,
+		missing_djs: value.missing_djs,
+		...(value.last_refreshed_at === undefined
+			? {}
+			: { last_refreshed_at: value.last_refreshed_at }),
+	};
 };

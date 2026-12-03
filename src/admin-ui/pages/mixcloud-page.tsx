@@ -270,6 +270,25 @@ export const MixcloudPage = ({
 			>
 				<ResourceView
 					title="MIXCLOUD IMPORT"
+					subtitle={
+						statusError ? (
+							"Last updated: unavailable"
+						) : status === undefined ? (
+							"Last updated: loading…"
+						) : status.last_refreshed_at ? (
+							<>
+								Last updated:{" "}
+								<time dateTime={status.last_refreshed_at}>
+									{new Date(status.last_refreshed_at).toLocaleString(
+										undefined,
+										{ dateStyle: "medium", timeStyle: "short" },
+									)}
+								</time>
+							</>
+						) : (
+							"Last updated: not yet recorded"
+						)
+					}
 					isLoading={isLoading}
 					error={error}
 					onRetry={refresh}
