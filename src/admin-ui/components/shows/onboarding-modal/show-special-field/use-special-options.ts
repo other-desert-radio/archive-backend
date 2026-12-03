@@ -37,5 +37,16 @@ export const useSpecialOptions = () => {
 				"Selected special no longer exists. Remove it or choose another.",
 			);
 	};
-	return { specials, isLoading, error, reload, validate };
+	return {
+		specials,
+		isLoading,
+		error,
+		reload,
+		validate,
+		addSpecial: (special: { id: number; title: string }) =>
+			setSpecials((current) => [
+				...current.filter((item) => item.id !== special.id),
+				special,
+			]),
+	};
 };

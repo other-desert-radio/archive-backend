@@ -99,3 +99,14 @@
 	clip: rect(0, 0, 0, 0);
 	white-space: nowrap;
 }
+
+.stackActions .actionCell > button {
+	display: block;
+	width: max-content;
+	max-width: 100%;
+	margin: 0 auto 8px;
+	white-space: normal;
+}
+.stackActions .actionCell > button:last-child {
+	margin-bottom: 0;
+}

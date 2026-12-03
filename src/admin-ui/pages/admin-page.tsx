@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { ManagementShell } from "../components/layout/management-shell.js";
 import type { AccountUser } from "../loaders/auth.js";
+import {
+	loadMixcloudImportStatus,
+	type MixcloudImportStatus,
+} from "../loaders/mixcloud-imports.js";
 import { DJsPage } from "./djs-page.js";
 import { MixcloudPage } from "./mixcloud-page.js";
 import { ShowsPage } from "./shows-page.js";
@@ -41,6 +45,22 @@ export const AdminPage = ({
 }) => {
 	const [resource, setResource] = useState<AdminResource>(getResourceFromHash);
 
+	const [mixcloudStatus, setMixcloudStatus] = useState<MixcloudImportStatus>();
+	useEffect(() => {
+		if (resource === "mixcloud") return;
+		let cancelled = false;
+		loadMixcloudImportStatus()
+			.then((status) => {
+				if (!cancelled) setMixcloudStatus(status);
+			})
+			.catch(() => {
+				if (!cancelled) setMixcloudStatus(undefined);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [resource]);
+
 	useEffect(() => {
 		const handleHashChange = () => {
 			setResource(getResourceFromHash());
@@ -50,7 +70,12 @@ export const AdminPage = ({
 	}, []);
 
 	return (
-		<ManagementShell activeResource={resource} user={user} onLogout={onLogout}>
+		<ManagementShell
+			activeResource={resource}
+			user={user}
+			onLogout={onLogout}
+			mixcloudReviewCount={mixcloudStatus?.unparsable}
+		>
 			{resource === "users" ? (
 				user.role === "admin" ? (
 					<UsersPage currentUser={user} />
@@ -64,7 +89,7 @@ export const AdminPage = ({
 			) : resource === "specials" ? (
 				<SpecialsPage />
 			) : resource === "mixcloud" ? (
-				<MixcloudPage />
+				<MixcloudPage status={mixcloudStatus} setStatus={setMixcloudStatus} />
 			) : (
 				<TagsPage />
 			)}

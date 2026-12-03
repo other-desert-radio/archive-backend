@@ -14,7 +14,7 @@ type StoredUserPreferences = Partial<{
 }>;
 
 const storageKey = "odr-admin-user-preferences";
-const defaultViewMode: ResourceViewMode = "table";
+const defaultViewMode: ResourceViewMode = "grid";
 
 const isResourceViewMode = (value: unknown): value is ResourceViewMode =>
 	value === "grid" || value === "table";

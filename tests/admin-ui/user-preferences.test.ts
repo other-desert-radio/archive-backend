@@ -13,13 +13,13 @@ const createStorage = (initialValue?: string) => {
 };
 
 describe("admin user preferences", () => {
-	test("defaults each resource view to the table", () => {
+	test("defaults each resource view to the grid", () => {
 		const preferences = new UserPreferences(() => undefined);
 
-		expect(preferences.getResourceViewMode("djs")).toBe("table");
-		expect(preferences.getResourceViewMode("shows")).toBe("table");
-		expect(preferences.getResourceViewMode("tags")).toBe("table");
-		expect(preferences.getResourceViewMode("specials")).toBe("table");
+		expect(preferences.getResourceViewMode("djs")).toBe("grid");
+		expect(preferences.getResourceViewMode("shows")).toBe("grid");
+		expect(preferences.getResourceViewMode("tags")).toBe("grid");
+		expect(preferences.getResourceViewMode("specials")).toBe("grid");
 	});
 
 	test("persists DJ, Shows, and Tags view modes independently", () => {
@@ -40,6 +40,9 @@ describe("admin user preferences", () => {
 		expect(new UserPreferences(() => storage).getResourceViewMode("djs")).toBe(
 			"grid",
 		);
+		expect(
+			new UserPreferences(() => storage).getResourceViewMode("shows"),
+		).toBe("table");
 		expect(new UserPreferences(() => storage).getResourceViewMode("tags")).toBe(
 			"grid",
 		);
@@ -51,8 +54,8 @@ describe("admin user preferences", () => {
 			createStorage(JSON.stringify({ djsViewMode: "cards" })),
 		);
 
-		expect(malformed.getResourceViewMode("djs")).toBe("table");
-		expect(unsupported.getResourceViewMode("djs")).toBe("table");
+		expect(malformed.getResourceViewMode("djs")).toBe("grid");
+		expect(unsupported.getResourceViewMode("djs")).toBe("grid");
 	});
 });
 

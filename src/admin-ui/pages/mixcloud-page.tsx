@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type Dispatch,
+	type SetStateAction,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import {
 	classifyMixcloudImport,
 	type MixcloudImportCategory,
@@ -39,7 +47,13 @@ type ImportSession = {
 	items: MixcloudImportAdminRow[];
 };
 
-export const MixcloudPage = () => {
+export const MixcloudPage = ({
+	status,
+	setStatus,
+}: {
+	status: MixcloudImportStatus | undefined;
+	setStatus: Dispatch<SetStateAction<MixcloudImportStatus | undefined>>;
+}) => {
 	const [success, setSuccess] = useState<{
 		event: number;
 		show: ShowsAdminRow;
@@ -58,7 +72,6 @@ export const MixcloudPage = () => {
 	}, []);
 	useEffect(refreshSuccessLookups, [refreshSuccessLookups]);
 	const [rows, setRows] = useState<MixcloudImportAdminRow[]>([]);
-	const [status, setStatus] = useState<MixcloudImportStatus>();
 	const [session, setSession] = useState<ImportSession>();
 	const [emptyQueueLabel, setEmptyQueueLabel] = useState<string>();
 	const launcherRef = useRef<HTMLElement | undefined>(undefined);
@@ -109,7 +122,7 @@ export const MixcloudPage = () => {
 				setStatus(undefined);
 				setStatusError("Unable to load Mixcloud import status.");
 			});
-	}, []);
+	}, [setStatus]);
 	const [query, setQuery] = useState("");
 	const [sortColumn, setSortColumn] = useState<MixcloudSortColumn>("id");
 	const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -194,7 +207,7 @@ export const MixcloudPage = () => {
 				if (version === importReloadVersion.current)
 					setIsImportReloading(false);
 			});
-	}, []);
+	}, [setStatus]);
 	useEffect(
 		() => () => {
 			importReloadVersion.current += 1;

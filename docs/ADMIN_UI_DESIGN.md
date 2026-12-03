@@ -72,20 +72,27 @@ make sure the actions remain reachable.
 ### Floating navigation
 
 On desktop, the black sidebar rests at `left: 2rem`, a top offset of the shared
-header height plus `2rem`, with a `10.75rem` width and `1.25rem` padding on
-every side. Its height follows the navigation content, keeping top and bottom
-padding equal. Shell variables share the sidebar gap, top offset, and width
-between resting, expanded, and content styles; the top offset derives from
-`--management-header-height`. Hover or keyboard focus expands its background to
-the left edge and full viewport height behind the header over 250ms. Navigation
-text stays fixed throughout expansion and collapse. Mouse exit collapses the
-pane even after clicking a link. Reduced-motion preferences disable the
-transition. At widths of 42rem or less, navigation remains a compact full-width
-block above the resource content. Links use `⤷` markers, `1.0625rem` text with a
-1.5 line height, `0.25rem` vertical padding, `0.5rem` gaps, and a `0.5rem` left
-indent. The DATABASE label has a 2px solid white bottom border, `0.5rem` padding
-below its text, and a `1rem` gap below it. Active, hovered, and keyboard-focused
-links are bold without moving surrounding items.
+header height plus `2rem`, with content-fitted width and `1.25rem` padding on
+every side. A max-content grid column reserves its width and a 40px gap before
+the main content; sticky positioning keeps navigation visible while scrolling.
+Its height follows the navigation content, keeping top and bottom padding equal.
+Shell variables share the sidebar gap and top offset between resting and
+expanded styles; the top offset derives from `--management-header-height`. Hover
+or keyboard focus expands its background to the left edge and full viewport
+height behind the header over 250ms. Navigation text stays fixed throughout
+expansion and collapse. Mouse exit collapses the pane even after clicking a
+link. Reduced-motion preferences disable the transition. At widths of 42rem or
+less, navigation remains a compact full-width block above the resource content.
+Links use `⤷` markers, `1.0625rem` text with a 1.5 line height, `0.25rem`
+vertical padding, `0.5rem` gaps, and a `0.5rem` left indent. The DATABASE label
+has a 2px solid white bottom border, `0.5rem` padding below its text, and a
+`1rem` gap below it. Active, hovered, and keyboard-focused links are bold
+without moving surrounding items.
+
+The Mixcloud import navigation link uses a horizontal flex row with a
+single-line “import” label and a vertically centered small red number badge for
+the needs-review count. Hide it when zero or unavailable; share status with the
+import view so successful imports update it.
 
 Mixcloud connection controls live in a compact row at the top of the upload
 modal. There is no separate upload navigation item.
@@ -732,7 +739,7 @@ inside the panel. Ordinary Show create/edit forms keep empty DJ fields neutral.
 ### Tags grid and inline color editing
 
 Tags uses the same ResourceGrid/card renderer and saved table/grid preference as
-Shows and DJs, defaulting to table. Grid columns have a 32rem minimum,
+Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,
 constrained to the available width; existing resource grid defaults remain
 16rem. ResourceGrid accepts an optional numeric minimumColumnWidthRem
 (default 16) and builds its responsive column expression internally. Callers
@@ -934,7 +941,7 @@ their name; list refresh failures remain separate from deletion.
 Specials appears after Tags in navigation for admins and editors. The table
 shows ID, name, and all associated Show titles alphabetically, or `-`. Search
 matches Special names and Show titles. Table/grid selection persists
-independently; the default is table. Grid cards show only the name and actions,
+independently; the default is grid. Grid cards show only the name and actions,
 without tag colors or Show metadata. Both views expose Edit and Delete controls.
 Edit opens the shared form shell with the current name; blank names are
 rejected, failed saves retain the draft, and successful saves preserve search
@@ -948,6 +955,14 @@ stays outside. Guidance appears at the top of the group. Unmatched DJ names turn
 gray when a Special is selected. Unmatched source DJ names do not prevent saving
 with a Special. Clearing an assignment sends an explicit null. Selected
 relationships must exist; failed Special loads offer Retry.
+
+Import Show offers compact, content-width + Add buttons to the right of the DJ
+and Special selectors in flex rows, with accessible resource-specific labels.
+They open the existing onboarding dialogs over an inert import form, preserving
+its draft. Successful creation selects the new resource; DJs retain existing
+selections and Special replaces the current selection. Created resources persist
+even if the import is canceled. Users table actions (Reset password, Edit,
+Delete) stack vertically.
 
 Create special uses the shared form shell with one required name field.
 Whitespace-only names cannot be submitted. Creation assigns no Shows. Delete

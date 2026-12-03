@@ -12,6 +12,7 @@ import styles from "./management-shell.module.css";
 type ManagementShellProps = {
 	activeResource: "shows" | "djs" | "tags" | "specials" | "mixcloud" | "users";
 	children: ReactNode;
+	mixcloudReviewCount?: number | undefined;
 	user?: AccountUser;
 	onLogout?: () => Promise<void>;
 };
@@ -77,6 +78,7 @@ const styleWhenActive = (
 
 export const ManagementShell = ({
 	activeResource,
+	mixcloudReviewCount,
 	children,
 	user,
 	onLogout,
@@ -165,18 +167,28 @@ export const ManagementShell = ({
 
 						<li>
 							<a
-								className={styleWhenActive(activeResource, "mixcloud")}
+								className={[
+									styles.mixcloudLink,
+									styleWhenActive(activeResource, "mixcloud"),
+								]
+									.filter(Boolean)
+									.join(" ")}
 								href="#mixcloud"
 								aria-current={
 									activeResource === "mixcloud" ? "page" : undefined
 								}
 							>
-								⤷{" "}
-								<span className={styles.multilineLabel}>
-									mixcloud
-									<br />
-									import
-								</span>
+								<span>⤷ import</span>
+								{mixcloudReviewCount !== undefined &&
+									mixcloudReviewCount > 0 && (
+										<span
+											className={styles.reviewBadge}
+											role="img"
+											aria-label={`${mixcloudReviewCount} needs review`}
+										>
+											{mixcloudReviewCount}
+										</span>
+									)}
 							</a>
 						</li>
 						{user?.role === "admin" && (

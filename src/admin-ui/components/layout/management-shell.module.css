@@ -4,12 +4,10 @@
 		var(--management-header-height) +
 		var(--management-sidebar-gap)
 	);
-	--management-sidebar-width: 10.75rem;
-	--resource-body-left: calc(
-		var(--management-sidebar-gap) +
-		var(--management-sidebar-width) +
-		40px
-	);
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: 40px;
+	align-items: start;
 	min-height: 100vh;
 	padding-top: var(--management-header-height);
 }
@@ -31,11 +29,12 @@
 	font-weight: bold;
 }
 .sidebar {
-	position: fixed;
+	position: sticky;
 	top: var(--management-sidebar-top);
-	left: var(--management-sidebar-gap);
+	margin-top: var(--management-sidebar-gap);
+	margin-left: var(--management-sidebar-gap);
 	z-index: 1;
-	width: var(--management-sidebar-width);
+	width: max-content;
 	padding: 1.25rem;
 	color: #fff;
 	isolation: isolate;
@@ -88,15 +87,18 @@
 }
 .content {
 	min-height: calc(100vh - var(--management-header-height));
-	margin-left: var(--resource-body-left);
+
 	min-width: 0;
 	padding: 2rem 40px 2rem 0;
 }
 @media (max-width: 42rem) {
+	.layout {
+		display: block;
+	}
 	.sidebar {
 		position: relative;
 		top: auto;
-		left: auto;
+		margin: 0;
 		width: 100%;
 		padding: 1.25rem;
 	}
@@ -118,9 +120,10 @@
 	}
 }
 
-.multilineLabel {
-	display: inline-block;
-	vertical-align: top;
+.sidebar .mixcloudLink {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 
 .accountButton {
@@ -170,4 +173,18 @@
 	.headerTitle {
 		font-size: 9px;
 	}
+}
+
+.reviewBadge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	height: 20px;
+	padding-inline: 4px;
+	flex-shrink: 0;
+	background: #c00;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
 }
