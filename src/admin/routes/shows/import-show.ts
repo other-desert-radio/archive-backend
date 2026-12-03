@@ -43,6 +43,7 @@ export const importShowInTransaction = async (
 			show_id: show.id,
 			imported_at: sql`CURRENT_TIMESTAMP`,
 			data_changed: false,
+			excluded_from_import: false,
 		})
 		.where("id", "=", importId)
 		.executeTakeFirstOrThrow();

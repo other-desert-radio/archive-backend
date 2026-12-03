@@ -245,3 +245,27 @@ list API and import modal use only `mixcloud_tags`; the UI labels it
 `MIXCLOUD_MIGRATION_TEST_DATABASE_URL` and cover unknown/empty metadata,
 legacy-only and partial JSON, full metadata preservation, links, rollback, and
 continued uniqueness of archive genre keys.
+
+## Excluding a source from import
+
+`mixcloud_import.excluded_from_import` is a non-null boolean defaulting to false
+(migration `0053_add_mixcloud_import_exclusion`). Apply the migration before
+deploying; startup does not migrate. Rollback loses exclusion choices. Refresh
+preserves the flag. Excluded sources remain in the table but leave both import
+queues, readiness counts, and missing-DJ warnings.
+
+The authenticated `PATCH /api/admin/mixcloud-import/exclusion` endpoint accepts
+`{ id, excluded_from_import }` with a positive integer ID and boolean flag,
+returning those saved fields. Invalid input returns 400; missing or already
+imported rows return 404. Admins and editors can update pending sources.
+
+The table's Import action reopens the modal with “Don't import” checked. Save
+persists exclusion without creating a Show or validating import fields and
+advances the queue. Unchecking restores Import; successful import clears the
+flag in the existing Show transaction. Checkbox edits use the normal unsaved
+change guard and failed saves retain the draft.
+
+The recorded `0052_add_mixcloud_refresh_state` migration is retained so
+databases used on the refresh-state branch can migrate safely here. It stores
+the last refresh timestamp in a singleton table; this branch does not change
+refresh behavior. Exclusion follows it as `0053`.

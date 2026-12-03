@@ -86,3 +86,22 @@ export const loadMixcloudImportStatus = async (
 			: { last_refreshed_at: value.last_refreshed_at }),
 	};
 };
+
+export const saveMixcloudImportExclusion = async (
+	id: number,
+): Promise<void> => {
+	const response = await apiFetch("/api/admin/mixcloud-import/exclusion", {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ id, excluded_from_import: true }),
+	});
+	if (!response.ok)
+		throw new Error(
+			await describeMutationFailure(
+				response,
+				"Mixcloud exclusion",
+				"Please try again.",
+				"saved",
+			),
+		);
+};

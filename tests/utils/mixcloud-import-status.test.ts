@@ -33,3 +33,12 @@ for (const incomplete of [
 		expect(classifyMixcloudImport(incomplete)).toBe("unparsable");
 	});
 }
+
+test("excludes marked sources regardless of readiness", () => {
+	expect(
+		classifyMixcloudImport({ ...ready, excluded_from_import: true }),
+	).toBeUndefined();
+	expect(
+		classifyMixcloudImport({ excluded_from_import: true }),
+	).toBeUndefined();
+});

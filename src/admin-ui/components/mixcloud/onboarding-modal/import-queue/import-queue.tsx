@@ -13,12 +13,13 @@ type Props = {
 	onClose: () => void;
 	/** Reports a committed import so the parent can update rows/counts and reload. */
 	onImported: (rowId: number, show: ShowsAdminRow) => void;
+	onExcluded: (rowId: number) => void;
 };
 
 /**
  * Navigates a session snapshot without changing its order as parent data reloads.
  * Skip only moves the cursor: skipped rows remain pending and can be revisited
- * with Previous or in a new session. Successful imports are excluded from both
+ * with Previous or in a new session. Successful imports and exclusions are excluded from both
  * navigation directions for the rest of this mounted session.
  *
  * ImportShowModal owns saving and dirty-edit confirmation. Changing its source
@@ -29,6 +30,7 @@ export const MixcloudImportQueue = ({
 	category,
 	onClose,
 	onImported,
+	onExcluded,
 }: Props) => {
 	const [index, setIndex] = useState(() => {
 		const savedId =
@@ -40,11 +42,11 @@ export const MixcloudImportQueue = ({
 		return savedIndex < 0 ? 0 : savedIndex;
 	});
 	// Track committed rows locally because the session snapshot retains them.
-	const [importedIds, setImportedIds] = useState<number[]>([]);
+	const [completedIds, setCompletedIds] = useState<number[]>([]);
 	// Retain the last eligible index before the cursor, including skipped rows.
 	const previousIndex = items.reduce(
 		(previous, item, itemIndex) =>
-			itemIndex < index && !importedIds.includes(item.id)
+			itemIndex < index && !completedIds.includes(item.id)
 				? itemIndex
 				: previous,
 		-1,
@@ -58,7 +60,7 @@ export const MixcloudImportQueue = ({
 	// Only scan forward; reaching the end closes even if skipped rows remain.
 	const advance = () => {
 		const nextIndex = items.findIndex(
-			(item, itemIndex) => itemIndex > index && !importedIds.includes(item.id),
+			(item, itemIndex) => itemIndex > index && !completedIds.includes(item.id),
 		);
 		if (nextIndex === -1) {
 			if (category !== undefined)
@@ -75,7 +77,7 @@ export const MixcloudImportQueue = ({
 					? undefined
 					: () =>
 							setIndex(
-								items.findIndex((item) => !importedIds.includes(item.id)),
+								items.findIndex((item) => !completedIds.includes(item.id)),
 							)
 			}
 			onClose={onClose}
@@ -83,12 +85,17 @@ export const MixcloudImportQueue = ({
 			onPrevious={
 				previousIndex === -1 ? undefined : () => setIndex(previousIndex)
 			}
+			onExcluded={() => {
+				setCompletedIds((ids) => [...ids, row.id]);
+				onExcluded(row.id);
+				advance();
+			}}
 			onImported={(show) => {
 				// The modal calls this after success, including an already-imported
 				// response. Mark it complete before notifying the parent and moving on.
-				setImportedIds((ids) => [...ids, row.id]);
+				setCompletedIds((ids) => [...ids, row.id]);
 				onImported(row.id, show);
-				// advance uses this render's importedIds, which is safe because it
+				// advance uses this render's completedIds, which is safe because it
 				// searches strictly after the current row, never the newly imported one.
 				advance();
 			}}

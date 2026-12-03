@@ -203,7 +203,7 @@ describe("Mixcloud table", () => {
 			),
 		).toEqual([pending, linked, other]);
 	});
-	test("renders all twenty-two columns, formatted values, and no actions", () => {
+	test("renders all twenty-three columns, formatted values, and no actions", () => {
 		expect(mixcloudColumns.map((c) => c.label)).toEqual([
 			"ID",
 			"Key",
@@ -220,6 +220,7 @@ describe("Mixcloud table", () => {
 			"image_large",
 			"mixcloud_tag_json",
 			"duration",
+			"Excluded from import",
 			"show_id",
 			"imported_at",
 			"data_changed",

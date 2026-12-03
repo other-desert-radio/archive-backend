@@ -105,13 +105,16 @@ export const MixcloudPage = ({
 	};
 	const openRowImport = (row: MixcloudImportAdminRow) => {
 		const category = classifyMixcloudImport(row);
-		if (category === undefined || isImportOpen || refreshInFlight.current)
-			return;
+		if (row.show_id != null || isImportOpen || refreshInFlight.current) return;
 		launcherRef.current =
 			document.activeElement instanceof HTMLElement
 				? document.activeElement
 				: undefined;
-		setSession({ category, items: [row], singleRow: true });
+		setSession({
+			category: category ?? "unparsable",
+			items: [row],
+			singleRow: true,
+		});
 	};
 	const [statusError, setStatusError] = useState<string>();
 	const loadStatus = useCallback(() => {
@@ -200,7 +203,7 @@ export const MixcloudPage = ({
 			.catch(() => {
 				if (version === importReloadVersion.current)
 					setImportReloadError(
-						"Show imported, but the table or status counts could not be reloaded.",
+						"Change saved, but the table or status counts could not be reloaded.",
 					);
 			})
 			.finally(() => {
@@ -226,6 +229,7 @@ export const MixcloudPage = ({
 							show_id: show.id,
 							imported_at: new Date().toISOString(),
 							data_changed: false,
+							excluded_from_import: false,
 							show_name: show.title,
 							djs: show.djs,
 							tags: show.tags,
@@ -233,7 +237,10 @@ export const MixcloudPage = ({
 					: row,
 			),
 		);
-		if (session)
+		if (
+			session &&
+			!session.items.find((row) => row.id === rowId)?.excluded_from_import
+		)
 			setStatus((current) =>
 				current === undefined
 					? current
@@ -380,6 +387,30 @@ export const MixcloudPage = ({
 					category={session.singleRow ? undefined : session.category}
 					onClose={closeImport}
 					onImported={onImported}
+					onExcluded={(rowId) => {
+						setRows((current) =>
+							current.map((row) =>
+								row.id === rowId ? { ...row, excluded_from_import: true } : row,
+							),
+						);
+						if (
+							session &&
+							!session.items.find((row) => row.id === rowId)
+								?.excluded_from_import
+						)
+							setStatus((current) =>
+								current === undefined
+									? current
+									: {
+											...current,
+											[session.category]: Math.max(
+												0,
+												current[session.category] - 1,
+											),
+										},
+							);
+						reloadAfterImport();
+					}}
 				/>
 			)}
 			{emptyQueueLabel !== undefined && (

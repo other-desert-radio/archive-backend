@@ -14,6 +14,7 @@ import { up as addParserResults } from "../../src/db/migrations/0022_add_mixclou
 import { up as addSourceTags } from "../../src/db/migrations/0025_add_mixcloud_source_tags.js";
 import { up as dropTagKeys } from "../../src/db/migrations/0026_drop_mixcloud_tag_keys.js";
 import { up as addRefreshState } from "../../src/db/migrations/0052_add_mixcloud_refresh_state.js";
+import { up as addExclusion } from "../../src/db/migrations/0053_add_mixcloud_import_exclusion.js";
 import type { Database } from "../../src/db/types.js";
 import {
 	MIXCLOUD_PARSER_VERSION,
@@ -69,9 +70,22 @@ test.skipIf(!databaseUrl)(
 			await addSourceTags(db);
 			await dropTagKeys(db);
 			await addRefreshState(db);
+			await addExclusion(db);
 			await persistMixcloudEntry(db, entry);
 			await persistMixcloudEntry(db, { ...entry, key: "/missing-later/" });
 			const first = await read();
+			await db
+				.updateTable("mixcloud_import")
+				.set({ excluded_from_import: true })
+				.where("key", "=", entry.key)
+				.execute();
+			await persistMixcloudEntry(db, entry);
+			expect((await read()).excluded_from_import).toBe(true);
+			await db
+				.updateTable("mixcloud_import")
+				.set({ excluded_from_import: false })
+				.where("key", "=", entry.key)
+				.execute();
 			expect(first).toMatchObject({
 				key: entry.key,
 				url: entry.url,
@@ -85,6 +99,7 @@ test.skipIf(!databaseUrl)(
 				],
 				show_id: null,
 				imported_at: null,
+				excluded_from_import: false,
 				data_changed: false,
 			});
 			expect(first.created_time?.toISOString()).toBe(
@@ -103,6 +118,7 @@ test.skipIf(!databaseUrl)(
 					image_large: pictures["1024wx1024h"],
 					show_id: null,
 					imported_at: null,
+					excluded_from_import: false,
 					data_changed: false,
 				});
 			}
@@ -231,6 +247,7 @@ test.skipIf(!databaseUrl)(
 			expect(await read()).toMatchObject({
 				derived_title: "Updated suggestion",
 				parser_version: MIXCLOUD_PARSER_VERSION + 1,
+				excluded_from_import: false,
 				data_changed: false,
 				show_id: showId,
 				imported_at: importedAt,

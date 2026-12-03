@@ -1,3 +1,10 @@
+/**
+ * mixcloud_refresh_state (new table)
+ * | Column       | Type        | Constraints / purpose                       |
+ * | id           | integer     | PRIMARY KEY; CHECK id = 1 (singleton)        |
+ * | refreshed_at | timestamptz | NOT NULL; last completed Mixcloud refresh   |
+ * Rollback drops the refresh timestamp.
+ */
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../types.js";
 

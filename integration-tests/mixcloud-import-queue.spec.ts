@@ -14,6 +14,7 @@ test.use({
 const ready = (id: number): MixcloudImportAdminRow => ({
 	...importRows[0],
 	key: "/queue-source/",
+	excluded_from_import: false,
 	data_changed: false,
 	djs: [],
 	dj_names: [],
@@ -72,10 +73,16 @@ test.beforeEach(async ({ page }) => {
 			json: {
 				missing_djs: [],
 				auto_parsed: state.rows.filter(
-					(row) => row.show_id === undefined && row.date_source === "title",
+					(row) =>
+						!row.excluded_from_import &&
+						row.show_id === undefined &&
+						row.date_source === "title",
 				).length,
 				unparsable: state.rows.filter(
-					(row) => row.show_id === undefined && row.date_source !== "title",
+					(row) =>
+						!row.excluded_from_import &&
+						row.show_id === undefined &&
+						row.date_source !== "title",
 				).length,
 			},
 		}),
@@ -128,6 +135,7 @@ test.beforeEach(async ({ page }) => {
 						...row,
 						show_id: show.id,
 						imported_at: "2026-10-01T00:00:00Z",
+						excluded_from_import: false,
 						data_changed: false,
 						show_name: show.title,
 					}
@@ -137,6 +145,15 @@ test.beforeEach(async ({ page }) => {
 			status: state.alreadyImported ? 200 : 201,
 			json: show,
 		});
+	});
+	await page.route("**/api/admin/mixcloud-import/exclusion", (route) => {
+		if (state.failSave)
+			return route.fulfill({ status: 500, json: { error: "Save failed" } });
+		const { id } = route.request().postDataJSON();
+		state.rows = state.rows.map((row) =>
+			row.id === id ? { ...row, excluded_from_import: true } : row,
+		);
+		return route.fulfill({ json: { id, excluded_from_import: true } });
 	});
 	await page.goto("/#mixcloud");
 	await expect(
@@ -736,5 +753,53 @@ for (const width of [1280, 390, 320]) {
 		expect((await back.boundingBox())?.width).toBeGreaterThan(42);
 		await back.press("Enter");
 		await expect(sourceId(page)).toHaveText("Source 2");
+	});
+}
+
+for (const width of [1280, 390, 320]) {
+	test(`exclusion saves incomplete metadata and can be reopened for import at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await launch(page, "needs review");
+		const checkbox = page.getByRole("checkbox", {
+			name: "Don't import",
+			exact: true,
+		});
+		const fields = page.locator("fieldset[data-excluded]");
+		await expect(page.locator("#import-show-title")).toBeVisible();
+		const height = (await fields.boundingBox())?.height;
+		await checkbox.check();
+		await expect(page.locator("#import-show-title")).toBeDisabled();
+		expect((await fields.boundingBox())?.height).toBe(height);
+		await expect(fields).toHaveCSS("opacity", "0.5");
+		await expect(page.locator("#import-exclusion-help")).toHaveCSS(
+			"color",
+			"rgb(85, 85, 85)",
+		);
+		await page.screenshot({ path: `/tmp/mixcloud-exclusion-${width}.png` });
+		state.failSave = true;
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("alert")).toContainText("Save failed");
+		await expect(checkbox).toBeChecked();
+		state.failSave = false;
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(sourceId(page)).toHaveText("Source 6");
+		expect(state.posts).toBe(0);
+		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		await expect(
+			page.getByRole("button", { name: /^needs review/ }),
+		).toContainText("1");
+		const row = page.locator("tbody tr").filter({ hasText: "Source 4" });
+		await row.getByRole("button", { name: "Import", exact: true }).click();
+		await expect(checkbox).toBeChecked();
+		await checkbox.uncheck();
+		await expect(save(page)).toBeEnabled();
+		await save(page).click();
+		await expect(page.getByRole("dialog")).toBeHidden();
+		expect(state.posts).toBe(1);
+		expect(state.rows.find((row) => row.id === 4)?.excluded_from_import).toBe(
+			false,
+		);
 	});
 }

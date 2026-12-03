@@ -1,9 +1,11 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { TypedDatabase } from "../types.js";
+import { excludeMixcloudImportHandler } from "./routes/exclude-mixcloud-import.js";
 import { getMixcloudImportStatusHandler } from "./routes/get-mixcloud-import-status.js";
 import { listMixcloudImportsHandler } from "./routes/list-mixcloud-imports.js";
 import { refreshMixcloudHandler } from "./routes/refresh-mixcloud.js";
 import type {
+	ExcludeMixcloudImportRoute,
 	GetMixcloudImportStatusRoute,
 	ListMixcloudImportsRoute,
 	RefreshMixcloudRoute,
@@ -13,6 +15,10 @@ import type {
 export const mixcloudImportRoutes =
 	(database: TypedDatabase): FastifyPluginAsync =>
 	async (app) => {
+		app.patch<ExcludeMixcloudImportRoute>(
+			"/mixcloud-import/exclusion",
+			excludeMixcloudImportHandler(database),
+		);
 		app.post<RefreshMixcloudRoute>(
 			"/refresh-mixcloud",
 			refreshMixcloudHandler(database),

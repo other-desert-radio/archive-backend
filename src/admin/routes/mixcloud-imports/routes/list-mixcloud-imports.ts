@@ -23,6 +23,7 @@ export const listMixcloudImportsHandler =
 				.select([
 					"mixcloud_import.id",
 					"mixcloud_import.data_changed",
+					"mixcloud_import.excluded_from_import",
 					"mixcloud_import.key",
 					"mixcloud_import.show_id",
 					"mixcloud_import.imported_at",
@@ -67,6 +68,7 @@ export const listMixcloudImportsHandler =
 				id: row.id,
 				decoded_djs_exist: row.decoded_djs_exist,
 				data_changed: row.data_changed,
+				excluded_from_import: row.excluded_from_import,
 				...(row.mixcloud_tags == null
 					? {}
 					: { mixcloud_tags: row.mixcloud_tags }),

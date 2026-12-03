@@ -21,6 +21,7 @@ export const getMixcloudImportStatusHandler =
 				.selectFrom("mixcloud_import")
 				.select([
 					"show_id",
+					"excluded_from_import",
 					"derived_title",
 					"derived_date",
 					"decoded_djs",

@@ -98,6 +98,7 @@ test("missing DJs banner spans the resource below search and survives filtering"
 				{
 					id: 1,
 					key: "/odr/pending/",
+					excluded_from_import: false,
 					data_changed: false,
 					djs: [],
 					dj_names: [],
