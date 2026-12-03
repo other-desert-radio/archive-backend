@@ -644,3 +644,11 @@ Migration `0048_add_upload_tracklist` adds a validated JSONB tracklist to
 pending Mixcloud uploads, defaulting existing drafts to `[]`. It reuses
 `shows_tracklist_valid`. Apply it before deploying tracklist uploads. Rollback
 loses pending tracklists; saved Show tracklists remain intact.
+
+## Mixcloud refresh time
+
+Migration `0052_add_mixcloud_refresh_state` adds a singleton refresh timestamp.
+Apply it before deploying this update. Full refresh saves the timestamp in the
+same transaction as source rows, including empty results; failed refreshes
+retain the previous value. Existing refresh history is unknown until the next
+success. Rollback drops only this timestamp history.

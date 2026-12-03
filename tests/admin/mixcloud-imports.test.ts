@@ -263,7 +263,7 @@ describe("Mixcloud import list", () => {
 				Response.json({ data: [] }),
 			);
 			const queries: string[] = [];
-			const db = database([], true, queries);
+			const db = database([], false, queries);
 			const app = Fastify();
 			try {
 				await app.register(
@@ -288,7 +288,9 @@ describe("Mixcloud import list", () => {
 						? { status: "ok" }
 						: { error: role === "user" ? "Forbidden" : "Unauthorized" },
 				);
-				expect(queries).toEqual([]);
+				expect(
+					queries.some((query) => query.includes("mixcloud_refresh_state")),
+				).toBe(role === "admin" || role === "editor");
 				expect(fetchMock).toHaveBeenCalledTimes(
 					role === "admin" || role === "editor" ? 1 : 0,
 				);
@@ -305,7 +307,7 @@ describe("Mixcloud import list", () => {
 			new Response("offline", { status: 503 }),
 		);
 		const queries: string[] = [];
-		const db = database([], true, queries);
+		const db = database([], false, queries);
 		const app = Fastify();
 		try {
 			await app.register(mixcloudImportRoutes(db));

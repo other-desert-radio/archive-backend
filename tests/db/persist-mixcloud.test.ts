@@ -13,6 +13,7 @@ import { up as addFlag } from "../../src/db/migrations/0021_add_mixcloud_data_ch
 import { up as addParserResults } from "../../src/db/migrations/0022_add_mixcloud_parser_results.js";
 import { up as addSourceTags } from "../../src/db/migrations/0025_add_mixcloud_source_tags.js";
 import { up as dropTagKeys } from "../../src/db/migrations/0026_drop_mixcloud_tag_keys.js";
+import { up as addRefreshState } from "../../src/db/migrations/0052_add_mixcloud_refresh_state.js";
 import type { Database } from "../../src/db/types.js";
 import {
 	MIXCLOUD_PARSER_VERSION,
@@ -67,6 +68,7 @@ test.skipIf(!databaseUrl)(
 			await addParserResults(db);
 			await addSourceTags(db);
 			await dropTagKeys(db);
+			await addRefreshState(db);
 			await persistMixcloudEntry(db, entry);
 			await persistMixcloudEntry(db, { ...entry, key: "/missing-later/" });
 			const first = await read();
@@ -190,6 +192,14 @@ test.skipIf(!databaseUrl)(
 				await db.selectFrom("mixcloud_import").select("key").execute(),
 			).toHaveLength(2);
 			await persistMixcloud(db, { data: [] });
+			expect(
+				(
+					await db
+						.selectFrom("mixcloud_refresh_state")
+						.selectAll()
+						.executeTakeFirstOrThrow()
+				).refreshed_at,
+			).toBeInstanceOf(Date);
 			expect(await read()).toEqual(saved);
 			const matchedEntry = { ...entry, name: "Ethan - Side A, April 6, 2020" };
 			await persistMixcloud(db, { data: [matchedEntry] });

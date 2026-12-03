@@ -544,6 +544,13 @@ focuses search. The underlying resource view is inert while the dialog is open.
 The message shell supports optional content, destructive action styling, and
 opt-in opener focus restoration; existing callers retain their defaults.
 
+### Browser titles and resource subtitles
+
+Browser titles use `<Page> | ODR Admin`, including Sign in and Change password.
+`ResourceView` accepts an optional subtitle rendered by shared
+`ResourceSubtitle`. Mixcloud Import shows the last successful refresh in the
+browser's local time, with loading, unavailable, and not-yet-recorded states.
+
 ### Mixcloud table
 
 The sidebar entry follows Tags and opens `#mixcloud`, with lowercase “mixcloud”
