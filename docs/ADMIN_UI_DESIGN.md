@@ -739,7 +739,7 @@ inside the panel. Ordinary Show create/edit forms keep empty DJ fields neutral.
 ### Tags grid and inline color editing
 
 Tags uses the same ResourceGrid/card renderer and saved table/grid preference as
-Shows and DJs, defaulting to table. Grid columns have a 32rem minimum,
+Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,
 constrained to the available width; existing resource grid defaults remain
 16rem. ResourceGrid accepts an optional numeric minimumColumnWidthRem
 (default 16) and builds its responsive column expression internally. Callers
@@ -941,7 +941,7 @@ their name; list refresh failures remain separate from deletion.
 Specials appears after Tags in navigation for admins and editors. The table
 shows ID, name, and all associated Show titles alphabetically, or `-`. Search
 matches Special names and Show titles. Table/grid selection persists
-independently; the default is table. Grid cards show only the name and actions,
+independently; the default is grid. Grid cards show only the name and actions,
 without tag colors or Show metadata. Both views expose Edit and Delete controls.
 Edit opens the shared form shell with the current name; blank names are
 rejected, failed saves retain the draft, and successful saves preserve search
