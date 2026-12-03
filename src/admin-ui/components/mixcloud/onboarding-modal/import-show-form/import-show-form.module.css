@@ -22,3 +22,23 @@
 .position {
 	font-weight: normal;
 }
+
+.addResource {
+	display: block;
+	width: fit-content;
+	margin-bottom: 8px;
+	padding: 4px 8px;
+	border: 1px solid #000;
+	border-radius: 0;
+	background: #fff;
+	color: #000;
+	font: inherit;
+	cursor: pointer;
+}
+.addResource:hover:not(:disabled) {
+	background: #eee;
+}
+.addResource:disabled {
+	color: #999;
+	border-color: #999;
+}

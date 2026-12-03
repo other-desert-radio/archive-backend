@@ -13,6 +13,7 @@ export type ResourceTableColumn<Row, ColumnKey extends string> = {
 
 type ResourceTableProps<Row, ColumnKey extends string> = {
 	rows: Row[];
+	stackActions?: boolean;
 	rowKey: (row: Row) => string | number;
 	caption: string;
 	columns: ResourceTableColumn<Row, ColumnKey>[];
@@ -37,6 +38,7 @@ type ResourceTableProps<Row, ColumnKey extends string> = {
 /** Renders a typed, sortable table from resource-specific column definitions. */
 export const ResourceTable = <Row, ColumnKey extends string>({
 	rows,
+	stackActions = false,
 	rowKey,
 	caption,
 	columns,
@@ -84,7 +86,10 @@ export const ResourceTable = <Row, ColumnKey extends string>({
 	}, []);
 
 	return (
-		<div ref={wrapperRef} className={styles.wrapper}>
+		<div
+			ref={wrapperRef}
+			className={`${styles.wrapper} ${stackActions ? styles.stackActions : ""}`}
+		>
 			<table className={styles.table}>
 				<caption className={styles.hidden}>{caption}</caption>
 				<thead>

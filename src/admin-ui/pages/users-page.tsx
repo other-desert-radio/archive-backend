@@ -135,6 +135,7 @@ export const UsersPage = ({ currentUser }: { currentUser: AccountUser }) => {
 					}
 				>
 					<ResourceTable
+						stackActions
 						rows={rows}
 						rowKey={(user) => user.id}
 						caption="Management accounts"

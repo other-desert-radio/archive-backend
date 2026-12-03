@@ -949,6 +949,13 @@ gray when a Special is selected. Unmatched source DJ names do not prevent saving
 with a Special. Clearing an assignment sends an explicit null. Selected
 relationships must exist; failed Special loads offer Retry.
 
+Import Show offers compact, content-width Add DJ and Add Special buttons below
+the corresponding selectors. They open the existing onboarding dialogs over an
+inert import form, preserving its draft. Successful creation selects the new
+resource; DJs retain existing selections and Special replaces the current
+selection. Created resources persist even if the import is canceled. Users table
+actions (Reset password, Edit, Delete) stack vertically.
+
 Create special uses the shared form shell with one required name field.
 Whitespace-only names cannot be submitted. Creation assigns no Shows. Delete
 follows the DJ confirmation pattern: load current associated Shows, disable

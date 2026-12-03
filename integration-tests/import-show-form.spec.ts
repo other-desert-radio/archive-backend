@@ -861,3 +861,97 @@ test("Tab leaves empty tag suggestions without losing keyboard focus", async ({
 	).toBeFocused();
 	await expect(tags).toHaveAttribute("aria-expanded", "false");
 });
+
+for (const width of [1280, 390, 320]) {
+	test(`inline resource creation preserves import draft at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		let attempts = 0;
+		await page.route("**/api/admin/create-dj", (route) => {
+			attempts++;
+			return route.fulfill(
+				attempts === 1
+					? { status: 500, json: { error: "Try again" } }
+					: { status: 201, json: { id: 91, title: "Missing DJ" } },
+			);
+		});
+		await page.route("**/api/admin/create-special", (route) =>
+			route.fulfill({ status: 201, json: { id: 92, title: "New Special" } }),
+		);
+		await page.getByRole("button", { name: "Open import" }).click();
+		await expect(
+			page.getByRole("button", { name: "Import", exact: true }),
+		).toBeEnabled();
+		await page.getByLabel("title", { exact: true }).fill("Keep this draft");
+		const addDJ = page.getByRole("button", { name: "Add DJ", exact: true });
+		const addSpecial = page.getByRole("button", {
+			name: "Add Special",
+			exact: true,
+		});
+		for (const button of [addDJ, addSpecial]) {
+			const buttonWidth = await button.evaluate(
+				(el) => el.getBoundingClientRect().width,
+			);
+			expect(buttonWidth).toBeLessThan(150);
+		}
+		await addDJ.click();
+		await expect(
+			page.getByRole("dialog", { name: "Onboard DJ" }),
+		).toBeVisible();
+		await expect(page.getByRole("dialog", { name: "Import Show" })).toHaveCount(
+			0,
+		);
+		await page.keyboard.press("Escape");
+		await expect(addDJ).toBeFocused();
+		await addDJ.click();
+		const dj = page.getByRole("dialog", { name: "Onboard DJ" });
+		await dj.getByLabel("title", { exact: true }).fill("Missing DJ");
+		await dj.getByRole("button", { name: "Submit", exact: true }).click();
+		await expect(dj.getByRole("alert")).toBeVisible();
+		await expect(dj.getByLabel("title", { exact: true })).toHaveValue(
+			"Missing DJ",
+		);
+		await dj.getByRole("button", { name: "Submit", exact: true }).click();
+		await expect(
+			page.getByRole("button", { name: "Remove Missing DJ", exact: true }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Remove Known DJ", exact: true }),
+		).toBeVisible();
+		await expect(page.getByLabel("title", { exact: true })).toHaveValue(
+			"Keep this draft",
+		);
+		await addSpecial.click();
+		const special = page.getByRole("dialog", { name: "Create special" });
+		await special.getByLabel("name", { exact: true }).fill("New Special");
+		await special.getByRole("button", { name: "Cancel", exact: true }).click();
+		await page
+			.getByRole("button", { name: "Discard changes", exact: true })
+			.click();
+		await expect(page.getByLabel("title", { exact: true })).toHaveValue(
+			"Keep this draft",
+		);
+		await addSpecial.click();
+		await special.getByLabel("name", { exact: true }).fill("New Special");
+		await special.getByRole("button", { name: "Create", exact: true }).click();
+		await expect(
+			page.getByRole("button", { name: "Remove New Special", exact: true }),
+		).toBeVisible();
+		await expect(page.getByLabel("title", { exact: true })).toHaveValue(
+			"Keep this draft",
+		);
+		await addSpecial.scrollIntoViewIfNeeded();
+		await page.screenshot({ path: `/tmp/import-add-resources-${width}.png` });
+		let payload: Record<string, unknown> | undefined;
+		await page.route("**/api/admin/create-show", (route) => {
+			payload = route.request().postDataJSON();
+			return route.fulfill({ status: 201, json: { id: 93, ...payload } });
+		});
+		await page.getByRole("button", { name: "Import", exact: true }).click();
+		await expect(page.getByLabel("Imported Show")).toHaveText(
+			"Keep this draft",
+		);
+		expect(payload).toMatchObject({ djs: [1, 91], special_id: 92 });
+	});
+}

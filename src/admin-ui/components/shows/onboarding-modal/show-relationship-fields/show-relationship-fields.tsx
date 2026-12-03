@@ -26,6 +26,7 @@ type Props = {
 	tagError?: string | undefined;
 	loadTagOptions: () => void;
 	djHelper?: ReactNode;
+	specialHelper?: ReactNode;
 	highlightEmptyDJs?: boolean;
 	hideInstructions?: boolean;
 	tagHelper?: ReactNode;
@@ -46,6 +47,7 @@ export const ShowAssignmentFields = ({
 	djsError,
 	onRetryDJs,
 	djHelper,
+	specialHelper,
 	highlightEmptyDJs = false,
 	hideInstructions = false,
 }: AssignmentProps) => {
@@ -78,6 +80,7 @@ export const ShowAssignmentFields = ({
 				fields={fields}
 				setFields={setFields}
 				idPrefix={idPrefix}
+				helper={specialHelper}
 				options={specialOptions}
 			/>
 		</div>

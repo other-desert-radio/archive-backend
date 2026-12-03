@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { SearchableMultiSelect } from "../../../shared/modal/index.js";
 import type { ShowFormValues } from "../show-form-state/index.js";
 import type { useSpecialOptions } from "./use-special-options.js";
@@ -8,10 +8,12 @@ export const ShowSpecialField = ({
 	setFields,
 	idPrefix,
 	options,
+	helper,
 }: {
 	fields: ShowFormValues;
 	setFields: Dispatch<SetStateAction<ShowFormValues>>;
 	idPrefix: string;
+	helper?: ReactNode;
 	options: ReturnType<typeof useSpecialOptions>;
 }) => {
 	const missing =
@@ -49,12 +51,18 @@ export const ShowSpecialField = ({
 			isLoading={options.isLoading}
 			{...(options.error === undefined ? {} : { error: options.error })}
 			onRetry={options.reload}
-			{...(missing
-				? {
-						helper:
-							"Selected special no longer exists. Remove it or choose another.",
-					}
-				: {})}
+			helper={
+				missing || helper ? (
+					<>
+						{missing && (
+							<span>
+								Selected special no longer exists. Remove it or choose another.
+							</span>
+						)}
+						{helper}
+					</>
+				) : undefined
+			}
 		/>
 	);
 };
