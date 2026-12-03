@@ -34,7 +34,15 @@ export const getMixcloudImportStatusHandler =
 				.where("show_id", "is", null)
 				.orderBy("mixcloud_import.id")
 				.execute();
+			const refreshState = await database
+				.selectFrom("mixcloud_refresh_state")
+				.select("refreshed_at")
+				.where("id", "=", 1)
+				.executeTakeFirst();
 			const status: MixcloudImportStatus = {
+				...(refreshState?.refreshed_at
+					? { last_refreshed_at: refreshState.refreshed_at.toISOString() }
+					: {}),
 				auto_parsed: 0,
 				unparsable: 0,
 				missing_djs: [],

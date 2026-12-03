@@ -254,7 +254,7 @@ describe("admin route boundary", () => {
 		});
 
 		expect(uiResponse.statusCode).toBe(200);
-		expect(uiResponse.body).toContain("Archive Admin");
+		expect(uiResponse.body).toContain("<title>ODR Admin</title>");
 
 		await app.close();
 	});
@@ -285,7 +285,7 @@ describe("admin route boundary", () => {
 		});
 
 		expect(uiResponse.statusCode).toBe(200);
-		expect(uiResponse.body).toContain("Archive Admin");
+		expect(uiResponse.body).toContain("<title>ODR Admin</title>");
 
 		await app.close();
 	});

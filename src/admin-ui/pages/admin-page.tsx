@@ -45,6 +45,18 @@ export const AdminPage = ({
 }) => {
 	const [resource, setResource] = useState<AdminResource>(getResourceFromHash);
 
+	useEffect(() => {
+		const titles: Record<AdminResource, string> = {
+			shows: "Shows",
+			djs: "DJs",
+			tags: "Tags",
+			specials: "Specials",
+			mixcloud: "Mixcloud",
+			users: "Users",
+		};
+		document.title = `${titles[resource]} | ODR Admin`;
+	}, [resource]);
+
 	const [mixcloudStatus, setMixcloudStatus] = useState<MixcloudImportStatus>();
 	useEffect(() => {
 		if (resource === "mixcloud") return;

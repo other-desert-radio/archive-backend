@@ -7,6 +7,7 @@ import type {
 } from "../publication/types.js";
 
 export type Database = {
+	mixcloud_refresh_state: { id: number; refreshed_at: Date };
 	mixcloud_connections: MixcloudConnectionsTable;
 	mixcloud_oauth_attempts: MixcloudOAuthAttemptsTable;
 	archive_dataset_versions: ArchiveDatasetVersionsTable;

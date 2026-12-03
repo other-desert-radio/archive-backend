@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { ResourceSubtitle } from "../resource-subtitle/index.js";
 import styles from "./resource-view.module.css";
 
 type ResourceViewProps = {
 	title: string;
+	subtitle?: ReactNode;
 	isLoading: boolean;
 	error?: unknown;
 	onRetry: () => void;
@@ -18,6 +20,7 @@ type ResourceViewProps = {
 /** Shares the load, retry, empty, and no-results states used by resource views. */
 export const ResourceView = ({
 	title,
+	subtitle,
 	isLoading,
 	error,
 	onRetry,
@@ -32,6 +35,7 @@ export const ResourceView = ({
 	<section className={styles.view}>
 		<header className={styles.header}>
 			<h1>{title}</h1>
+			{subtitle != null && <ResourceSubtitle>{subtitle}</ResourceSubtitle>}
 		</header>
 		{isLoading && <p className={styles.status}>Loading {title}…</p>}
 		{error !== undefined && (

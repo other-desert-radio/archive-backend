@@ -3,7 +3,6 @@
  * | Column       | Type        | Constraints / purpose                       |
  * | id           | integer     | PRIMARY KEY; CHECK id = 1 (singleton)        |
  * | refreshed_at | timestamptz | NOT NULL; last completed Mixcloud refresh   |
- * Restores the recorded migration from the refresh-state branch unchanged.
  * Rollback drops the refresh timestamp.
  */
 import { type Kysely, sql } from "kysely";
