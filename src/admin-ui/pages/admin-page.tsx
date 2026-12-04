@@ -51,7 +51,7 @@ export const AdminPage = ({
 			djs: "DJs",
 			tags: "Tags",
 			specials: "Specials",
-			mixcloud: "Mixcloud",
+			mixcloud: "Import",
 			users: "Users",
 		};
 		document.title = `${titles[resource]} | ODR Admin`;
