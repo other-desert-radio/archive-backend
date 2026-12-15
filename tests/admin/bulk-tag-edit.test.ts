@@ -330,6 +330,44 @@ describe("bulk tag settings and preview", () => {
 			}
 		}
 	});
+	test("apply validates its request, rejects unknown previews, and enforces authentication", async () => {
+		const { app, reads } = await setup();
+		for (const payload of [
+			{},
+			{ preview_id: "bad" },
+			{ preview_id: crypto.randomUUID(), title: "injected" },
+		]) {
+			expect(
+				(
+					await app.inject({
+						method: "POST",
+						url: "/api/admin/tags/bulk-edit/apply",
+						payload,
+					})
+				).statusCode,
+			).toBe(400);
+		}
+		expect(
+			(
+				await app.inject({
+					method: "POST",
+					url: "/api/admin/tags/bulk-edit/apply",
+					payload: { preview_id: crypto.randomUUID() },
+				})
+			).statusCode,
+		).toBe(409);
+		expect(reads()).toBe(0);
+		const signedOut = await setup({ role: null });
+		expect(
+			(
+				await signedOut.app.inject({
+					method: "POST",
+					url: "/api/admin/tags/bulk-edit/apply",
+					payload: { preview_id: crypto.randomUUID() },
+				})
+			).statusCode,
+		).toBe(401);
+	});
 	test("closing preview storage prevents new preparations", async () => {
 		const { database, reads } = await setup();
 		const service = createBulkTagEdits(database as never);

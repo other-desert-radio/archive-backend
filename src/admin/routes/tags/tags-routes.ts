@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ArchiveAuth } from "../../../auth/auth.js";
 import type { TypedDatabase } from "../types.js";
 import { createBulkTagEdits } from "./bulk-tag-edit.js";
+import { applyBulkTagEditHandler } from "./routes/apply-bulk-tag-edit.js";
 import { createTagHandler } from "./routes/create-tag.js";
 import { createTagsHandler } from "./routes/create-tags.js";
 import { getTagColorSettingsHandler } from "./routes/get-tag-color-settings.js";
@@ -12,6 +13,7 @@ import { previewBulkTagEditHandler } from "./routes/preview-bulk-tag-edit.js";
 import { removeTagHandler } from "./routes/remove-tag.js";
 import { validateTagsHandler } from "./routes/validate-tags.js";
 import type {
+	ApplyBulkTagEditRoute,
 	CreateTagRoute,
 	CreateTagsRoute,
 	GetTagColorSettingsRoute,
@@ -36,6 +38,10 @@ export const tagRoutes =
 		app.post<PreviewBulkTagEditRoute>(
 			"/tags/bulk-edit/preview",
 			previewBulkTagEditHandler(auth, bulkEdits),
+		);
+		app.post<ApplyBulkTagEditRoute>(
+			"/tags/bulk-edit/apply",
+			applyBulkTagEditHandler(auth, bulkEdits),
 		);
 		app.get<ListTagsRoute>("/tags", listTagsHandler(database));
 

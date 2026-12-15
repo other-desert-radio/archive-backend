@@ -29,8 +29,9 @@
 - [x] Scaffold API contracts, service, and handler entry points (chunk 1).
 - [x] User approved API scaffolding by requesting next.
 - [x] Implement authenticated settings and preview APIs (chunk 2).
-- [ ] User review of chunk 2.
-- [ ] Implement atomic apply API (chunk 3).
+- [x] User approved chunk 2 and requested atomic apply.
+- [x] Implement atomic apply API (chunk 3).
+- [ ] User review of chunk 3.
 - [ ] Build modal UI (chunk 4).
 - [ ] Complete integration and authoritative docs (chunk 5).
 - [ ] Complete workflow tests and visual acceptance (chunk 6).
@@ -54,6 +55,12 @@ Responses contain proposed tags/counts, exclusion status, and a 15-minute ID;
 originals remain private. One active preview per user bounds retained snapshots;
 a newer request supersedes an older preparation. Shutdown clears preview state.
 
-Route, validation, exclusion, auth/origin, and generator tests pass. Apply
-remains an unregistered stub. Next: review chunk 2, then implement atomic apply
-(chunk 3).
+Chunk 3 registers atomic apply. It checks ownership, expiry, repeated/concurrent
+submission, and the full tag/settings snapshot under publication-state,
+settings, and tag locks. Successful commit consumes the preview; database
+rollback retains it for retry. Only title/color and supplied rules are written.
+Metadata and review status are preserved. Disposable PostgreSQL checks cover
+exact application, stale rejection, successful consumption, rollback/retry, and
+settings persistence.
+
+Next: user review of chunk 3, then modal UI (chunk 4).

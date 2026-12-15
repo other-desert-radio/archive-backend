@@ -14,6 +14,7 @@ import type {
 	ApplyBulkTagEditResponse,
 	BulkTagEditPreview,
 	BulkTagEditRequest,
+	TagColorSettingsResponse,
 } from "./types.js";
 
 export type BulkTagEditService = {
@@ -52,6 +53,7 @@ export const createBulkTagEdits = (
 ): BulkTagEditService => {
 	const entries = new Map<string, PreparedBulkTagEdit>();
 	const preparations = new Map<string, string>();
+	const applying = new Set<string>();
 	let closed = false;
 	const prune = () => {
 		for (const [owner, entry] of entries) {
@@ -157,8 +159,116 @@ export const createBulkTagEdits = (
 					preparations.delete(requestedBy);
 			}
 		},
-		apply: async (_requestedBy, _previewId) => {
-			throw new Error("Not implemented: applyBulkTagEdit");
+		apply: async (requestedBy, previewId) => {
+			const entry = entries.get(requestedBy);
+			const check = () => {
+				if (
+					closed ||
+					entry === undefined ||
+					entries.get(requestedBy) !== entry ||
+					entry.preview.preview_id !== previewId ||
+					Date.now() >= Date.parse(entry.preview.expires_at)
+				)
+					throw new BulkTagEditError(
+						409,
+						"Preview expired or unavailable. Generate a new preview.",
+					);
+			};
+			check();
+			if (entry === undefined)
+				throw new BulkTagEditError(409, "Preview unavailable.");
+			if (applying.has(requestedBy))
+				throw new BulkTagEditError(
+					409,
+					"This preview is already being applied.",
+				);
+			applying.add(requestedBy);
+			try {
+				const result = await database
+					.transaction()
+					.execute(async (transaction) => {
+						// Match tag statement triggers: publication state precedes settings and tag locks.
+						await transaction
+							.selectFrom("archive_publication_state")
+							.select("id")
+							.where("id", "=", 1)
+							.forUpdate()
+							.executeTakeFirstOrThrow();
+						await transaction
+							.selectFrom("tag_color_settings")
+							.select("id")
+							.where("id", "=", 1)
+							.forUpdate()
+							.executeTakeFirstOrThrow();
+						const settings = await loadTagColorSettings(transaction);
+						const tags = await transaction
+							.selectFrom("tags")
+							.selectAll()
+							.orderBy("id")
+							.forUpdate()
+							.execute();
+						check();
+						if (
+							JSON.stringify(tags) !== JSON.stringify(entry.originals) ||
+							JSON.stringify(settings) !== JSON.stringify(entry.settings)
+						)
+							throw new BulkTagEditError(
+								409,
+								"Tags or color settings changed. Generate a new preview.",
+							);
+						for (const { after, excluded } of entry.preview.tags) {
+							const original = entry.originals.find(
+								(tag) => tag.id === after.id,
+							);
+							if (
+								excluded ||
+								(original?.title === after.title &&
+									original.color === after.color)
+							)
+								continue;
+							await transaction
+								.updateTable("tags")
+								.set({ title: after.title, color: after.color })
+								.where("id", "=", after.id)
+								.execute();
+						}
+						const rules = entry.request.color_rules;
+						let colorSettings: TagColorSettingsResponse | undefined;
+						if (rules !== undefined) {
+							const updated = await transaction
+								.updateTable("tag_color_settings")
+								.set({
+									hue_ranges: JSON.stringify(rules.hue_ranges),
+									saturation_min: rules.saturation_min,
+									saturation_max: rules.saturation_max,
+									lightness_min: rules.lightness_min,
+									lightness_max: rules.lightness_max,
+									preferred_lightness: rules.preferred_lightness,
+									brightness_min: rules.brightness_min,
+									brightness_max: rules.brightness_max,
+									updated_at: new Date(),
+								})
+								.where("id", "=", 1)
+								.returning("updated_at")
+								.executeTakeFirstOrThrow();
+							colorSettings = {
+								...rules,
+								updated_at: updated.updated_at.toISOString(),
+							};
+						}
+						return {
+							tags: entry.preview.tags.map((tag) => tag.after),
+							counts: entry.preview.counts,
+							...(colorSettings === undefined
+								? {}
+								: { color_settings: colorSettings }),
+						};
+					});
+				if (entries.get(requestedBy) === entry) entries.delete(requestedBy);
+				return structuredClone(result);
+			} finally {
+				applying.delete(requestedBy);
+			}
 		},
 		close: () => {
 			closed = true;

@@ -25,6 +25,10 @@ test.skipIf(!databaseUrl)(
 				db,
 			);
 			await db.transaction().execute(up);
+			await sql`CREATE TABLE archive_publication_state (id integer PRIMARY KEY)`.execute(
+				db,
+			);
+			await sql`INSERT INTO archive_publication_state VALUES (1)`.execute(db);
 			await sql`INSERT INTO tags (title, color, reviewed) VALUES ('İ HOUSE', '#123456', false), ('Reviewed', '#abcdef', true)`.execute(
 				db,
 			);
@@ -62,6 +66,86 @@ test.skipIf(!databaseUrl)(
 			expect(preview.tags.every((row) => !Object.hasOwn(row, "before"))).toBe(
 				true,
 			);
+			await expect(
+				service.apply("other-owner", preview.preview_id),
+			).rejects.toThrow("unavailable");
+			const applied = await service.apply("owner", preview.preview_id);
+			expect(applied.tags).toEqual(preview.tags.map((tag) => tag.after));
+			expect(
+				await db
+					.selectFrom("tags")
+					.selectAll()
+					.where("id", "=", 2)
+					.executeTakeFirst(),
+			).toEqual(before[1]);
+			await expect(service.apply("owner", preview.preview_id)).rejects.toThrow(
+				"unavailable",
+			);
+			const stale = await service.prepare("owner", {
+				exclude_reviewed: false,
+				text_transform: "lowercase",
+			});
+			await db
+				.updateTable("tags")
+				.set({ title: "Changed" })
+				.where("id", "=", 1)
+				.execute();
+			await expect(service.apply("owner", stale.preview_id)).rejects.toThrow(
+				"changed",
+			);
+			const retry = await service.prepare("owner", {
+				exclude_reviewed: false,
+				text_transform: "lowercase",
+			});
+			await sql`CREATE FUNCTION fail_bulk_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced failure'; END $$`.execute(
+				db,
+			);
+			await sql`CREATE TRIGGER fail_bulk BEFORE UPDATE ON tags FOR EACH ROW EXECUTE FUNCTION fail_bulk_update()`.execute(
+				db,
+			);
+			await expect(service.apply("owner", retry.preview_id)).rejects.toThrow(
+				"forced failure",
+			);
+			expect(
+				(
+					await db
+						.selectFrom("tags")
+						.select("title")
+						.where("id", "=", 1)
+						.executeTakeFirst()
+				)?.title,
+			).toBe("Changed");
+			await sql`DROP TRIGGER fail_bulk ON tags`.execute(db);
+			expect((await service.apply("owner", retry.preview_id)).tags).toEqual(
+				retry.tags.map((tag) => tag.after),
+			);
+			const colors = await service.prepare("owner", {
+				exclude_reviewed: false,
+				text_transform: "none",
+				color_rules: {
+					hue_ranges: [[0, 0]],
+					saturation_min: 100,
+					saturation_max: 100,
+					lightness_min: 50,
+					lightness_max: 50,
+					preferred_lightness: 50,
+					brightness_min: 100,
+					brightness_max: 100,
+				},
+			});
+			const savedColors = await service.apply("owner", colors.preview_id);
+			expect(savedColors.tags.every((tag) => tag.color === "#ff0000")).toBe(
+				true,
+			);
+			expect(savedColors.color_settings?.hue_ranges).toEqual([[0, 0]]);
+			expect(
+				(
+					await db
+						.selectFrom("tag_color_settings")
+						.select("hue_ranges")
+						.executeTakeFirst()
+				)?.hue_ranges,
+			).toEqual([[0, 0]]);
 		} finally {
 			service.close();
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
