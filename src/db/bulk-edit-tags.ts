@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { sql } from "kysely";
 import type { TagColorRules } from "./bulk-tag-color-rules.js";
@@ -6,8 +5,10 @@ import { compileTagColors, sampleCompiledTagColor } from "./bulk-tag-colors.js";
 
 export const colorRules = {
 	hue_ranges: [
-		[0, 52],
-		[120, 359],
+		[0, 92],
+		[120, 200],
+		[235, 245],
+		[255, 359],
 	],
 	saturation_min: 90,
 	saturation_max: 100,
@@ -52,25 +53,21 @@ if (import.meta.main) {
 					if (!values["include-reviewed"])
 						tags = tags.where("reviewed", "=", false);
 
-					const changes = (await tags.execute()).flatMap((tag) => {
-						// Stable sampling keeps preview and apply aligned for the same tag IDs.
-						const hash = createHash("sha256")
-							.update(String(tag.id))
-							.digest()
-							.readUInt32BE();
-						const title = tag.lowercase_title;
-						const color = sampleCompiledTagColor(colors, hash % colors.total);
-						if (title === tag.title && color === tag.color) return [];
-						return [
-							{
-								id: tag.id,
-								oldTitle: tag.title,
-								oldColor: tag.color,
-								title,
-								color,
-							},
-						];
-					});
+					const changes = (await tags.execute())
+						.map((tag) => ({
+							id: tag.id,
+							oldTitle: tag.title,
+							oldColor: tag.color,
+							title: tag.lowercase_title,
+							color: sampleCompiledTagColor(
+								colors,
+								Math.floor(Math.random() * colors.total),
+							),
+						}))
+						.filter(
+							({ title, color, oldTitle, oldColor }) =>
+								title !== oldTitle || color !== oldColor,
+						);
 					if (values.apply && changes.length > 0) {
 						await sql`
 							UPDATE tags

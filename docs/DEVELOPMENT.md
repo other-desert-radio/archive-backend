@@ -572,12 +572,10 @@ Set `DATABASE_URL` to the target archive and run the preview:
 ./scripts/bulk-edit-tags
 ```
 
-The preview lists each changed title and color. Run the same command with
-`--apply` to write those changes in one transaction. Add `--include-reviewed` to
-both commands if reviewed tags should also be lowercased and recolored. The
-color guidelines live in `colorRules` in the TypeScript script. Colors are
-stable for a given tag ID and rules, so repeating the same command leaves
-already-matching rows alone.
+The preview shows proposed titles and sample colors. Run the same command with
+`--apply` to write changes in one transaction. Every run draws fresh random
+colors using `colorRules` in the TypeScript script. Add `--include-reviewed` to
+either command to include reviewed tags.
 
 ## Database backups and restores
 
