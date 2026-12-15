@@ -187,7 +187,7 @@ export const createBulkTagEdits = (
 				const result = await database
 					.transaction()
 					.execute(async (transaction) => {
-						// Match tag statement triggers: publication state precedes settings and tag locks.
+						// Tag triggers update this row; lock it first to avoid deadlocks with concurrent imports.
 						await transaction
 							.selectFrom("archive_publication_state")
 							.select("id")

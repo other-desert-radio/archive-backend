@@ -31,8 +31,9 @@
 - [x] Implement authenticated settings and preview APIs (chunk 2).
 - [x] User approved chunk 2 and requested atomic apply.
 - [x] Implement atomic apply API (chunk 3).
-- [ ] User review of chunk 3.
-- [ ] Build modal UI (chunk 4).
+- [x] User approved chunk 3 and requested modal UI.
+- [x] Build modal UI (chunk 4).
+- [ ] User review of chunk 4.
 - [ ] Complete integration and authoritative docs (chunk 5).
 - [ ] Complete workflow tests and visual acceptance (chunk 6).
 
@@ -63,4 +64,16 @@ Metadata and review status are preserved. Disposable PostgreSQL checks cover
 exact application, stale rejection, successful consumption, rollback/retry, and
 settings persistence.
 
-Next: user review of chunk 3, then modal UI (chunk 4).
+Chunk 4 adds the toolbar entry, shared form shell, editable hue intervals and
+percentage rules, independent transformations, debounced previews, paired chips,
+expiry/refresh handling, and save/cancel. Added the requested publication-lock
+comment. Typecheck, build, lint, and loader tests pass.
+
+Agent-browser acceptance used an isolated authenticated UI fixture server with
+mocked persistence (no archive writes), at desktop, 390px, and 320px. Captured
+and inspected screenshots under /tmp/bulk-tag-ui. Verified no horizontal
+overflow, 40 scrolling paired previews, black/white text, stale-save input
+retention, refresh and successful table update, Escape focus restoration, and
+dirty-cancel confirmation. Full real-stack browser workflow remains for chunk 6.
+
+Next: user review of chunk 4, then integration/docs (chunk 5).

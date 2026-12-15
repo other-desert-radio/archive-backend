@@ -7,6 +7,7 @@ import {
 	sortResourceRows,
 } from "../components/shared/resource-views/index.js";
 import {
+	BulkEditTagModal,
 	DeleteTagModal,
 	EditTagModal,
 	filterTags,
@@ -26,6 +27,7 @@ import { userPreferences } from "../user-preferences.js";
 export const TagsPage = () => {
 	const [deletingTag, setDeletingTag] = useState<TagsAdminRow>();
 	const viewRef = useRef<HTMLDivElement>(null);
+	const [isBulkEditing, setIsBulkEditing] = useState(false);
 	const [isOnboarding, setIsOnboarding] = useState(false);
 	const [editingTag, setEditingTag] = useState<TagsAdminRow>();
 	const [tags, setTags] = useState<TagsAdminRow[]>([]);
@@ -100,7 +102,7 @@ export const TagsPage = () => {
 
 	return (
 		<>
-			<div ref={viewRef} inert={deletingTag !== undefined}>
+			<div ref={viewRef} inert={deletingTag !== undefined || isBulkEditing}>
 				<ResourceView
 					title="TAGS"
 					isLoading={isLoading}
@@ -123,6 +125,7 @@ export const TagsPage = () => {
 							query={query}
 							onQueryChange={setQuery}
 							onAddTag={() => setIsOnboarding(true)}
+							onBulkEdit={() => setIsBulkEditing(true)}
 						/>
 					}
 				>
@@ -173,6 +176,13 @@ export const TagsPage = () => {
 								?.focus(),
 						);
 					}}
+				/>
+			)}
+			{isBulkEditing && (
+				<BulkEditTagModal
+					tags={tags}
+					onClose={() => setIsBulkEditing(false)}
+					onSaved={setTags}
 				/>
 			)}
 			{isOnboarding && (

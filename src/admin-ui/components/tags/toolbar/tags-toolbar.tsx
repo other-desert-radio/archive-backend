@@ -15,6 +15,7 @@ type TagsToolbarProps = {
 	onViewModeChange: (mode: ResourceViewMode) => void;
 	onQueryChange: (query: string) => void;
 	onAddTag: () => void;
+	onBulkEdit: () => void;
 };
 
 /** Configures the shared toolbar for the Tags resource. */
@@ -27,6 +28,7 @@ export const TagsToolbar = ({
 	onViewModeChange,
 	onQueryChange,
 	onAddTag,
+	onBulkEdit,
 }: TagsToolbarProps) => (
 	<ResourceToolbar
 		actionsBeforeView={
@@ -47,5 +49,10 @@ export const TagsToolbar = ({
 		searchLabel="Search Tags"
 		createLabel="+ tag"
 		onCreate={onAddTag}
+		actionsBeforeCreate={
+			<button type="button" onClick={onBulkEdit}>
+				bulk edit
+			</button>
+		}
 	/>
 );

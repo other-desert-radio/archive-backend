@@ -473,6 +473,21 @@ Blocking form, message, and image crop dialogs lock document scrolling until the
 last open dialog closes. Modal content remains scrollable; nested dialogs retain
 the lock. Success toasts remain non-blocking.
 
+### Bulk tag editing
+
+The Tags toolbar opens a shared `FormModal` for all tags, independent of table
+search. Reviewed tags are excluded by default; review status is preserved.
+Lowercase and color regeneration can be enabled independently. Color inputs load
+the global saved hue intervals and HSL/HSV percentage limits. Saving color rules
+also changes future automatic tag generation.
+
+A debounced server preview shows every tag twice, with black and white text, in
+one keyboard-accessible scrolling region. Excluded tags keep their saved values.
+Submission requires a current preview; edits invalidate it immediately. Stale or
+expired previews require refresh. Failed saves retain inputs, and database
+failures retain the current preview for retry. Success replaces the Tags data
+and closes the modal; cancel uses the shared discard confirmation.
+
 ## Verification and delivery
 
 Use the selected [development mode](DEVELOPMENT.md#development-modes) for review
