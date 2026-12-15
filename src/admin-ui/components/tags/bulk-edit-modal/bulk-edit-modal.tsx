@@ -13,17 +13,20 @@ import {
 import type { TagsAdminRow } from "../../../loaders/tags.js";
 import { FormModal, LabeledFormControl } from "../../shared/modal/index.js";
 import styles from "./bulk-edit-modal.module.css";
+import { colorRuleGradient } from "./color-preview.js";
 
-const numericFields = [
-	["saturation_min", "minimum saturation"],
-	["saturation_max", "maximum saturation"],
-	["lightness_min", "minimum lightness"],
-	["lightness_max", "maximum lightness"],
-	["preferred_lightness", "preferred lightness"],
-	["brightness_min", "minimum HSV brightness"],
-	["brightness_max", "maximum HSV brightness"],
+const numericGroups = [
+	["saturation (%)", ["saturation_min", "saturation_max"]],
+	["lightness (%)", ["lightness_min", "lightness_max"]],
+	["preferred lightness (%)", ["preferred_lightness"]],
+	["HSV brightness (%)", ["brightness_min", "brightness_max"]],
 ] as const;
-type Numbers = Record<(typeof numericFields)[number][0], string>;
+const numericSections = [
+	["Saturation", [numericGroups[0]]],
+	["Lightness", [numericGroups[1], numericGroups[2]]],
+	["HSV brightness", [numericGroups[3]]],
+] as const;
+type Numbers = { [Key in Exclude<keyof TagColorRules, "hue_ranges">]: string };
 type Props = {
 	tags: TagsAdminRow[];
 	onClose: () => void;
@@ -153,7 +156,7 @@ export const BulkEditTagModal = ({ tags, onClose, onSaved }: Props) => {
 		const timer = window.setTimeout(
 			() => {
 				setPreview(undefined);
-				setPreviewError("Preview expired. Refresh to continue.");
+				setRefresh((value) => value + 1);
 			},
 			Math.max(0, Date.parse(current.expires_at) - Date.now()),
 		);
@@ -184,24 +187,15 @@ export const BulkEditTagModal = ({ tags, onClose, onSaved }: Props) => {
 					const saved = await applyBulkTagEdit(current.preview_id);
 					onSaved(saved.tags);
 				} catch (error) {
-					if (error instanceof BulkTagEditSaveError && error.status === 409)
+					if (error instanceof BulkTagEditSaveError && error.status === 409) {
 						setPreview(undefined);
+						setRefresh((value) => value + 1);
+					}
 					throw error;
 				}
 			}}
 		>
 			<div className={styles.content}>
-				<label className={styles.check}>
-					<input
-						type="checkbox"
-						checked={exclude}
-						onChange={(event) => {
-							setExclude(event.target.checked);
-							setDirty(true);
-						}}
-					/>
-					exclude already reviewed tags
-				</label>
 				<label className={styles.control}>
 					text transformation
 					<select
@@ -243,102 +237,185 @@ export const BulkEditTagModal = ({ tags, onClose, onSaved }: Props) => {
 					) : (
 						<fieldset disabled={!recolor} className={styles.rules}>
 							<legend>HSL rules and HSV brightness</legend>
-							<div className={styles.ranges}>
-								{ranges.map(([start, end, id], index) => (
-									<div className={styles.range} key={id}>
-										<label>
-											hue {index + 1} start
-											<input
-												type="number"
-												min="0"
-												max="359"
-												step="any"
-												required
-												value={start}
-												onChange={(event) => {
+							<details className={styles.ruleSection}>
+								<summary>Hue (degrees)</summary>
+								<div className={styles.ranges}>
+									{ranges.map(([start, end, id], index) => (
+										<div className={styles.range} key={id}>
+											<label>
+												hue {index + 1} start
+												<input
+													type="number"
+													min="0"
+													max="359"
+													step="any"
+													required
+													value={start}
+													onChange={(event) => {
+														setRanges((values) =>
+															values.map((range, position) =>
+																position === index
+																	? [event.target.value, range[1], range[2]]
+																	: range,
+															),
+														);
+														setDirty(true);
+													}}
+												/>
+											</label>
+											<label>
+												hue {index + 1} end
+												<input
+													type="number"
+													min="0"
+													max="359"
+													step="any"
+													required
+													value={end}
+													onChange={(event) => {
+														setRanges((values) =>
+															values.map((range, position) =>
+																position === index
+																	? [range[0], event.target.value, range[2]]
+																	: range,
+															),
+														);
+														setDirty(true);
+													}}
+												/>
+											</label>
+											<button
+												type="button"
+												disabled={ranges.length === 1}
+												aria-label={`Remove hue range ${index + 1}`}
+												onClick={() => {
 													setRanges((values) =>
-														values.map((range, position) =>
-															position === index
-																? [event.target.value, range[1], range[2]]
-																: range,
-														),
+														values.filter((_, position) => position !== index),
 													);
 													setDirty(true);
 												}}
-											/>
-										</label>
-										<label>
-											hue {index + 1} end
-											<input
-												type="number"
-												min="0"
-												max="359"
-												step="any"
-												required
-												value={end}
-												onChange={(event) => {
-													setRanges((values) =>
-														values.map((range, position) =>
-															position === index
-																? [range[0], event.target.value, range[2]]
-																: range,
-														),
-													);
-													setDirty(true);
-												}}
-											/>
-										</label>
-										<button
-											type="button"
-											disabled={ranges.length === 1}
-											aria-label={`Remove hue range ${index + 1}`}
-											onClick={() => {
-												setRanges((values) =>
-													values.filter((_, position) => position !== index),
-												);
-												setDirty(true);
-											}}
-										>
-											remove
-										</button>
+											>
+												remove
+											</button>
+										</div>
+									))}
+									<button
+										type="button"
+										onClick={() => {
+											setRanges((values) => [
+												...values,
+												["", "", crypto.randomUUID()],
+											]);
+											setDirty(true);
+										}}
+									>
+										add hue range
+									</button>
+								</div>
+							</details>
+							{numericSections.map(([title, groups]) => (
+								<details className={styles.ruleSection} key={title}>
+									<summary>{title}</summary>
+									<div className={styles.sectionFields}>
+										{groups.map(([label, names]) => (
+											<fieldset className={styles.pair} key={label}>
+												<legend>{label}</legend>
+												<div className={styles.sliders}>
+													<div
+														className={styles.colorBar}
+														aria-hidden="true"
+														style={{
+															background: colorRuleGradient(
+																names[0] === "saturation_min"
+																	? "saturation"
+																	: names[0] === "brightness_min"
+																		? "brightness"
+																		: "lightness",
+																Number(ranges[0]?.[0] || 0),
+																Number(numbers.saturation_min),
+																Number(numbers.preferred_lightness),
+															),
+														}}
+													/>
+													{names.map((name, index) => (
+														<input
+															key={name}
+															type="range"
+															min="0"
+															max="100"
+															step="0.1"
+															aria-label={`${label} ${names.length === 1 ? "preferred" : index === 0 ? "minimum" : "maximum"} slider`}
+															value={numbers[name] || 0}
+															style={{
+																zIndex:
+																	index === 0 && Number(numbers[name]) >= 50
+																		? 3
+																		: 2,
+															}}
+															onChange={(event) => {
+																const other = names[index === 0 ? 1 : 0];
+																const value = Number(event.target.value);
+																const next =
+																	other === undefined
+																		? value
+																		: index === 0
+																			? Math.min(value, Number(numbers[other]))
+																			: Math.max(value, Number(numbers[other]));
+																setNumbers({
+																	...numbers,
+																	[name]: String(next),
+																});
+																setDirty(true);
+															}}
+														/>
+													))}
+												</div>
+												{names.map((name, index) => (
+													<div className={styles.pairField} key={name}>
+														<LabeledFormControl
+															id={`bulk-${name}`}
+															name={name}
+															label={
+																names.length === 1
+																	? "preferred"
+																	: index === 0
+																		? "minimum"
+																		: "maximum"
+															}
+															type="number"
+															min={0}
+															max={100}
+															step={0.01}
+															required
+															value={numbers[name]}
+															onChange={(value) => {
+																setNumbers({ ...numbers, [name]: value });
+																setDirty(true);
+															}}
+														/>
+													</div>
+												))}
+											</fieldset>
+										))}
 									</div>
-								))}
-								<button
-									type="button"
-									onClick={() => {
-										setRanges((values) => [
-											...values,
-											["", "", crypto.randomUUID()],
-										]);
-										setDirty(true);
-									}}
-								>
-									add hue range
-								</button>
-							</div>
-							{numericFields.map(([name, label]) => (
-								<LabeledFormControl
-									key={name}
-									id={`bulk-${name}`}
-									name={name}
-									label={`${label} (%)`}
-									type="number"
-									min={0}
-									max={100}
-									step={0.01}
-									required
-									value={numbers[name]}
-									onChange={(value) => {
-										setNumbers({ ...numbers, [name]: value });
-										setDirty(true);
-									}}
-								/>
+								</details>
 							))}
 						</fieldset>
 					)}
 				</section>
 				<section aria-labelledby="bulk-preview-title">
 					<h3 id="bulk-preview-title">preview</h3>
+					<label className={styles.check}>
+						<input
+							type="checkbox"
+							checked={exclude}
+							onChange={(event) => {
+								setExclude(event.target.checked);
+								setDirty(true);
+							}}
+						/>
+						exclude already reviewed tags
+					</label>
 					<p role="status">
 						{pending
 							? "Preparing preview…"
@@ -347,23 +424,13 @@ export const BulkEditTagModal = ({ tags, onClose, onSaved }: Props) => {
 								: "Choose a transformation to preview changes."}
 					</p>
 					{previewError && <p role="alert">{previewError}</p>}
-					<button
-						type="button"
-						disabled={!request || pending}
-						onClick={() => setRefresh((value) => value + 1)}
-					>
-						Refresh preview
-					</button>
-					<p className={styles.help}>
-						black text / white text · excluded tags keep their saved appearance
-					</p>
 					<section
 						className={styles.preview}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable previews must be keyboard accessible.
 						tabIndex={0}
 						aria-label="Tag color previews"
 					>
-						{rows.map(({ after, excluded }) => (
+						{rows.map(({ after }) => (
 							<div className={styles.row} key={after.id}>
 								<span style={{ backgroundColor: after.color, color: "#000" }}>
 									{after.title}
@@ -371,7 +438,6 @@ export const BulkEditTagModal = ({ tags, onClose, onSaved }: Props) => {
 								<span style={{ backgroundColor: after.color, color: "#fff" }}>
 									{after.title}
 								</span>
-								<small>{excluded ? "excluded" : "included"}</small>
 							</div>
 						))}
 						{rows.length === 0 && (

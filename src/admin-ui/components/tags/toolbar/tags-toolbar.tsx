@@ -5,6 +5,7 @@ import {
 	type SortDirection,
 } from "../../shared/resource-views/index.js";
 import type { TagSortColumn } from "../table/index.js";
+import styles from "./tags-toolbar.module.css";
 
 type TagsToolbarProps = {
 	sortColumn: TagSortColumn;
@@ -50,7 +51,7 @@ export const TagsToolbar = ({
 		createLabel="+ tag"
 		onCreate={onAddTag}
 		actionsBeforeCreate={
-			<button type="button" onClick={onBulkEdit}>
+			<button type="button" className={styles.bulkEdit} onClick={onBulkEdit}>
 				bulk edit
 			</button>
 		}
