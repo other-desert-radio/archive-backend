@@ -77,3 +77,27 @@ retention, refresh and successful table update, Escape focus restoration, and
 dirty-cancel confirmation. Full real-stack browser workflow remains for chunk 6.
 
 Next: user review of chunk 4, then integration/docs (chunk 5).
+
+## Modal review refinements
+
+- Square toolbar button and borderless square checkboxes.
+- Reviewed exclusion beside the preview; compact paired chips without captions.
+- Preview refreshes on edits, expiry, and stale saves; no refresh button.
+- Paired percentage sliders, adjacent numeric inputs, and illustrative color
+  bars.
+- Hue, Saturation, Lightness, and HSV brightness start collapsed; preferred
+  lightness is grouped under Lightness.
+- Focused color-bar/loader tests, typecheck, lint, and build pass. Agent-browser
+  checks on an isolated fixture verified collapsed defaults, keyboard slider
+  synchronization, automatic preview, and desktop/320px layout screenshots.
+- User review remains pending; real-database browser workflow remains in
+  chunk 6.
+
+Final refinement verification: all four sections initially collapsed; sliders
+update numeric values by keyboard; automatic preview becomes ready after edits;
+minimum/maximum inputs align at 390px; no 320px overflow or per-tag captions.
+Captured and inspected desktop/320px screenshots; checked 390px geometry. Full
+Bun run: 877 passed, 82 skipped, three publication-stream tests failed only
+because the sandbox blocked listen(). Rerunning the publication file outside the
+sandbox passed all 19 tests, including those three. Database/browser end-to-end
+coverage against the real isolated stack remains pending in chunk 6.

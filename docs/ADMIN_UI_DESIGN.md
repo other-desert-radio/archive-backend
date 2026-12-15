@@ -478,15 +478,22 @@ the lock. Success toasts remain non-blocking.
 The Tags toolbar opens a shared `FormModal` for all tags, independent of table
 search. Reviewed tags are excluded by default; review status is preserved.
 Lowercase and color regeneration can be enabled independently. Color inputs load
-the global saved hue intervals and HSL/HSV percentage limits. Saving color rules
-also changes future automatic tag generation.
+the global saved hue intervals and HSL/HSV percentage limits. Hue, Saturation,
+Lightness, and HSV brightness sections start collapsed. Percentage ranges have
+paired slider handles and adjacent minimum/maximum inputs; preferred lightness
+is a single control inside Lightness. Color bars illustrate one channel at a
+fixed hue; tag previews enforce all constraints. Saving color rules also changes
+future automatic tag generation.
 
 A debounced server preview shows every tag twice, with black and white text, in
-one keyboard-accessible scrolling region. Excluded tags keep their saved values.
-Submission requires a current preview; edits invalidate it immediately. Stale or
-expired previews require refresh. Failed saves retain inputs, and database
-failures retain the current preview for retry. Success replaces the Tags data
-and closes the modal; cancel uses the shared discard confirmation.
+one keyboard-accessible scrolling region, with tightly spaced borders and no
+per-tag inclusion captions. The borderless square reviewed-exclusion checkbox
+sits beside the preview. Excluded tags keep their saved values. Submission
+requires a current preview; edits invalidate it immediately. Changes, expiry,
+and stale-save responses automatically refresh the preview; there is no manual
+refresh button. Failed saves retain inputs, and database failures retain the
+current preview for retry. Success replaces the Tags data and closes the modal;
+cancel uses the shared discard confirmation.
 
 ## Verification and delivery
 
