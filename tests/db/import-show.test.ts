@@ -66,12 +66,17 @@ test.skipIf(!databaseUrl)(
 				"0023_add_show_image_urls",
 				"0024_drop_show_image",
 				"0029_add_archive_publication_state",
+				"0030_add_archive_publication_jobs",
 				"0035_unique_tag_titles",
 				"0036_rename_show_mixcloud_images",
 				"0037_add_show_webp_images",
 				"0038_add_show_description",
+				"0040_add_archive_dataset_versions",
 				"0044_add_show_tracklist",
+				"0045_add_show_details_dataset",
+				"0046_add_specials",
 				"0053_add_mixcloud_import_exclusion",
+				"0054_add_tag_color_settings",
 			]) {
 				const migration = await import(`../../src/db/migrations/${name}.js`);
 				await db.transaction().execute(migration.up);

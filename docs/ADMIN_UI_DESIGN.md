@@ -357,14 +357,16 @@ import modal omits the grouped DJs/Special guidance and search/Tab instructions
 for DJs, Special, and tags, while retaining warnings, loading feedback, and
 unknown-tag creation guidance. Matched Mixcloud keys use the database tag title
 exactly and its colored chip. Unresolved keys use their original `mixcloud_tags`
-source names without lowercasing or slug conversion; existing title matches
-reuse the canonical name and color. Remaining new names use the existing red
-unknown-tag chips and creation caption, and Save creates them through ordinary
-Show creation. Missing source names block Save with refresh guidance rather than
-creating tags from keys. Opening selections update the baseline without
-resetting typed metadata or tag drafts. Save waits for both resolution and tag
-options; Retry preserves edits. Source changes remount the keyed form, resetting
-selectors, errors, helpers, and baseline while ignoring stale requests.
+source names lowercased as editable defaults, without slug conversion; existing
+title matches reuse the canonical name and color. Remaining new names use the
+existing red unknown-tag chips and creation caption, and Save creates them
+through ordinary Show creation. Missing source names block Save with refresh
+guidance rather than creating tags from keys. Manually edited tag casing is
+preserved on Save. Uploaded-show review also initializes provider tag names in
+lowercase. Opening selections update the baseline without resetting typed
+metadata or tag drafts. Save waits for both resolution and tag options; Retry
+preserves edits. Source changes remount the keyed form, resetting selectors,
+errors, helpers, and baseline while ignoring stale requests.
 
 The submit button reads “Import”, changing to “Importing…” while submitting. A
 ready source can be imported without editing its opening values. Import opts
@@ -493,6 +495,28 @@ plain text with preserved line breaks and omit missing descriptions.
 Blocking form, message, and image crop dialogs lock document scrolling until the
 last open dialog closes. Modal content remains scrollable; nested dialogs retain
 the lock. Success toasts remain non-blocking.
+
+### Bulk tag editing
+
+The Tags toolbar opens a shared `FormModal` for all tags, independent of table
+search. Reviewed tags are excluded by default; review status is preserved.
+Lowercase and color regeneration can be enabled independently. Color inputs load
+the global saved hue intervals and HSL/HSV percentage limits. Hue, Saturation,
+Lightness, and HSV brightness sections start collapsed. Percentage ranges have
+paired slider handles and adjacent minimum/maximum inputs; preferred lightness
+is a single control inside Lightness. Color bars illustrate one channel at a
+fixed hue; tag previews enforce all constraints. Saving color rules also changes
+future automatic tag generation.
+
+A debounced server preview shows every tag twice, with black and white text, in
+one keyboard-accessible scrolling region, with tightly spaced borders and no
+per-tag inclusion captions. The borderless square reviewed-exclusion checkbox
+sits beside the preview. Excluded tags keep their saved values. Submission
+requires a current preview; edits invalidate it immediately. Changes, expiry,
+and stale-save responses automatically refresh the preview; there is no manual
+refresh button. Failed saves retain inputs, and database failures retain the
+current preview for retry. Success replaces the Tags data and closes the modal;
+cancel uses the shared discard confirmation.
 
 ## Verification and delivery
 

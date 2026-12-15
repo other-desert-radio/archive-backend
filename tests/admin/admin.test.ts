@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import sharp from "sharp";
 import { adminRoutes } from "../../src/admin/admin.js";
 import { buildApp } from "../../src/app.js";
+import { tagColorSettingsQuery } from "../fixtures/tag-color-settings.js";
 import { multipartPayload } from "./multipart-test-utils.js";
 
 const testAuth = {
@@ -76,9 +77,12 @@ const testDatabase = {
 } as never;
 
 const createTagsDatabase = {
-	selectFrom: () => ({
-		select: () => ({ execute: async () => [] }),
-	}),
+	selectFrom: (table: string) =>
+		table === "tag_color_settings"
+			? tagColorSettingsQuery()
+			: {
+					select: () => ({ execute: async () => [] }),
+				},
 	insertInto: () => {
 		let values: {
 			title: string;

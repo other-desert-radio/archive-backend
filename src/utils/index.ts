@@ -8,4 +8,5 @@ export * from "./mixcloud-review-source.js";
 export * from "./request-path-for-log.js";
 export * from "./safe-html-to-plain-text.js";
 export * from "./split-comma-separated.js";
+export * from "./tag-color-rules.js";
 export * from "./undefined-or-empty.js";

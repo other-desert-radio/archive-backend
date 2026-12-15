@@ -444,10 +444,15 @@ row is inserted, under the existing statement-trigger contract. Reusing a tag
 found by the initial lookup performs no write and advances no revision. A
 conflicting rename returns `400` after its transaction rolls back. A color must
 match `/^#[0-9a-fA-F]{6}$/`; omitted colors receive a lowercase six-digit
-hexadecimal color (hue 0–360°, saturation 84–96%, lightness 62–77%) and
-`reviewed: false`, while explicit colors receive `reviewed: true`. The DJ route
-uses the shared tag service from the Tags module inside its own transaction
-rather than calling a Fastify route handler directly.
+hexadecimal color generated from the global `tag_color_settings` rules and
+`reviewed: false`, while explicit colors receive `reviewed: true`. Migration
+`0054` seeds hue 0–52° or 100–359°, saturation 90–100%, lightness 50–68%
+(preferring 67%), and HSV brightness 95–100%. Generated hex colors satisfy the
+saved constraints after rounding. New automatic tags require valid saved
+settings; missing or invalid settings cause creation to fail without inserting
+the tag. Reused tags and explicit colors do not read settings. The DJ route uses
+the shared tag service from the Tags module inside its own transaction rather
+than calling a Fastify route handler directly.
 
 `GET /api/admin/tags` includes optional `mixcloud_key` and `mixcloud_url` fields
 when a tag is associated with a Mixcloud genre; absent database values are
@@ -543,6 +548,15 @@ Add focused tests for each new route or helper. Cover successful responses,
 invalid request bodies, authentication behavior, and database failures where
 applicable. Preserve the authenticated route boundary while testing through
 `adminRoutes`.
+
+### Imported tag casing
+
+Mixcloud import and uploaded-show review forms default new provider tag titles
+to lowercase. Existing matches retain the archive title. User-submitted titles
+keep their casing, including explicit mixed-case overrides. Uploaded saves that
+omit `tags` lowercase provider names before passing them to shared tag creation;
+existing case-insensitive matches are reused without renaming. Explicit empty
+arrays still select no tags. No database constraint or migration is added.
 
 ## Tag editing
 

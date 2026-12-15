@@ -1,3 +1,4 @@
+export * from "./bulk-edit-modal/index.js";
 export * from "./card/index.js";
 export * from "./delete-modal/index.js";
 export * from "./onboarding-modal/index.js";

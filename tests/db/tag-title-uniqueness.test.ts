@@ -6,6 +6,7 @@ import { tagRoutes } from "../../src/admin/routes/tags/index.js";
 import { createTag } from "../../src/admin/routes/tags/tag-service.js";
 import { up as addPublication } from "../../src/db/migrations/0029_add_archive_publication_state.js";
 import { down, up } from "../../src/db/migrations/0035_unique_tag_titles.js";
+import { up as addTagColorSettings } from "../../src/db/migrations/0054_add_tag_color_settings.js";
 import type { Database } from "../../src/db/types.js";
 
 const databaseUrl = process.env.TAG_UNIQUENESS_TEST_DATABASE_URL;
@@ -41,6 +42,7 @@ test.skipIf(!databaseUrl)(
 				);
 			}
 			await db.transaction().execute(addPublication);
+			await db.transaction().execute(addTagColorSettings);
 			await sql`INSERT INTO tags (title, color) VALUES ('House', '#123456'), ('house', '#abcdef')`.execute(
 				db,
 			);
@@ -226,7 +228,13 @@ test.skipIf(!databaseUrl)(
 			await expect(
 				sql`INSERT INTO tags (title) VALUES ('')`.execute(db),
 			).rejects.toThrow();
-			await app.register(tagRoutes(db));
+			await app.register(
+				tagRoutes(db, {
+					api: {
+						getSession: async () => ({ user: { id: "test", role: "admin" } }),
+					},
+				} as never),
+			);
 			const edits = await Promise.all(
 				[1, 2].map((id) =>
 					app.inject({
