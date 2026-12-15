@@ -43,7 +43,7 @@ export const resolveImportDJs = (
 	return { selected: [...selected], unmatched: [...unmatched] };
 };
 
-/** Database names take precedence; new titles preserve the source name exactly. */
+/** Database names take precedence; new source titles default to lowercase. */
 export const resolveImportTags = (
 	validTitles: string[],
 	invalidKeys: string[],
@@ -64,7 +64,7 @@ export const resolveImportTags = (
 		return match
 			? { title: match.title }
 			: {
-					title: name,
+					title: name.toLowerCase(),
 					mixcloud_key: key,
 					...(source?.url === undefined ? {} : { mixcloud_url: source.url }),
 				};
