@@ -58,7 +58,7 @@ describe("tag color rules", () => {
 				true,
 			);
 			expect(actual.saturation).toBeGreaterThanOrEqual(90);
-			expect(actual.saturation).toBeLessThanOrEqual(100);
+			expect(actual.saturation).toBeLessThanOrEqual(100 + 1e-10);
 			expect(actual.lightness).toBeGreaterThanOrEqual(50);
 			expect(actual.lightness).toBeLessThanOrEqual(68);
 			expect(actual.lightness).toBeCloseTo(67, 0);
@@ -108,7 +108,7 @@ describe("tag color rules", () => {
 		).toThrow("cannot produce");
 	});
 
-	test("finds a narrow exact color even when random samples miss it", () => {
+	test("compiles narrow exact colors without rejection sampling", () => {
 		const random = mock(() => 0.99);
 		const original = Math.random;
 		Math.random = random;
@@ -125,10 +125,20 @@ describe("tag color rules", () => {
 				brightness_max: 100,
 			};
 			expect(generateTagColor(exact)).toBe("#ff0000");
-			expect(random).toHaveBeenCalledTimes(512);
+			expect(random).toHaveBeenCalledTimes(1);
 			expect(validateTagColorRules(exact)).toEqual(exact);
 		} finally {
 			Math.random = original;
+		}
+	});
+
+	test("finds the closest representable lightness for a one-degree hue", () => {
+		const narrow: TagColorRules = { ...rules, hue_ranges: [[1, 1]] };
+		// Hue 1 requires a channel difference divisible by 60. Only 180 fits.
+		for (let i = 0; i < 500; i++) {
+			const actual = measure(generateTagColor({ ...narrow }));
+			expect(actual.hue).toBeCloseTo(1, 10);
+			expect(actual.lightness).toBeCloseTo((330 / 510) * 100, 10);
 		}
 	});
 

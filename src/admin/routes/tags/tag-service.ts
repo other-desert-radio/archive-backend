@@ -1,7 +1,8 @@
 import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import { isMatching, P } from "ts-pattern";
 import type { Database, TagsTable } from "../../../db/types.js";
-import { generateTagColor, undefinedOrEmpty } from "../../../utils/index.js";
+import { undefinedOrEmpty } from "../../../utils/index.js";
+import { createTagColorGenerator } from "./compile-color-rules.js";
 import { loadTagColorSettings } from "./tag-color-settings.js";
 
 type TagDatabase = Kysely<Database> | Transaction<Database>;
@@ -79,7 +80,7 @@ export const createTag = async (
 
 	const reviewed = !undefinedOrEmpty(normalized.color);
 	const color = undefinedOrEmpty(normalized.color)
-		? generateTagColor(await loadTagColorSettings(database))
+		? (await createTagColorGenerator(await loadTagColorSettings(database)))()
 		: normalized.color;
 
 	// A standalone insert commits before the lookup; retry only if its winner was deleted.

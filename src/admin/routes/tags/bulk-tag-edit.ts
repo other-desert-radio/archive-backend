@@ -1,11 +1,12 @@
 import { type Selectable, sql } from "kysely";
 import type { TagsTable } from "../../../db/types.js";
 import { transformTags } from "../../../json-transformers/index.js";
-import {
-	generateTagColor,
-	validateTagColorRules,
-} from "../../../utils/index.js";
 import type { TypedDatabase } from "../types.js";
+import {
+	createTagColorGenerator,
+	prepareTagColorRules,
+	TagColorCompilationUnavailableError,
+} from "./compile-color-rules.js";
 import {
 	loadTagColorSettings,
 	type TagColorSettings,
@@ -78,14 +79,18 @@ export const createBulkTagEdits = (
 			const request = structuredClone(input);
 			if (request.color_rules !== undefined) {
 				try {
-					request.color_rules = validateTagColorRules(request.color_rules);
+					request.color_rules = await prepareTagColorRules(request.color_rules);
 				} catch (error) {
 					throw new BulkTagEditError(
-						400,
+						error instanceof TagColorCompilationUnavailableError ? 409 : 400,
 						error instanceof Error ? error.message : "Invalid color rules",
 					);
 				}
 			}
+			const generateColor =
+				request.color_rules === undefined
+					? undefined
+					: await createTagColorGenerator(request.color_rules);
 			prune();
 			const id = crypto.randomUUID();
 			preparations.set(requestedBy, id);
@@ -114,10 +119,7 @@ export const createBulkTagEdits = (
 							request.text_transform === "lowercase"
 								? lowercase_title
 								: tag.title,
-						color:
-							request.color_rules === undefined
-								? tag.color
-								: generateTagColor(request.color_rules),
+						color: generateColor === undefined ? tag.color : generateColor(),
 					};
 				});
 				const tags = transformTags({ tags: proposed }).map((after) => ({

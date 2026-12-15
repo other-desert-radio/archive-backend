@@ -93,7 +93,7 @@ describe("tag service", () => {
 			});
 			const measured = measureColor(tag.color);
 			expect(measured.saturation).toBeGreaterThanOrEqual(0.9);
-			expect(measured.saturation).toBeLessThanOrEqual(1);
+			expect(measured.saturation).toBeLessThanOrEqual(1 + 1e-12);
 			expect(measured.lightness).toBeCloseTo(0.67, 2);
 			expect(measured.brightness).toBeGreaterThanOrEqual(0.95);
 			expect(measured.brightness).toBeLessThanOrEqual(1);

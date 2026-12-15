@@ -1,9 +1,7 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../../../db/types.js";
-import {
-	type TagColorRules,
-	validateTagColorRules,
-} from "../../../utils/index.js";
+import type { TagColorRules } from "../../../utils/index.js";
+import { prepareTagColorRules } from "./compile-color-rules.js";
 
 export type TagColorSettings = TagColorRules & { updated_at: Date };
 
@@ -31,7 +29,7 @@ export const loadTagColorSettings = async (
 			"Tag color settings are missing; apply migration 0054 before automatic tag creation",
 		);
 	return {
-		...validateTagColorRules(settings),
+		...(await prepareTagColorRules(settings)),
 		updated_at: settings.updated_at,
 	};
 };

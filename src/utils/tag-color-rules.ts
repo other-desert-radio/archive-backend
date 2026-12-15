@@ -19,13 +19,14 @@ export const TagColorRulesPattern = {
 export type TagColorRules = P.infer<typeof TagColorRulesPattern>;
 
 /** Validate untrusted rules, including whether their combined limits are feasible. */
-export const validateTagColorRules = (input: unknown): TagColorRules => {
+export const validateTagColorRuleShape = (input: unknown): TagColorRules => {
 	if (!isMatching(TagColorRulesPattern, input))
 		throw new Error(
 			"Color rules require finite percentages (0–100) and hue intervals (0–359)",
 		);
 	if (
 		input.hue_ranges.length === 0 ||
+		input.hue_ranges.length > 8 ||
 		input.hue_ranges.some(
 			([start, end], index) =>
 				start > end ||
@@ -37,7 +38,7 @@ export const validateTagColorRules = (input: unknown): TagColorRules => {
 		)
 	)
 		throw new Error(
-			"Hue intervals must be nonempty, ordered within each interval, and nonoverlapping",
+			"Hue intervals must be nonempty (at most eight), ordered within each interval, and nonoverlapping",
 		);
 	if (
 		input.saturation_min > input.saturation_max ||
@@ -52,6 +53,12 @@ export const validateTagColorRules = (input: unknown): TagColorRules => {
 		throw new Error(
 			"Preferred lightness must be within the lightness interval",
 		);
-	generateTagColor(input);
 	return input;
+};
+
+/** Pure synchronous feasibility validation; server callers compile in a worker. */
+export const validateTagColorRules = (input: unknown): TagColorRules => {
+	const rules = validateTagColorRuleShape(input);
+	generateTagColor(rules);
+	return rules;
 };
