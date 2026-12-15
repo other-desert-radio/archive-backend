@@ -308,3 +308,29 @@ this impacts output:
     data :{ ...}
 }
 ```
+
+## Tags -- Color generation
+
+the tags follow a generation formula. we save that in a single row databse table
+
+Column                 PostgreSQL type                       Purpose
+  ━━━━━━━━━━━━━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   id                     integer PRIMARY KEY CHECK (id = 1)    Enforces a single settings row
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   hue_ranges             jsonb NOT NULL                        Allowed intervals, initially [[0,52],[100,359]]
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   saturation_min         double precision NOT NULL             Initially 90
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   saturation_max         double precision NOT NULL             Initially 100
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   lightness_min          double precision NOT NULL             Initially 50
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   lightness_max          double precision NOT NULL             Initially 68
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   preferred_lightness    double precision NOT NULL             Initially 67
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   brightness_min         double precision NOT NULL             HSV brightness, initially 95
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   brightness_max         double precision NOT NULL             HSV brightness, initially 100
+  ─────────────────────  ────────────────────────────────────  ─────────────────────────────────────────────────
+   updated_at             timestamptz NOT NULL                  Last saved time

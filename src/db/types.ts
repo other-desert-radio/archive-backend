@@ -18,6 +18,7 @@ export type Database = {
 	shows: ShowsTable;
 	specials: SpecialsTable;
 	tags: TagsTable;
+	tag_color_settings: TagColorSettingsTable;
 	show_djs: ShowDJsTable;
 	show_tags: ShowTagsTable;
 	dj_tags: DjTagsTable;
@@ -28,6 +29,19 @@ export type Database = {
 	account: BetterAuthAccountTable;
 	verification: BetterAuthVerificationTable;
 	rateLimit: BetterAuthRateLimitTable;
+};
+
+export type TagColorSettingsTable = {
+	id: number;
+	hue_ranges: ColumnType<[number, number][], string, string>;
+	saturation_min: number;
+	saturation_max: number;
+	lightness_min: number;
+	lightness_max: number;
+	preferred_lightness: number;
+	brightness_min: number;
+	brightness_max: number;
+	updated_at: Generated<Date>;
 };
 
 export type MixcloudConnectionsTable = {
