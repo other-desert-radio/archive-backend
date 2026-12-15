@@ -169,3 +169,45 @@ describe("tag color rules", () => {
 		}
 	});
 });
+
+test("bounded solver agrees with exhaustive small RGB-space feasibility and nearest lightness", () => {
+	for (const hue_ranges of [
+		[[0, 359]],
+		[[0, 0]],
+		[[60, 60]],
+		[[120, 180]],
+		[[1, 1]],
+	] as [number, number][][]) {
+		const small: TagColorRules = {
+			...rules,
+			hue_ranges,
+			saturation_min: 0,
+			saturation_max: 100,
+			lightness_min: 0,
+			lightness_max: 100,
+			preferred_lightness: 1,
+			brightness_min: 0,
+			brightness_max: (7 / 255) * 100,
+		};
+		let nearest = Infinity;
+		for (let red = 0; red <= 7; red++)
+			for (let green = 0; green <= 7; green++)
+				for (let blue = 0; blue <= 7; blue++) {
+					const actual = measure(
+						`#${[red, green, blue].map((value) => value.toString(16).padStart(2, "0")).join("")}`,
+					);
+					if (
+						hue_ranges.some(
+							([low, high]) => actual.hue >= low && actual.hue <= high,
+						)
+					)
+						nearest = Math.min(nearest, Math.abs(actual.lightness - 1));
+				}
+		if (nearest === Infinity)
+			expect(() => generateTagColor(small)).toThrow("cannot produce");
+		else
+			expect(
+				Math.abs(measure(generateTagColor(small)).lightness - 1),
+			).toBeCloseTo(nearest, 10);
+	}
+});
