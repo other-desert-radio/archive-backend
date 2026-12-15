@@ -78,6 +78,7 @@ test.beforeEach(async ({ page }) => {
 						row.show_id === undefined &&
 						row.date_source === "title",
 				).length,
+				data_changed: 0,
 				unparsable: state.rows.filter(
 					(row) =>
 						!row.excluded_from_import &&
@@ -384,7 +385,7 @@ test("a committed Save advances despite reload failure and retains local trackin
 	).toBeHidden();
 	await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
 	await page.getByRole("button", { name: "Close", exact: true }).click();
-	await expect(page.getByRole("alert")).toContainText("Show imported, but");
+	await expect(page.getByRole("alert")).toContainText("Change saved, but");
 	await launch(page);
 	await expect(sourceId(page)).toHaveText("Source 9");
 	await page.getByRole("button", { name: "Close", exact: true }).click();

@@ -66,6 +66,18 @@ test("DJ names resolve only unique exact matches and deduplicate IDs", () => {
 		),
 	).toEqual({ selected: [1], unmatched: ["Ambiguous", "Missing"] });
 });
+
+test("review initialization retains the linked Special while using latest source fields", () => {
+	expect(
+		initialImportValues({ ...row, show_id: 9, special_id: 3 }),
+	).toMatchObject({
+		special_id: 3,
+		title: "Suggested",
+		mixcloud_image_large: row.image_large,
+	});
+	expect(initialImportValues({ ...row, show_id: 9 }).special_id).toBeNull();
+	expect(initialImportValues(row).special_id).toBeUndefined();
+});
 test("shared Show payload builder retains image variants, selected DJs and tag drafts", () => {
 	expect(
 		buildShowFormRequest({

@@ -33,3 +33,8 @@
 .readyCount {
 	background: #008000;
 }
+
+.changedCount {
+	background: #ffdf00;
+	color: #000;
+}

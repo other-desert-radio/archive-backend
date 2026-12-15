@@ -9,7 +9,7 @@ import {
 } from "react";
 import {
 	classifyMixcloudImport,
-	type MixcloudImportCategory,
+	type MixcloudImportQueueCategory,
 } from "../../utils/mixcloud-import-status.js";
 import {
 	filterMixcloudImports,
@@ -42,7 +42,7 @@ import { loadTags, type TagsAdminRow } from "../loaders/tags.js";
 import styles from "./mixcloud-page.module.css";
 
 type ImportSession = {
-	category: MixcloudImportCategory;
+	category: MixcloudImportQueueCategory;
 	singleRow?: boolean;
 	items: MixcloudImportAdminRow[];
 };
@@ -57,6 +57,7 @@ export const MixcloudPage = ({
 	const [success, setSuccess] = useState<{
 		event: number;
 		show: ShowsAdminRow;
+		reviewed: boolean;
 	}>();
 	const successEvent = useRef(0);
 	const [djs, setDJs] = useState<DJsAdminRow[]>([]);
@@ -88,7 +89,7 @@ export const MixcloudPage = ({
 		setSession(undefined);
 		setEmptyQueueLabel(undefined);
 	};
-	const openImport = (category: MixcloudImportCategory) => {
+	const openImport = (category: MixcloudImportQueueCategory) => {
 		if (isImportOpen || refreshInFlight.current) return;
 		launcherRef.current =
 			document.activeElement instanceof HTMLElement
@@ -97,7 +98,11 @@ export const MixcloudPage = ({
 		const items = pendingMixcloudImports(rows, category);
 		if (items.length === 0) {
 			setEmptyQueueLabel(
-				category === "auto_parsed" ? "ready for import" : "needs review",
+				category === "data_changed"
+					? "data changed"
+					: category === "auto_parsed"
+						? "ready for import"
+						: "needs review",
 			);
 			return;
 		}
@@ -218,7 +223,11 @@ export const MixcloudPage = ({
 		[],
 	);
 	const onImported = (rowId: number, show: ShowsAdminRow) => {
-		setSuccess({ event: ++successEvent.current, show });
+		setSuccess({
+			event: ++successEvent.current,
+			show,
+			reviewed: session?.category === "data_changed",
+		});
 		refreshSuccessLookups();
 		// Commit is already confirmed. Keep local tracking correct even if reload fails.
 		setRows((current) =>
@@ -227,9 +236,12 @@ export const MixcloudPage = ({
 					? {
 							...row,
 							show_id: show.id,
-							imported_at: new Date().toISOString(),
+							imported_at: row.imported_at ?? new Date().toISOString(),
 							data_changed: false,
-							excluded_from_import: false,
+							excluded_from_import:
+								session?.category === "data_changed"
+									? row.excluded_from_import
+									: false,
 							show_name: show.title,
 							djs: show.djs,
 							tags: show.tags,
@@ -239,7 +251,8 @@ export const MixcloudPage = ({
 		);
 		if (
 			session &&
-			!session.items.find((row) => row.id === rowId)?.excluded_from_import
+			(session.category === "data_changed" ||
+				!session.items.find((row) => row.id === rowId)?.excluded_from_import)
 		)
 			setStatus((current) =>
 				current === undefined
@@ -352,7 +365,11 @@ export const MixcloudPage = ({
 					onDismiss={() => setSuccess(undefined)}
 					message={
 						<div className={styles.success}>
-							<strong>Successfully added show.</strong>
+							<strong>
+								{success.reviewed
+									? "Show review saved."
+									: "Successfully added show."}
+							</strong>
 							<div>
 								<div>{success.show.title}</div>
 								<div>

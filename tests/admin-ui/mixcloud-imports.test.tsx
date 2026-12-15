@@ -403,12 +403,14 @@ test("loads and validates the status endpoint", async () => {
 			expect(url).toBe("/api/admin/mixcloud-import/status");
 			return Response.json({
 				auto_parsed: 0,
+				data_changed: 0,
 				unparsable: 12,
 				missing_djs: ["DJ Alice", "DJ Bob"],
 			});
 		}) as typeof fetch),
 	).toEqual({
 		auto_parsed: 0,
+		data_changed: 0,
 		unparsable: 12,
 		missing_djs: ["DJ Alice", "DJ Bob"],
 	});
@@ -441,6 +443,7 @@ test("shows nonzero category counts and dialog launchers before refresh", () => 
 			refreshFailed={false}
 			status={{
 				auto_parsed: 0,
+				data_changed: 0,
 				unparsable: 12,
 				missing_djs: ["DJ Alice", "DJ Bob"],
 			}}
@@ -452,6 +455,9 @@ test("shows nonzero category counts and dialog launchers before refresh", () => 
 	expect(html).toContain("needs review<span");
 	expect(html).not.toContain(">0</span>");
 	expect(html).toContain(">12</span>");
+	expect(html.indexOf("data changed")).toBeLessThan(
+		html.indexOf("ready for import"),
+	);
 	expect(html.indexOf("ready for import")).toBeLessThan(
 		html.indexOf("needs review"),
 	);

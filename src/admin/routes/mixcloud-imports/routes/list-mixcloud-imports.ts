@@ -28,6 +28,7 @@ export const listMixcloudImportsHandler =
 					"mixcloud_import.show_id",
 					"mixcloud_import.imported_at",
 					"shows.title as show_name",
+					"shows.special_id",
 					"mixcloud_import.duration",
 					"mixcloud_import.mixcloud_tags",
 					"mixcloud_import.url",
@@ -66,6 +67,7 @@ export const listMixcloudImportsHandler =
 				.execute();
 			const result: MixcloudImportAdminRow[] = rows.map((row) => ({
 				id: row.id,
+				...(row.special_id == null ? {} : { special_id: row.special_id }),
 				decoded_djs_exist: row.decoded_djs_exist,
 				data_changed: row.data_changed,
 				excluded_from_import: row.excluded_from_import,

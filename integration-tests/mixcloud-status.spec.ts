@@ -22,7 +22,7 @@ for (const counts of [
 		page,
 	}) => {
 		await page.route("**/api/admin/mixcloud-import/status", (route) =>
-			route.fulfill({ json: { ...counts, missing_djs: [] } }),
+			route.fulfill({ json: { ...counts, data_changed: 0, missing_djs: [] } }),
 		);
 		await page.goto("/#mixcloud");
 		for (const [label, count] of [
@@ -62,10 +62,11 @@ test("removes badges when refreshed counts become zero", async ({ page }) => {
 				statusRequests === 1
 					? {
 							auto_parsed: 1,
+							data_changed: 0,
 							unparsable: 2,
 							missing_djs: ["DJ Alice", "DJ Bob"],
 						}
-					: { auto_parsed: 0, unparsable: 0, missing_djs: [] },
+					: { auto_parsed: 0, unparsable: 0, data_changed: 0, missing_djs: [] },
 		});
 	});
 	await page.route("**/api/admin/refresh-mixcloud", (route) =>
@@ -110,7 +111,12 @@ test("missing DJs banner spans the resource below search and survives filtering"
 	const names = ["DJ Alice", "DJ Bob", "A".repeat(150)];
 	await page.route("**/api/admin/mixcloud-import/status", (route) =>
 		route.fulfill({
-			json: { auto_parsed: 0, unparsable: 1, missing_djs: names },
+			json: {
+				auto_parsed: 0,
+				unparsable: 1,
+				data_changed: 0,
+				missing_djs: names,
+			},
 		}),
 	);
 	await page.goto("/#mixcloud");

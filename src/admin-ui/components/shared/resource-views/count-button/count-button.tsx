@@ -5,6 +5,7 @@ type Props = {
 	count: number | undefined;
 	title: string;
 	ready?: boolean;
+	changed?: boolean;
 	disabled?: boolean;
 	onClick: () => void;
 };
@@ -15,6 +16,7 @@ export const CountButton = ({
 	count,
 	title,
 	ready = false,
+	changed = false,
 	disabled,
 	onClick,
 }: Props) => (
@@ -28,7 +30,9 @@ export const CountButton = ({
 	>
 		{label}
 		{count !== undefined && count > 0 && (
-			<span className={`${styles.count} ${ready ? styles.readyCount : ""}`}>
+			<span
+				className={`${styles.count} ${ready ? styles.readyCount : ""} ${changed ? styles.changedCount : ""}`}
+			>
 				{count}
 			</span>
 		)}

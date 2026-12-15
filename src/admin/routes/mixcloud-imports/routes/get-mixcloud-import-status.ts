@@ -1,5 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { classifyMixcloudImport } from "../../../../utils/index.js";
+import {
+	classifyMixcloudImport,
+	isChangedMixcloudImport,
+} from "../../../../utils/index.js";
 import type { TypedDatabase } from "../../types.js";
 import { decodedDjsExist, missingDjs } from "../dj-match-expressions.js";
 import type {
@@ -21,6 +24,7 @@ export const getMixcloudImportStatusHandler =
 				.selectFrom("mixcloud_import")
 				.select([
 					"show_id",
+					"data_changed",
 					"excluded_from_import",
 					"derived_title",
 					"derived_date",
@@ -31,7 +35,9 @@ export const getMixcloudImportStatusHandler =
 				])
 				.select(decodedDjsExist)
 				.select(missingDjs)
-				.where("show_id", "is", null)
+				.where((eb) =>
+					eb.or([eb("show_id", "is", null), eb("data_changed", "=", true)]),
+				)
 				.orderBy("mixcloud_import.id")
 				.execute();
 			const refreshState = await database
@@ -45,10 +51,12 @@ export const getMixcloudImportStatusHandler =
 					: {}),
 				auto_parsed: 0,
 				unparsable: 0,
+				data_changed: 0,
 				missing_djs: [],
 			};
 			const names = new Map<string, string>();
 			for (const row of rows) {
+				if (isChangedMixcloudImport(row)) status.data_changed++;
 				const category = classifyMixcloudImport(row);
 				if (category === undefined) continue;
 				status[category]++;
@@ -63,7 +71,7 @@ export const getMixcloudImportStatusHandler =
 			);
 			request.log.info(
 				status,
-				`[Mixcloud Status] loaded -- ${status.auto_parsed} ready, ${status.unparsable} need review`,
+				`[Mixcloud Status] loaded -- ${status.auto_parsed} ready, ${status.unparsable} need review, ${status.data_changed} changed`,
 			);
 			return status;
 		} catch (error) {

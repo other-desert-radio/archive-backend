@@ -525,6 +525,7 @@ describe("Mixcloud import status", () => {
 			expect(response.statusCode).toBe(200);
 			expect(response.json()).toEqual({
 				auto_parsed: 1,
+				data_changed: 0,
 				unparsable: 3,
 				missing_djs: [],
 			});
@@ -559,10 +560,11 @@ describe("Mixcloud import status", () => {
 			expect(response.statusCode).toBe(200);
 			expect(response.json()).toEqual({
 				auto_parsed: 0,
+				data_changed: 1,
 				unparsable: 2,
 				missing_djs: ["Alice", "Bob", "Zed"],
 			});
-			expect(queries[0]).toContain('where "show_id" is null');
+			expect(queries[0]).not.toContain('where "show_id" is null');
 			expect(queries[0]).toContain('order by "mixcloud_import"."id"');
 			expect(queries[0]).toContain("trim(parsed.name) <> ''");
 			expect(queries[0]).toContain("WITH ORDINALITY");
@@ -582,7 +584,12 @@ describe("Mixcloud import status", () => {
 				expect(response.json()).toEqual(
 					fail
 						? { error: "Internal Server Error" }
-						: { auto_parsed: 0, unparsable: 0, missing_djs: [] },
+						: {
+								auto_parsed: 0,
+								unparsable: 0,
+								data_changed: 0,
+								missing_djs: [],
+							},
 				);
 			} finally {
 				await app.close();

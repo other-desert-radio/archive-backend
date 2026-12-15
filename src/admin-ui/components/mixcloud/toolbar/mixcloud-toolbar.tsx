@@ -1,4 +1,4 @@
-import type { MixcloudImportCategory } from "../../../../utils/mixcloud-import-status.js";
+import type { MixcloudImportQueueCategory } from "../../../../utils/mixcloud-import-status.js";
 import type { MixcloudImportStatus } from "../../../loaders/mixcloud-imports.js";
 import {
 	CountButton,
@@ -15,7 +15,7 @@ type Props = {
 	refreshFailed: boolean;
 	status?: MixcloudImportStatus | undefined;
 	isImportOpen?: boolean;
-	onOpenImport?: (category: MixcloudImportCategory) => void;
+	onOpenImport?: (category: MixcloudImportQueueCategory) => void;
 	statusError?: string | undefined;
 	onRetryStatus?: () => void;
 };
@@ -44,6 +44,7 @@ export const MixcloudToolbar = ({
 			createDisabled={isRefreshing || isImportOpen}
 			actionsBeforeCreate={(
 				[
+					["data_changed", "data changed"],
 					["auto_parsed", "ready for import"],
 					["unparsable", "needs review"],
 				] as const
@@ -53,10 +54,13 @@ export const MixcloudToolbar = ({
 					label={label}
 					count={status?.[value]}
 					ready={value === "auto_parsed"}
+					changed={value === "data_changed"}
 					title={
-						value === "unparsable"
-							? "These shows couldn't be automatically parsed, or their DJs haven't been onboarded to the platform yet."
-							: "These shows were automatically parsed and their DJs are onboarded. They're ready to review and import."
+						value === "data_changed"
+							? "Imported Shows whose Mixcloud data has changed. Review and save the latest values."
+							: value === "unparsable"
+								? "These shows couldn't be automatically parsed, or their DJs haven't been onboarded to the platform yet."
+								: "These shows were automatically parsed and their DJs are onboarded. They're ready to review and import."
 					}
 					disabled={
 						!status || status[value] === 0 || isRefreshing || isImportOpen

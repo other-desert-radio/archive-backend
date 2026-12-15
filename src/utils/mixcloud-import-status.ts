@@ -18,13 +18,11 @@ export type MixcloudImportQueueCategory =
 	| MixcloudImportCategory
 	| "data_changed";
 
-/** Shared eligibility contract for the changed-source count and review queue. */
-export const isChangedMixcloudImport = (_row: {
+/** Only linked Shows with pending source changes enter the review queue. */
+export const isChangedMixcloudImport = (row: {
 	show_id?: number | null;
 	data_changed: boolean;
-}): boolean => {
-	throw new Error("Not implemented: isChangedMixcloudImport");
-};
+}): boolean => row.show_id != null && row.data_changed;
 
 /** Imported rows are excluded; upload-date fallbacks require review. */
 export const classifyMixcloudImport = (
