@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { MixcloudImportCategory } from "../../../../../utils/mixcloud-import-status.js";
+import type { MixcloudImportQueueCategory } from "../../../../../utils/mixcloud-import-status.js";
 import type { MixcloudImportAdminRow } from "../../../../loaders/mixcloud-imports.js";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import { userPreferences } from "../../../../user-preferences.js";
 import { ImportShowModal } from "../import-show-modal/index.js";
 
 type Props = {
-	category?: MixcloudImportCategory | undefined;
+	category?: MixcloudImportQueueCategory | undefined;
 	/** Ordered pending rows captured when the parent opens this import session. */
 	items: MixcloudImportAdminRow[];
 	/** Ends the session; the parent owns dismissal and launcher focus restoration. */

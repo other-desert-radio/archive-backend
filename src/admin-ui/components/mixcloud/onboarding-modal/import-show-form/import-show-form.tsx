@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { mixcloudReviewSource } from "../../../../../utils/index.js";
 import { createDJ } from "../../../../loaders/create-dj.js";
 import { createShow } from "../../../../loaders/create-show.js";
 import { createSpecial } from "../../../../loaders/create-special.js";
 import { createTag } from "../../../../loaders/create-tag.js";
 import { loadDJs } from "../../../../loaders/djs.js";
 import type { MixcloudImportAdminRow } from "../../../../loaders/mixcloud-imports.js";
-import { saveMixcloudImportExclusion } from "../../../../loaders/mixcloud-imports.js";
+import {
+	reviewMixcloudImport,
+	saveMixcloudImportExclusion,
+} from "../../../../loaders/mixcloud-imports.js";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import { resolveMixcloudTags } from "../../../../loaders/validate-tags.js";
 import { OnboardDJModal } from "../../../dj/index.js";
@@ -64,9 +68,12 @@ export const ImportShowForm = ({
 	onImported,
 	onExcluded,
 }: ImportShowFormProps) => {
+	const reviewing = row.show_id !== undefined;
 	const { fields, setFields, hasUnsavedChanges, addOpeningRelationships } =
 		useShowFormState(initialImportValues(row));
-	const [excluded, setExcluded] = useState(row.excluded_from_import ?? false);
+	const [excluded, setExcluded] = useState(
+		!reviewing && (row.excluded_from_import ?? false),
+	);
 	const onboardingOpener = useRef<HTMLButtonElement | null>(null);
 	const closeOnboarding = () => {
 		setOnboarding(undefined);
@@ -172,18 +179,25 @@ export const ImportShowForm = ({
 			<FormModal
 				isCovered={onboarding !== undefined}
 				isOpen
-				title="Import Show"
+				title={reviewing ? "Review changed data" : "Import Show"}
+				{...(reviewing
+					? {
+							subtitle:
+								"This show has been updated on mixcloud. Clicking save updates the show in ODR's archive",
+						}
+					: {})}
 				titleSuffix={
 					position === undefined ? undefined : (
 						<span className={styles.position}> {position}</span>
 					)
 				}
-				submitLabel={excluded ? "Save" : "Import"}
-				submittingLabel={excluded ? "Saving…" : "Importing…"}
+				submitLabel={reviewing ? "Save changes" : excluded ? "Save" : "Import"}
+				submittingLabel={reviewing || excluded ? "Saving…" : "Importing…"}
 				cancelLabel="Cancel"
 				onClose={onClose}
 				hasUnsavedChanges={
-					hasUnsavedChanges || excluded !== (row.excluded_from_import ?? false)
+					hasUnsavedChanges ||
+					(!reviewing && excluded !== (row.excluded_from_import ?? false))
 				}
 				allowUnchangedSubmit
 				headerAction={
@@ -216,10 +230,21 @@ export const ImportShowForm = ({
 					const tagRequests = buildImportTagRequests(fields.tags, tagOptions);
 					// These tag writes precede Show creation and can persist if a later write fails.
 					for (const tagRequest of tagRequests) await createTag(tagRequest);
-					savedRef.current = await createShow({
-						...request,
-						mixcloud_import_id: row.id,
-					});
+					if (row.show_id !== undefined) {
+						savedRef.current = (
+							await reviewMixcloudImport({
+								id: row.id,
+								action: "apply",
+								source: mixcloudReviewSource({ ...row, show_id: row.show_id }),
+								show: request,
+							})
+						).show;
+					} else {
+						savedRef.current = await createShow({
+							...request,
+							mixcloud_import_id: row.id,
+						});
+					}
 				}}
 				onSubmitted={() => {
 					if (excluded) onExcluded();
@@ -318,22 +343,24 @@ export const ImportShowForm = ({
 						idPrefix="import-show"
 					/>
 				</fieldset>
-				<label className={styles.exclusion}>
-					<input
-						type="checkbox"
-						checked={excluded}
-						onChange={(event) => setExcluded(event.target.checked)}
-						aria-labelledby="import-exclusion-title"
-						aria-describedby="import-exclusion-help"
-					/>
-					<span>
-						<span id="import-exclusion-title">Don't import</span>
-						<span id="import-exclusion-help" className={styles.exclusionHelp}>
-							Mark this show as one that won't be imported into the archive
-							(this can be changed later)
+				{!reviewing && (
+					<label className={styles.exclusion}>
+						<input
+							type="checkbox"
+							checked={excluded}
+							onChange={(event) => setExcluded(event.target.checked)}
+							aria-labelledby="import-exclusion-title"
+							aria-describedby="import-exclusion-help"
+						/>
+						<span>
+							<span id="import-exclusion-title">Don't import</span>
+							<span id="import-exclusion-help" className={styles.exclusionHelp}>
+								Mark this show as one that won't be imported into the archive
+								(this can be changed later)
+							</span>
 						</span>
-					</span>
-				</label>
+					</label>
+				)}
 			</FormModal>
 			{onboarding === "dj" && (
 				<OnboardDJModal

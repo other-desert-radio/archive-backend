@@ -7,5 +7,6 @@ export type {
 	MixcloudPage,
 	MixcloudPictures,
 	RefreshMixcloudResponse,
+	ReviewMixcloudImportRequest,
 } from "./types.js";
 export { CloudcastPattern, PagePattern, PicturesPattern } from "./types.js";

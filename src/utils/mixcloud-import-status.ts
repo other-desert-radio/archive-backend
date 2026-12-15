@@ -13,6 +13,17 @@ type ImportSuggestions = {
 
 export type MixcloudImportCategory = "auto_parsed" | "unparsable";
 
+/** Changed-source review is a separate queue from pending Show imports. */
+export type MixcloudImportQueueCategory =
+	| MixcloudImportCategory
+	| "data_changed";
+
+/** Only linked Shows with pending source changes enter the review queue. */
+export const isChangedMixcloudImport = (row: {
+	show_id?: number | null;
+	data_changed: boolean;
+}): boolean => row.show_id != null && row.data_changed;
+
 /** Imported rows are excluded; upload-date fallbacks require review. */
 export const classifyMixcloudImport = (
 	row: ImportSuggestions,

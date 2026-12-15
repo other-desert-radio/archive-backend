@@ -307,6 +307,27 @@ The test-only shared-modal fixture exercises these extensions before the import
 form is wired. It bundles the real components and is intercepted by Playwright;
 no fixture route is registered in the application.
 
+### Changed Mixcloud data review
+
+The Mixcloud toolbar places `data changed` before `ready for import` and
+`needs review`, with a yellow count badge and black text. Its queue contains
+only Show-linked source rows with `data_changed = true`, in ID order and
+independent of table search. It shares queue position persistence,
+previous/next, back-to-start, dirty-discard protection, and launcher focus
+restoration.
+
+`Review changed data` reuses the import form with latest source suggestions and
+the linked Show’s current Special. It omits the import-exclusion checkbox.
+`Save changes` updates the existing Show, clears the flag, and advances the
+queue after success. Cancel/Next leave the flag pending. Pending mutations
+disable actions and dismissal. There is no action to clear the flag without
+saving.
+
+The modal reads “This show has been updated on mixcloud. Clicking save updates
+the show in ODR's archive”. Description and tracklist are preserved. Errors
+retain the draft; stale source conflicts require reloading the page. Review
+performs no provider writes and offers no historical or field-level diff.
+
 ### Single-show Mixcloud import form
 
 `ImportShowModal` reuses shared Show title/date, relationship, and duration

@@ -669,46 +669,70 @@ plugin, response type, and barrel live in `src/admin/routes/mixcloud-imports/`.
 It returns every tracking record in ID order, including unimported records. Each
 row includes `id`, `key`, required boolean `data_changed`, `djs` (numeric IDs),
 `dj_names` (strings aligned with ascending DJ IDs), and `tags` (ascending Show
-tag IDs). Optional `show_id`, `imported_at` (ISO timestamp), and `show_name` are
-omitted when absent. Source metadata includes optional `url`, `name`,
-`mixcloud_tags` (array of source `{key, name, url}` objects, omitted when
-unknown; an empty array means no source tags), `created_time` (ISO timestamp),
-`duration` (seconds), `image_small`, and `image_large` (image URLs), read
-directly from `mixcloud_import`, including for pending records. Duration now
-represents source metadata rather than the linked Show duration. Optional parser
-suggestions are `derived_title` (string), `derived_date` (ISO timestamp),
-`decoded_djs` (extracted DJ name strings, not archive IDs), `parser_version`
-(integer), `parser_key` (stable text matcher identifier), and `date_source`
-(`title` or `created_time`). Null parser fields are omitted independently,
-preserving partial results; non-null empty DJ arrays and parser version zero are
-included. Suggestions come directly from the source row, independently of linked
-Show/DJ details. Refresh populates suggestions for successful matches.
-Parser-only changes do not set `data_changed`, and no archive records are
-modified. Migration `0022` must be applied before using this endpoint.
-Show/DJ/tag details come from linked archive records; missing relationships
-produce empty arrays. Distinct correlated relationship queries avoid duplicate
-imports or IDs. Failures return the generic `500` error.
+tag IDs). Optional `show_id`, `special_id` (linked Show’s current Special),
+`imported_at` (ISO timestamp), and `show_name` are omitted when absent. Source
+metadata includes optional `url`, `name`, `mixcloud_tags` (array of source
+`{key, name, url}` objects, omitted when unknown; an empty array means no source
+tags), `created_time` (ISO timestamp), `duration` (seconds), `image_small`, and
+`image_large` (image URLs), read directly from `mixcloud_import`, including for
+pending records. Duration now represents source metadata rather than the linked
+Show duration. Optional parser suggestions are `derived_title` (string),
+`derived_date` (ISO timestamp), `decoded_djs` (extracted DJ name strings, not
+archive IDs), `parser_version` (integer), `parser_key` (stable text matcher
+identifier), and `date_source` (`title` or `created_time`). Null parser fields
+are omitted independently, preserving partial results; non-null empty DJ arrays
+and parser version zero are included. Suggestions come directly from the source
+row, independently of linked Show/DJ details. Refresh populates suggestions for
+successful matches. Parser-only changes do not set `data_changed`, and no
+archive records are modified. Migration `0022` must be applied before using this
+endpoint. Show/DJ/tag details come from linked archive records; missing
+relationships produce empty arrays. Distinct correlated relationship queries
+avoid duplicate imports or IDs. Failures return the generic `500` error.
 
 ### Mixcloud readiness counts
 
 Authenticated `GET /api/admin/mixcloud-import/status` returns
-`{ auto_parsed: number, unparsable: number, missing_djs: string[] }` for pending
-rows (`show_id IS NULL`). Ready rows have a nonblank derived title, a valid
-derived date, nonempty decoded DJ names, parser version/key, and
-`date_source: "title"`. Every decoded DJ name must also match an existing
-`djs.title` exactly, ignoring case and surrounding whitespace. Any unmatched
-name requires review. Both status and list queries compute `decoded_djs_exist`
-against the current DJ records; the list returns that boolean so the shared
-classifier also places these rows in the UI's needs-review queue. No DJ records
-are created. Upload-date fallbacks and missing suggestions require review.
-Counts exclude already imported rows and do not depend on table search.
-`missing_djs` lists unmatched nonblank decoded names across pending entries,
-including entries requiring review for additional reasons. Names are trimmed,
-deduplicated ignoring case, and sorted alphabetically; the first spelling in
-import ID and decoded-name order is retained. Imported rows are excluded. Empty
-queues return zero counts and `missing_djs: []`; database failures return
+`{ auto_parsed: number, unparsable: number, data_changed: number, missing_djs: string[] }`.
+The first two counts describe pending rows (`show_id IS NULL`). Ready rows have
+a nonblank derived title, a valid derived date, nonempty decoded DJ names,
+parser version/key, and `date_source: "title"`. Every decoded DJ name must also
+match an existing `djs.title` exactly, ignoring case and surrounding whitespace.
+Any unmatched name requires review. Both status and list queries compute
+`decoded_djs_exist` against the current DJ records; the list returns that
+boolean so the shared classifier also places these rows in the UI's needs-review
+queue. No DJ records are created. Upload-date fallbacks and missing suggestions
+require review. Readiness counts exclude already imported rows and do not depend
+on table search. `data_changed` counts linked rows with a true source-change
+flag, regardless of parser readiness or pending-import exclusion. `missing_djs`
+lists unmatched nonblank decoded names across pending entries, including entries
+requiring review for additional reasons. Names are trimmed, deduplicated
+ignoring case, and sorted alphabetically; the first spelling in import ID and
+decoded-name order is retained. Imported rows are excluded. Empty queues return
+zero counts and `missing_djs: []`; database failures return
 `500 { "error": "Internal Server Error" }`. The shared `classifyMixcloudImport`
 utility keeps API counts and UI filters consistent.
+
+### Review changed Mixcloud data
+
+Authenticated `POST /api/admin/mixcloud-imports/review` accepts
+`{id,action:"apply",source,show}` and returns `200 {id,show}`. Both admins and
+editors use the shared session and origin guards. `source` is the opening source
+snapshot: key, linked Show ID, available source metadata and parser suggestions,
+as selected by `mixcloudReviewSource`. It excludes archive relationship IDs and
+review flags. `show` uses the ordinary create-Show field validation; it updates
+the linked Show rather than creating one.
+
+Apply replaces reviewed title, date, duration, URL, image URLs, DJ/tag links,
+and an explicitly supplied Special selection. Description, tracklist, Show
+identity, creation time, and import timestamp are preserved. Omitted Special
+preserves the current assignment; explicit null clears it. Review locks the
+tracking row and commits the Show update and flag reset atomically. Requests
+with `action:"keep"` are rejected with `400`; there is no flag-only
+acknowledgment action. A changed source snapshot or already-reviewed row returns
+`409` without clearing the flag; reload the page before retrying. Invalid input
+or relationships return `400`, missing/unlinked rows `404`, and unexpected
+failures `500`, with all transactional writes rolled back. No Mixcloud provider
+writes, stored hashes, or historical diffs are involved.
 
 ## Mixcloud tag key resolution
 

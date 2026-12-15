@@ -63,10 +63,14 @@ import: refresh writes set it when relevant source metadata changes, unchanged
 refreshes preserve a set flag, and review clears it. Pending imports remain
 identifiable by their null `show_id`. Refresh upserts source metadata by exact
 key in one transaction, comparing URL, name, creation time, duration, image
-URLs, and tag keys as a set. Missing fetched records are retained. Archive
-records and import links are preserved. Review actions and API/UI flag exposure
-follow separately. No approved-source snapshot or diff history is stored.
-Rollback removes only the flag column and preserves tracking records and links.
+URLs, and deduplicated source tags (keys, names, and URLs). Missing fetched
+records are retained. Archive records and import links are preserved. The yellow
+changed-data queue reviews linked flagged rows. Apply updates the existing Show
+and clears the flag. Cancel and skipping leave the flag pending. Review compares
+the browser’s opening source snapshot under the same row lock used by refresh;
+stale or already-reviewed requests return a conflict. No approved-source
+snapshot or diff history is stored. Rollback removes only the flag column and
+preserves tracking records and links.
 
 `tests/db/persist-mixcloud.test.ts` verifies that changing either image URL on a
 pending row saves the new URLs while keeping `data_changed` false; the same

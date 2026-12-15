@@ -1,5 +1,6 @@
 import { P } from "ts-pattern";
 import { CloudcastPattern } from "../../../mixcloud/index.js";
+import { MixcloudReviewSourcePattern } from "../../../utils/index.js";
 
 export {
 	CloudcastPattern,
@@ -8,6 +9,10 @@ export {
 	PicturesPattern,
 } from "../../../mixcloud/index.js";
 
+import {
+	type AdminShowsJSON,
+	CreateShowRequestPattern,
+} from "../shows/types.js";
 import type { AdminApiReply } from "../types.js";
 
 export const PagePattern = {
@@ -37,6 +42,7 @@ export type MixcloudImportAdminRow = {
 	image_small?: string;
 	image_large?: string;
 	show_id?: number;
+	special_id?: number;
 	imported_at?: string;
 	show_name?: string;
 	djs: number[];
@@ -53,6 +59,7 @@ export type MixcloudImportStatus = {
 	last_refreshed_at?: string;
 	auto_parsed: number;
 	unparsable: number;
+	data_changed: number;
 	missing_djs: string[];
 };
 
@@ -71,4 +78,20 @@ export type ListMixcloudImportsRoute = {
 export type ExcludeMixcloudImportRoute = {
 	Body: { id: number; excluded_from_import: boolean };
 	Reply: AdminApiReply<{ id: number; excluded_from_import: boolean }>;
+};
+
+export const ReviewMixcloudImportPattern = {
+	id: P.number.int().positive(),
+	action: "apply",
+	source: MixcloudReviewSourcePattern,
+	show: CreateShowRequestPattern,
+} as const;
+export type ReviewMixcloudImportRequest = P.infer<
+	typeof ReviewMixcloudImportPattern
+>;
+export type ReviewMixcloudImportRoute = {
+	Body: ReviewMixcloudImportRequest;
+	Reply: AdminApiReply<{ id: number; show: AdminShowsJSON }> & {
+		409: { error: string };
+	};
 };

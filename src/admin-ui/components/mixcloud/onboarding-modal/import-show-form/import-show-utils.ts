@@ -9,6 +9,7 @@ import { formatTrackTime, type ShowFormValues } from "../../../shows/index.js";
 export const initialImportValues = (
 	row: MixcloudImportAdminRow,
 ): ShowFormValues => ({
+	...(row.show_id === undefined ? {} : { special_id: row.special_id ?? null }),
 	title: row.derived_title ?? row.name ?? "",
 	date:
 		row.derived_date === undefined

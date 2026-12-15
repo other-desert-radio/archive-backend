@@ -33,3 +33,21 @@ test("queues each category in ID order, excludes imported rows, and preserves in
 	expect(rows.map((row) => row.id)).toEqual([9, 3, 2, 1]);
 	expect(pendingMixcloudImports([], "auto_parsed")).toEqual([]);
 });
+
+test("changed queue contains only linked flagged rows in ID order", () => {
+	const rows = [
+		{ ...ready(8), show_id: 80, data_changed: true },
+		{
+			...ready(2),
+			show_id: 20,
+			data_changed: true,
+			excluded_from_import: true,
+		},
+		{ ...ready(3), data_changed: true },
+		{ ...ready(4), show_id: 40 },
+	];
+	expect(
+		pendingMixcloudImports(rows, "data_changed").map(({ id }) => id),
+	).toEqual([2, 8]);
+	expect(rows.map(({ id }) => id)).toEqual([8, 2, 3, 4]);
+});

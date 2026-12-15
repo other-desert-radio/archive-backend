@@ -2,8 +2,10 @@ import type {
 	MixcloudImportAdminRow,
 	MixcloudImportStatus,
 	RefreshMixcloudResponse,
+	ReviewMixcloudImportRequest,
 } from "../../admin/routes/mixcloud-imports/index.js";
 import { apiFetch } from "./api-fetch.js";
+import type { ShowsAdminRow } from "./shows.js";
 
 export const refreshMixcloud = async (
 	fetcher: typeof fetch = apiFetch,
@@ -66,6 +68,7 @@ export const loadMixcloudImportStatus = async (
 				last_refreshed_at: P.optional(P.string),
 				auto_parsed: P.number.int().gte(0),
 				unparsable: P.number.int().gte(0),
+				data_changed: P.number.int().gte(0),
 				missing_djs: P.array(P.string),
 			},
 			value,
@@ -80,6 +83,7 @@ export const loadMixcloudImportStatus = async (
 	return {
 		auto_parsed: value.auto_parsed,
 		unparsable: value.unparsable,
+		data_changed: value.data_changed,
 		missing_djs: value.missing_djs,
 		...(value.last_refreshed_at === undefined
 			? {}
@@ -104,4 +108,25 @@ export const saveMixcloudImportExclusion = async (
 				"saved",
 			),
 		);
+};
+
+export const reviewMixcloudImport = async (
+	request: ReviewMixcloudImportRequest,
+	fetcher: typeof fetch = apiFetch,
+): Promise<{ id: number; show: ShowsAdminRow }> => {
+	const response = await fetcher("/api/admin/mixcloud-imports/review", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+	});
+	if (!response.ok)
+		throw new Error(
+			await describeMutationFailure(
+				response,
+				"Mixcloud review",
+				"Please try again.",
+				"saved",
+			),
+		);
+	return await response.json();
 };
