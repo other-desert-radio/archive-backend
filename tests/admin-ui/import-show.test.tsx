@@ -136,7 +136,7 @@ test("source URL links permit HTTP(S) and leave unsafe URLs as text", () => {
 	).not.toContain("<a");
 });
 
-test("database names override source names and new tags retain exact source casing in payloads", () => {
+test("database names override source names and new tags default to lowercase in payloads", () => {
 	const tags = resolveImportTags(
 		["DATABASE Tag"],
 		["/genres/ambient/", "/genres/new-genre/"],
@@ -149,12 +149,12 @@ test("database names override source names and new tags retain exact source casi
 	expect(tags).toEqual([
 		{ title: "DATABASE Tag" },
 		{ title: "Ambient" },
-		{ title: "MiXeD Genre", mixcloud_key: "/genres/new-genre/" },
+		{ title: "mixed genre", mixcloud_key: "/genres/new-genre/" },
 	]);
 	expect(
 		buildShowFormRequest({ ...initialImportValues(row), selected: [1], tags })
 			.tags,
-	).toEqual(["DATABASE Tag", "Ambient", "MiXeD Genre"]);
+	).toEqual(["DATABASE Tag", "Ambient", "mixed genre"]);
 	expect(() => resolveImportTags([], ["/genres/unknown/"], [])).toThrow(
 		"Source tag names are missing",
 	);
@@ -199,7 +199,7 @@ test("resolved new source tags retain metadata while archive matches use canonic
 		),
 	).toEqual([
 		{
-			title: "NEW",
+			title: "new",
 			mixcloud_key: "/new/",
 			mixcloud_url: "https://www.mixcloud.com/new/",
 		},
@@ -222,4 +222,29 @@ test("shared show requests accept a special alone, both, and explicit removal wi
 	expect(() => buildShowFormRequest({ ...fields, special_id: null })).toThrow(
 		"Select at least one DJ or a special",
 	);
+});
+
+test("manual casing overrides survive import request building", () => {
+	const tags = resolveImportTags(
+		[],
+		["/new/"],
+		[],
+		[
+			{
+				key: "/new/",
+				name: "PROVIDER Mixed",
+				url: "https://www.mixcloud.com/new/",
+			},
+		],
+	);
+	expect(tags[0]?.title).toBe("provider mixed");
+	const edited = tags.map((tag) => ({ ...tag, title: "User CHOICE" }));
+	expect(buildImportTagRequests(edited, [])[0]?.title).toBe("User CHOICE");
+	expect(
+		buildShowFormRequest({
+			...initialImportValues(row),
+			selected: [1],
+			tags: edited,
+		}).tags,
+	).toEqual(["User CHOICE"]);
 });

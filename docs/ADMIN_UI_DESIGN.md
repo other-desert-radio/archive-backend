@@ -336,14 +336,16 @@ import modal omits the grouped DJs/Special guidance and search/Tab instructions
 for DJs, Special, and tags, while retaining warnings, loading feedback, and
 unknown-tag creation guidance. Matched Mixcloud keys use the database tag title
 exactly and its colored chip. Unresolved keys use their original `mixcloud_tags`
-source names without lowercasing or slug conversion; existing title matches
-reuse the canonical name and color. Remaining new names use the existing red
-unknown-tag chips and creation caption, and Save creates them through ordinary
-Show creation. Missing source names block Save with refresh guidance rather than
-creating tags from keys. Opening selections update the baseline without
-resetting typed metadata or tag drafts. Save waits for both resolution and tag
-options; Retry preserves edits. Source changes remount the keyed form, resetting
-selectors, errors, helpers, and baseline while ignoring stale requests.
+source names lowercased as editable defaults, without slug conversion; existing
+title matches reuse the canonical name and color. Remaining new names use the
+existing red unknown-tag chips and creation caption, and Save creates them
+through ordinary Show creation. Missing source names block Save with refresh
+guidance rather than creating tags from keys. Manually edited tag casing is
+preserved on Save. Uploaded-show review also initializes provider tag names in
+lowercase. Opening selections update the baseline without resetting typed
+metadata or tag drafts. Save waits for both resolution and tag options; Retry
+preserves edits. Source changes remount the keyed form, resetting selectors,
+errors, helpers, and baseline while ignoring stale requests.
 
 The submit button reads “Import”, changing to “Importing…” while submitting. A
 ready source can be imported without editing its opening values. Import opts

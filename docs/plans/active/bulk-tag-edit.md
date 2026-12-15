@@ -101,3 +101,15 @@ Bun run: 877 passed, 82 skipped, three publication-stream tests failed only
 because the sandbox blocked listen(). Rerunning the publication file outside the
 sandbox passed all 19 tests, including those three. Database/browser end-to-end
 coverage against the real isolated stack remains pending in chunk 6.
+
+## Imported tag defaults
+
+User requested one-shot implementation of lowercase provider defaults only.
+Mixcloud imports lowercase unresolved source titles before editing.
+Uploaded-show review initializes provider tags in lowercase, and backend
+omitted-tags fallback also lowercases provider names. Submitted casing and
+existing archive matches remain unchanged; no schema or shared tag-service
+policy changes. Focused frontend/request tests (23) and disposable PostgreSQL
+upload-save checks (4) pass, including lowercase fallback, explicit mixed-case
+overrides, and reuse of an existing mixed-case tag. Typecheck, admin build,
+lint, and docs checks pass.

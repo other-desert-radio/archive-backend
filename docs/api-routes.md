@@ -549,6 +549,15 @@ invalid request bodies, authentication behavior, and database failures where
 applicable. Preserve the authenticated route boundary while testing through
 `adminRoutes`.
 
+### Imported tag casing
+
+Mixcloud import and uploaded-show review forms default new provider tag titles
+to lowercase. Existing matches retain the archive title. User-submitted titles
+keep their casing, including explicit mixed-case overrides. Uploaded saves that
+omit `tags` lowercase provider names before passing them to shared tag creation;
+existing case-insensitive matches are reused without renaming. Explicit empty
+arrays still select no tags. No database constraint or migration is added.
+
 ## Tag editing
 
 `POST /api/admin/modify-tag` requires an `edit_type` discriminator. For
