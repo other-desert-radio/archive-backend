@@ -564,6 +564,19 @@ The command holds write-blocking locks on DJs, shows, and their associations
 while awaiting confirmation so the preview cannot change. Confirm or cancel
 promptly when running against a live database.
 
+## One-time tag cleanup
+
+Set `DATABASE_URL` to the target archive and run the preview:
+
+```sh
+./scripts/bulk-edit-tags
+```
+
+The preview shows proposed titles and sample colors. Run the same command with
+`--apply` to write changes in one transaction. Every run draws fresh random
+colors using `colorRules` in the TypeScript script. Add `--include-reviewed` to
+either command to include reviewed tags.
+
 ## Database backups and restores
 
 Use PostgreSQL tools inside the Compose `postgres` service; no host PostgreSQL

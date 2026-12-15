@@ -4,7 +4,10 @@ import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import { adminRoutes } from "../../src/admin/admin.js";
 import type { MixcloudIntegration } from "../../src/admin/routes/mixcloud/index.js";
-import { recordUploadedShow } from "../../src/admin/routes/mixcloud/routes/upload/upload-store.js";
+import {
+	recordUploadedShow,
+	storeUploadedShowSnapshot,
+} from "../../src/admin/routes/mixcloud/routes/upload/upload-store.js";
 import { authOrigin } from "../../src/auth/auth.js";
 import type { Database } from "../../src/db/types.js";
 import { createMixcloudClient } from "../../src/mixcloud/index.js";
@@ -216,6 +219,7 @@ test.skipIf(!databaseUrl)(
 				"0046_add_specials",
 				"0047_add_upload_special",
 				"0048_add_upload_tracklist",
+				"0053_add_mixcloud_import_exclusion",
 			]) {
 				const migration = await import(`../../src/db/migrations/${name}.js`);
 				await db.transaction().execute(migration.up);
@@ -636,6 +640,37 @@ test.skipIf(!databaseUrl)(
 					})
 				).statusCode,
 			).toBe(200);
+			for (const manual of [false, true]) {
+				const key = manual ? "/odr/manual-casing/" : "/odr/default-casing/";
+				const pending = await record(key);
+				await storeUploadedShowSnapshot(db, pending.id, {
+					...cloudcast,
+					key,
+					url: `https://www.mixcloud.com${key}`,
+					tags: [
+						{
+							key: "/genres/imported-mixed/",
+							name: "Imported MiXeD",
+							url: "https://www.mixcloud.com/genres/imported-mixed/",
+						},
+						cloudcast.tags[0],
+					],
+				});
+				const { tags: _tags, ...fields } = reviewed;
+				const response = await post(pending.id, "save", {
+					...fields,
+					...(manual ? { tags: ["Manual MiXeD"] } : {}),
+				});
+				expect(response.statusCode).toBe(201);
+				const savedTags = await db
+					.selectFrom("tags")
+					.select("title")
+					.where("id", "in", response.json().show.tags)
+					.execute();
+				expect(savedTags.map((tag) => tag.title).sort()).toEqual(
+					manual ? ["Manual MiXeD"] : ["House", "imported mixed"],
+				);
+			}
 		} finally {
 			await app.close();
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);

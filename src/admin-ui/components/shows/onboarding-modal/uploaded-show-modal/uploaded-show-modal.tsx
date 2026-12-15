@@ -112,7 +112,7 @@ const ReviewForm = ({
 		mixcloud_image_small: mixcloud.pictures.large,
 		mixcloud_image_large: mixcloud.pictures["1024wx1024h"],
 		url: mixcloud.url,
-		tags: mixcloud.tags.map(({ name }) => ({ title: name })),
+		tags: mixcloud.tags.map(({ name }) => ({ title: name.toLowerCase() })),
 		tagDraft: "",
 	});
 	const [description, setDescription] = useState(editorial.description);
