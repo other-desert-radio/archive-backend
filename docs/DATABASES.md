@@ -491,10 +491,9 @@ same lock order. Rollback removes the title check and unique index and restores
 the publication trigger to run after each tag write.
 
 Tags created with an automatically generated color are unreviewed; tags created
-with an explicit color are marked reviewed. Automatic colors use hue 0–360°,
-saturation 84–96%, and lightness 62–77%, persisted as lowercase `#rrggbb`.
-Reused tags retain their stored colors and review status; existing records are
-not recolored.
+with an explicit color are marked reviewed. Automatic colors use the singleton
+`tag_color_settings` rules, persisted as lowercase `#rrggbb`. Reused tags retain
+their stored colors and review status; existing records are not recolored.
 
 `mixcloud_key` and `mixcloud_url` are optional source metadata for the matching
 Mixcloud genre, for example `/genres/experimental/` and
@@ -503,6 +502,34 @@ JSON when absent. Migration `0020_add_mixcloud_tag_keys` makes non-null
 `mixcloud_key` values unique (exact text comparison); multiple null values
 remain allowed. Existing duplicate keys must be resolved before applying it; the
 migration does not merge or delete tags.
+
+### `tag_color_settings`
+
+Migration `0054_add_tag_color_settings` creates and seeds one global ruleset.
+Apply it before deploying automatic tag creation that reads saved rules.
+
+| Column                             | PostgreSQL type           | Purpose                                               |
+| ---------------------------------- | ------------------------- | ----------------------------------------------------- |
+| `id`                               | integer primary key       | Check requires `1`; at most one row                   |
+| `hue_ranges`                       | jsonb not null            | Nonempty array of allowed degree intervals            |
+| `saturation_min`, `saturation_max` | double precision not null | Ordered percentages, 0–100                            |
+| `lightness_min`, `lightness_max`   | double precision not null | Ordered percentages, 0–100                            |
+| `preferred_lightness`              | double precision not null | Within the lightness interval                         |
+| `brightness_min`, `brightness_max` | double precision not null | Ordered HSV brightness percentages, 0–100             |
+| `updated_at`                       | timestamptz not null      | Defaults to current timestamp; writers update on save |
+
+The seed allows hue 0–52° or 100–359°, saturation 90–100%, lightness 50–68%
+(preferring 67%), and HSV brightness 95–100%. Existing tags remain unchanged.
+The shared tag service loads the rules using its supplied database or
+transaction only for new tags needing an automatic color. Explicit colors and
+existing-title reuse bypass settings. Missing or invalid settings fail automatic
+creation rather than silently falling back to older defaults.
+
+Database checks enforce numeric bounds/order and a nonempty JSON array. The
+settings loader validates hue interval contents and combined feasibility,
+including rounded hex constraints. Settings are internal configuration and have
+no publication revision trigger. Rollback drops saved rules, preserving tags;
+roll back the dependent application code before removing the table.
 
 ## Relationship tables
 

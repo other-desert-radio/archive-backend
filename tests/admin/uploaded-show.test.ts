@@ -216,6 +216,8 @@ test.skipIf(!databaseUrl)(
 				"0046_add_specials",
 				"0047_add_upload_special",
 				"0048_add_upload_tracklist",
+				"0053_add_mixcloud_import_exclusion",
+				"0054_add_tag_color_settings",
 			]) {
 				const migration = await import(`../../src/db/migrations/${name}.js`);
 				await db.transaction().execute(migration.up);

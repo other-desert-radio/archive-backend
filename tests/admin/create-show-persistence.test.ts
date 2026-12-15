@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import Fastify from "fastify";
 import { adminRoutes } from "../../src/admin/admin.js";
+import { tagColorSettingsQuery } from "../fixtures/tag-color-settings.js";
 
 const adminSession = {
 	api: {
@@ -25,6 +26,8 @@ const buildDatabase = (failOn?: string) => {
 				try {
 					return await callback({
 						selectFrom: (table: string) => {
+							if (table === "tag_color_settings")
+								return tagColorSettingsQuery();
 							const rows = table === "djs" ? state.djs : state.tags;
 							let ids: number[] | undefined;
 							const query = {

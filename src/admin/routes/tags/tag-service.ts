@@ -2,6 +2,7 @@ import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import { isMatching, P } from "ts-pattern";
 import type { Database, TagsTable } from "../../../db/types.js";
 import { generateTagColor, undefinedOrEmpty } from "../../../utils/index.js";
+import { loadTagColorSettings } from "./tag-color-settings.js";
 
 type TagDatabase = Kysely<Database> | Transaction<Database>;
 
@@ -35,7 +36,8 @@ const toCreatedTag = (tag: TagRow): CreatedTag => ({
  * Creates or reuses one tag within the supplied database context.
  *
  * Explicit colors mark the tag reviewed. Automatically colored tags are
- * unreviewed and receive a random six-digit hexadecimal color.
+ * unreviewed and receive a six-digit hexadecimal color generated from saved rules.
+ * Existing tags and explicit colors do not require a settings lookup.
  *
  * @param database - A database or transaction context.
  * @param input - The tag title and optional display color or Mixcloud metadata.
@@ -56,20 +58,6 @@ export const createTag = async (
 		throw new Error("Tag title is required");
 	}
 
-	const { color, reviewed } = ((inputColor: string | undefined) => {
-		if (undefinedOrEmpty(inputColor)) {
-			return {
-				color: generateTagColor(),
-				reviewed: false,
-			};
-		} else {
-			return {
-				color: inputColor,
-				reviewed: true,
-			};
-		}
-	})(normalized.color);
-
 	const { title } = normalized;
 
 	const existingTags = await database
@@ -89,13 +77,18 @@ export const createTag = async (
 
 	if (existingTag !== undefined) return toCreatedTag(existingTag);
 
+	const reviewed = !undefinedOrEmpty(normalized.color);
+	const color = undefinedOrEmpty(normalized.color)
+		? generateTagColor(await loadTagColorSettings(database))
+		: normalized.color;
+
 	// A standalone insert commits before the lookup; retry only if its winner was deleted.
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const createdTag = await database
 			.insertInto("tags")
 			.values({
 				title,
-				color: color ?? generateTagColor(),
+				color,
 				reviewed,
 				mixcloud_key: undefinedOrEmpty(normalized.mixcloud_key)
 					? null

@@ -16,17 +16,25 @@
 - [x] Scaffold rules, settings loader, database types, and migration contracts.
 - [x] User approved scaffolding and requested the next checkpoint.
 - [x] Implement rules validation and generation with focused tests.
-- [ ] User review of rules validation and generation.
-- [ ] Implement migration/settings loading and integrate automatic creation.
+- [x] User approved rules/generation and requested the next checkpoint.
+- [x] Implement migration/settings loading and integrate automatic creation.
+- [ ] User review of settings storage and creation integration.
 - [ ] Implement authenticated settings and preview/apply APIs.
 - [ ] Build modal UI and complete visual acceptance.
 - [ ] Complete integration, authoritative docs, and workflow testing.
 
 ## Limitations and next action
 
-Migration 0054 and settings loading still throw until implemented. Do not apply
-the migration yet. Rules validation and optional rules-based generation are
-implemented; existing callers retain legacy defaults until settings integration.
-Generation checks rounded hex values, with exhaustive fallback for narrow
-constraints. Next: review generation, then implement migration/settings loading
-and automatic creation wiring.
+Migration 0054 now creates and seeds settings; apply it before deploying this
+application version. Existing records and explicit-color creation retain their
+behavior. Missing or invalid settings reject new automatic tags without a write.
+Settings lookup uses the caller's transaction; no global cache is introduced.
+
+Focused generation, service, Show/DJ persistence, and admin route checks pass.
+Disposable PostgreSQL checks cover seed/constraints, missing/invalid settings,
+custom automatic colors, rollback/reapply, concurrent creation, imports, and
+uploaded saves. Stale migration lists in import/upload fixtures were updated.
+The existing admin bundle was rebuilt before route checks.
+
+Next: review this checkpoint, then define the minimal settings and preview/apply
+API file structure and contracts before scaffolding that responsibility.

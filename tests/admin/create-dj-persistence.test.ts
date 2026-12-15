@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import Fastify from "fastify";
 import sharp from "sharp";
 import { adminRoutes } from "../../src/admin/admin.js";
+import { tagColorSettingsQuery } from "../fixtures/tag-color-settings.js";
 import {
 	type MultipartTestField,
 	multipartPayload,
@@ -51,11 +52,14 @@ const buildDatabase = (initialTags: TagRow[] = [], failOn?: string) => {
 
 				try {
 					return await callback({
-						selectFrom: () => ({
-							select: () => ({
-								execute: async () => state.tags,
-							}),
-						}),
+						selectFrom: (table: string) =>
+							table === "tag_color_settings"
+								? tagColorSettingsQuery()
+								: {
+										select: () => ({
+											execute: async () => state.tags,
+										}),
+									},
 						insertInto: (table: string) => {
 							let values: unknown;
 							const builder = {
