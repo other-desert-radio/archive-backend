@@ -1,7 +1,8 @@
 import { P } from "ts-pattern";
 import type { TagsJSON } from "../../../json-transformers/index.js";
+import type { TagColorRules } from "../../../utils/index.js";
 import type { ValidateTagsResult } from "../../../utils/validate-tags.js";
-import type { AdminApiReply } from "../types.js";
+import type { AdminApiReply, ErrorResponse } from "../types.js";
 import type { CreatedTag } from "./tag-service.js";
 
 export const RemoveTagRequestPattern = {
@@ -121,4 +122,58 @@ export type GetTagDeleteImpactRoute = {
 export type RemoveTagRoute = {
 	Body: RemoveTagRequest;
 	Reply: AdminApiReply<RemoveTagResponse>;
+};
+
+/** Supplying color_rules enables recoloring and saves those rules on apply. */
+export type BulkTagEditRequest = {
+	exclude_reviewed: boolean;
+	text_transform: "none" | "lowercase";
+	color_rules?: TagColorRules;
+};
+
+/** Wire timestamps are ISO strings; database timestamps remain Date values. */
+export type TagColorSettingsResponse = TagColorRules & { updated_at: string };
+
+export type BulkTagEditCounts = {
+	total: number;
+	eligible: number;
+	excluded: number;
+	changed: number;
+};
+
+/** Original tag values remain private to the server for conflict detection. */
+export type BulkTagEditPreview = {
+	preview_id: string;
+	expires_at: string;
+	saves_color_rules: boolean;
+	counts: BulkTagEditCounts;
+	tags: { after: TagsJSON; excluded: boolean }[];
+};
+
+export type ApplyBulkTagEditRequest = { preview_id: string };
+export type ApplyBulkTagEditResponse = {
+	tags: TagsJSON[];
+	counts: BulkTagEditCounts;
+	color_settings?: TagColorSettingsResponse;
+};
+
+type BulkTagEditReply<T> = {
+	200: T;
+	400: ErrorResponse;
+	401: ErrorResponse;
+	403: ErrorResponse;
+	409: ErrorResponse;
+	500: ErrorResponse;
+};
+
+export type GetTagColorSettingsRoute = {
+	Reply: BulkTagEditReply<TagColorSettingsResponse>;
+};
+export type PreviewBulkTagEditRoute = {
+	Body: unknown;
+	Reply: BulkTagEditReply<BulkTagEditPreview>;
+};
+export type ApplyBulkTagEditRoute = {
+	Body: unknown;
+	Reply: BulkTagEditReply<ApplyBulkTagEditResponse>;
 };
