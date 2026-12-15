@@ -13,6 +13,19 @@ type ImportSuggestions = {
 
 export type MixcloudImportCategory = "auto_parsed" | "unparsable";
 
+/** Changed-source review is a separate queue from pending Show imports. */
+export type MixcloudImportQueueCategory =
+	| MixcloudImportCategory
+	| "data_changed";
+
+/** Shared eligibility contract for the changed-source count and review queue. */
+export const isChangedMixcloudImport = (_row: {
+	show_id?: number | null;
+	data_changed: boolean;
+}): boolean => {
+	throw new Error("Not implemented: isChangedMixcloudImport");
+};
+
 /** Imported rows are excluded; upload-date fallbacks require review. */
 export const classifyMixcloudImport = (
 	row: ImportSuggestions,
