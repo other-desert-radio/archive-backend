@@ -39,9 +39,11 @@ test("accepts the agreed guideline and generates compliant rounded hex colors", 
 		const hex = sampleCompiledTagColor(colors, index);
 		expect(hex).toMatch(/^#[0-9a-f]{6}$/);
 		const actual = measure(hex);
-		expect(actual.hue <= 52 || (actual.hue >= 120 && actual.hue <= 359)).toBe(
-			true,
-		);
+		expect(
+			colorRules.hue_ranges.some(
+				([start, end]) => actual.hue >= start && actual.hue <= end,
+			),
+		).toBe(true);
 		expect(actual.saturation).toBeGreaterThanOrEqual(90);
 		expect(actual.saturation).toBeLessThanOrEqual(100 + 1e-10);
 		expect(actual.lightness).toBeGreaterThanOrEqual(50);
