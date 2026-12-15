@@ -1,37 +1,26 @@
 import { isMatching, P } from "ts-pattern";
 import { generateTagColor } from "./generate-tag-color.js";
 
+const percentage = P.number.finite().between(0, 100);
+const degree = P.number.finite().between(0, 359);
+
+export const TagColorRulesPattern = {
+	hue_ranges: P.array([degree, degree]),
+	saturation_min: percentage,
+	saturation_max: percentage,
+	lightness_min: percentage,
+	lightness_max: percentage,
+	preferred_lightness: percentage,
+	brightness_min: percentage,
+	brightness_max: percentage,
+} as const;
+
 /** Percentages use 0–100; hue intervals use degrees. */
-export type TagColorRules = {
-	hue_ranges: [number, number][];
-	saturation_min: number;
-	saturation_max: number;
-	lightness_min: number;
-	lightness_max: number;
-	preferred_lightness: number;
-	brightness_min: number;
-	brightness_max: number;
-};
+export type TagColorRules = P.infer<typeof TagColorRulesPattern>;
 
 /** Validate untrusted rules, including whether their combined limits are feasible. */
 export const validateTagColorRules = (input: unknown): TagColorRules => {
-	const percentage = P.number.finite().between(0, 100);
-	const degree = P.number.finite().between(0, 359);
-	if (
-		!isMatching(
-			{
-				hue_ranges: P.array([degree, degree]),
-				saturation_min: percentage,
-				saturation_max: percentage,
-				lightness_min: percentage,
-				lightness_max: percentage,
-				preferred_lightness: percentage,
-				brightness_min: percentage,
-				brightness_max: percentage,
-			},
-			input,
-		)
-	)
+	if (!isMatching(TagColorRulesPattern, input))
 		throw new Error(
 			"Color rules require finite percentages (0–100) and hue intervals (0–359)",
 		);

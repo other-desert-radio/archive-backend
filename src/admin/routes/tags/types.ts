@@ -1,6 +1,9 @@
 import { P } from "ts-pattern";
 import type { TagsJSON } from "../../../json-transformers/index.js";
-import type { TagColorRules } from "../../../utils/index.js";
+import {
+	type TagColorRules,
+	TagColorRulesPattern,
+} from "../../../utils/index.js";
 import type { ValidateTagsResult } from "../../../utils/validate-tags.js";
 import type { AdminApiReply, ErrorResponse } from "../types.js";
 import type { CreatedTag } from "./tag-service.js";
@@ -125,11 +128,12 @@ export type RemoveTagRoute = {
 };
 
 /** Supplying color_rules enables recoloring and saves those rules on apply. */
-export type BulkTagEditRequest = {
-	exclude_reviewed: boolean;
-	text_transform: "none" | "lowercase";
-	color_rules?: TagColorRules;
-};
+export const BulkTagEditRequestPattern = {
+	exclude_reviewed: P.boolean,
+	text_transform: P.union("none", "lowercase"),
+	color_rules: P.optional(TagColorRulesPattern),
+} as const;
+export type BulkTagEditRequest = P.infer<typeof BulkTagEditRequestPattern>;
 
 /** Wire timestamps are ISO strings; database timestamps remain Date values. */
 export type TagColorSettingsResponse = TagColorRules & { updated_at: string };

@@ -228,7 +228,13 @@ test.skipIf(!databaseUrl)(
 			await expect(
 				sql`INSERT INTO tags (title) VALUES ('')`.execute(db),
 			).rejects.toThrow();
-			await app.register(tagRoutes(db));
+			await app.register(
+				tagRoutes(db, {
+					api: {
+						getSession: async () => ({ user: { id: "test", role: "admin" } }),
+					},
+				} as never),
+			);
 			const edits = await Promise.all(
 				[1, 2].map((id) =>
 					app.inject({

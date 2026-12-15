@@ -24,6 +24,7 @@ export type {
 	ValidateTagsRequest,
 } from "./types.js";
 export {
+	BulkTagEditRequestPattern,
 	CreateTagRequestPattern,
 	CreateTagsRequestPattern,
 	ModifyTagFullEditRequestPattern,
