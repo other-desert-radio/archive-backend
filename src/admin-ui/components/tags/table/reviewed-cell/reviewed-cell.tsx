@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { ModifyTagReviewRequest } from "../../../../../admin/routes/tags/index.js";
 import type { TagsAdminRow } from "../../../../loaders/tags.js";
+import { CrossIcon } from "../../../shared/cross-icon.js";
 import styles from "./reviewed-cell.module.css";
 
 type Props = {
@@ -82,9 +83,7 @@ export const ReviewedCell = ({ tag, onSave }: Props) => {
 						onKeyDown={dismissOnEscape}
 						onClick={() => save(false)}
 					>
-						<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-							<path d="m6 6 12 12M18 6 6 18" />
-						</svg>
+						<CrossIcon size={18} />
 					</button>
 				</div>
 			) : (

@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import type { TagsAdminRow } from "../../../loaders/tags.js";
+import { CrossIcon } from "../../shared/cross-icon.js";
 import { Tag } from "../../shared/resource-views/index.js";
 import styles from "./tag-card.module.css";
+
+const checkIcon = new URL("../../../assets/icons/check.svg", import.meta.url)
+	.href;
 
 type Props = {
 	tag: TagsAdminRow;
@@ -77,14 +81,7 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 										disabled={isSaving}
 										onClick={cancel}
 									>
-										<svg
-											viewBox="0 0 24 24"
-											width="20"
-											height="20"
-											aria-hidden="true"
-										>
-											<path d="m6 6 12 12M18 6 6 18" />
-										</svg>
+										<CrossIcon size={20} />
 									</button>
 									<button
 										type="button"
@@ -96,14 +93,7 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 										{isSaving ? (
 											"…"
 										) : (
-											<svg
-												viewBox="0 0 24 24"
-												width="20"
-												height="20"
-												aria-hidden="true"
-											>
-												<path d="m5 12 4 4 10-10" />
-											</svg>
+											<img src={checkIcon} alt="" width="20" height="20" />
 										)}
 									</button>
 								</>

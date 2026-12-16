@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useRef } from "react";
+import { CrossIcon } from "../../cross-icon.js";
 import { useDialogFocus } from "../dialog-focus/index.js";
 import { useModalScrollLock } from "../scroll-lock/index.js";
 import styles from "./message-modal.module.css";
@@ -93,14 +94,7 @@ export const MessageModal = ({
 							data-action="close"
 							onClick={onDismiss}
 						>
-							<svg
-								width="24"
-								height="24"
-								viewBox="0 0 24 24"
-								aria-hidden="true"
-							>
-								<path d="m6 6 12 12M18 6 6 18" />
-							</svg>
+							<CrossIcon size={24} />
 						</button>
 					</div>
 				) : (

@@ -92,6 +92,7 @@ const mark = async (page: Page, tag: Tag, reviewed: boolean) => {
 };
 test.beforeEach(async ({ page, tag }) => {
 	await page.goto("/#tags");
+	await page.getByRole("button", { name: "table", exact: true }).click();
 	await expect(row(page, tag.id)).toBeVisible();
 });
 
