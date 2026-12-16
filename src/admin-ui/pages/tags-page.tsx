@@ -132,7 +132,13 @@ export const TagsPage = () => {
 							rowKey={(tag) => tag.id}
 							minimumColumnWidthRem={32}
 							renderCard={(tag, key) =>
-								renderTagCard(tag, key, setEditingTag, handleColorSave)
+								renderTagCard(
+									tag,
+									key,
+									setEditingTag,
+									setDeletingTag,
+									handleColorSave,
+								)
 							}
 						/>
 					) : (

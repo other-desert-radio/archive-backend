@@ -6,11 +6,12 @@ import styles from "./tag-card.module.css";
 type Props = {
 	tag: TagsAdminRow;
 	onEdit: (tag: TagsAdminRow) => void;
+	onDelete: (tag: TagsAdminRow) => void;
 	onColorSave: (tag: TagsAdminRow, color: string) => Promise<void>;
 };
 
 /** Owns the temporary color preview; the page owns persisted Tag data. */
-export const TagCard = ({ tag, onEdit, onColorSave }: Props) => {
+export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 	const [draftColor, setDraftColor] = useState(tag.color);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string>();
@@ -49,25 +50,8 @@ export const TagCard = ({ tag, onEdit, onColorSave }: Props) => {
 			aria-busy={isSaving}
 		>
 			<div className={styles.row}>
-				<div className={styles.preview}>
-					<Tag as="span" size="large" color={draftColor}>
-						{tag.title}
-					</Tag>
-				</div>
 				<div className={styles.controls}>
-					<input
-						ref={colorRef}
-						type="color"
-						value={draftColor}
-						className={styles.swatch}
-						aria-label={`Choose color for ${tag.title}`}
-						disabled={isSaving}
-						onChange={(event) => {
-							setDraftColor(event.target.value);
-							setError(undefined);
-						}}
-					/>
-					<div className={styles.actions}>
+					<div className={hasChanges ? styles.actions : styles.metadataActions}>
 						{hasChanges ? (
 							<>
 								<button
@@ -108,16 +92,44 @@ export const TagCard = ({ tag, onEdit, onColorSave }: Props) => {
 								</button>
 							</>
 						) : (
-							<button
-								type="button"
-								aria-label={`Edit ${tag.title}`}
-								disabled={isSaving}
-								onClick={() => onEdit(tag)}
-							>
-								Edit
-							</button>
+							<>
+								<button
+									type="button"
+									aria-label={`Edit ${tag.title}`}
+									disabled={isSaving}
+									onClick={() => onEdit(tag)}
+								>
+									Edit
+								</button>
+								<button
+									type="button"
+									className={styles.deleteButton}
+									aria-label={`Delete ${tag.title}`}
+									disabled={isSaving}
+									onClick={() => onDelete(tag)}
+								>
+									Delete
+								</button>
+							</>
 						)}
 					</div>
+				</div>
+				<div className={styles.preview}>
+					<Tag as="span" size="large" color={draftColor}>
+						{tag.title}
+					</Tag>
+					<input
+						ref={colorRef}
+						type="color"
+						value={draftColor}
+						className={styles.swatch}
+						aria-label={`Choose color for ${tag.title}`}
+						disabled={isSaving}
+						onChange={(event) => {
+							setDraftColor(event.target.value);
+							setError(undefined);
+						}}
+					/>
 				</div>
 			</div>
 			{error !== undefined && (
@@ -134,5 +146,14 @@ export const renderTagCard = (
 	tag: TagsAdminRow,
 	key: string | number,
 	onEdit: Props["onEdit"],
+	onDelete: Props["onDelete"],
 	onColorSave: Props["onColorSave"],
-) => <TagCard key={key} tag={tag} onEdit={onEdit} onColorSave={onColorSave} />;
+) => (
+	<TagCard
+		key={key}
+		tag={tag}
+		onEdit={onEdit}
+		onDelete={onDelete}
+		onColorSave={onColorSave}
+	/>
+);

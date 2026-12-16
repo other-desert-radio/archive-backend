@@ -135,6 +135,38 @@ test("grid and table share sorting, filtering, preference and the existing edit 
 	await expect(page.getByText("No tags match your search.")).toBeVisible();
 });
 
+test("Delete below Edit confirms deletion of the selected tag", async ({
+	page,
+}) => {
+	await page.route("**/api/admin/tags/1/delete-impact", (route) =>
+		route.fulfill({ json: { tag: tags[0], shows: [], djs: [] } }),
+	);
+	await page.route("**/api/admin/remove-tag", (route) => {
+		expect(route.request().postDataJSON()).toEqual({ id: 1 });
+		return route.fulfill({ json: { id: 1 } });
+	});
+	const card = page.getByRole("article", { name: "Tag Ambient", exact: true });
+	const edit = card.getByRole("button", { name: "Edit Ambient", exact: true });
+	const remove = card.getByRole("button", {
+		name: "Delete Ambient",
+		exact: true,
+	});
+	await expect(remove).toHaveCSS("color", "rgb(176, 0, 32)");
+	await expect(remove).toHaveCSS("border-top-color", "rgb(176, 0, 32)");
+	expect((await remove.boundingBox())?.y).toBeGreaterThan(
+		(await edit.boundingBox())?.y ?? Infinity,
+	);
+	await remove.click();
+	const dialog = page.getByRole("alertdialog", { name: "Delete Tag?" });
+	await expect(dialog).toContainText("Ambient");
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	await expect(remove).toBeFocused();
+	await remove.click();
+	await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+	await expect(card).toHaveCount(0);
+	await expect(page.getByRole("article")).toHaveCount(1);
+});
+
 test("filtering out cards and switching views discard drafts", async ({
 	page,
 }) => {
@@ -178,6 +210,16 @@ for (const width of [1440, 768, 390, 320]) {
 			const bounds = await card.boundingBox();
 			expect(bounds).toBeTruthy();
 			if (!bounds) throw new Error("Missing card");
+			const edit = await card
+				.getByRole("button", { name: /^Edit / })
+				.boundingBox();
+			const chip = await card.locator("span").first().boundingBox();
+			const swatch = await card.locator('input[type="color"]').boundingBox();
+			if (!edit || !chip || !swatch)
+				throw new Error("Missing tag card content");
+			if (width <= 450) expect(edit.y).toBeLessThan(chip.y);
+			else expect(edit.x).toBeLessThan(chip.x);
+			expect(swatch.x).toBeGreaterThanOrEqual(chip.x + chip.width);
 			for (const control of await card.locator("input, button").all()) {
 				const rect = await control.boundingBox();
 				expect(rect).toBeTruthy();

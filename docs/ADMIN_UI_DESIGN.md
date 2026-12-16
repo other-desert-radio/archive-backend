@@ -776,18 +776,18 @@ constrained to the available width; existing resource grid defaults remain
 pass widths in rem without constructing CSS strings. Large chips use 2.625rem
 text (three times the ordinary chip text) and three times the ordinary chip
 padding, following the app’s responsive root font size. Long names wrap, and
-controls stack below chips on phones.
+controls stack above chips on phones.
 
-Each tile displays a large tag, native color swatch, and Edit action opening the
-existing metadata modal. Swatch and actions stay visually grouped with a
-0.625rem gap and no reserved empty action width. Changing the swatch previews
-the color locally and replaces Edit with cancel/save icons only when the color
-differs from the saved value ignoring hex case. Cancel restores the saved color
-without a request. Save sends only ID and color using modify-tag partial_edit,
-marks reviewed, and updates the returned tag in place. Controls are disabled
-during save; failures retain the preview and show an inline error for retry.
-Drafts are discarded when switching views or filtering the card out. Table-only
-review and delete actions remain available through the table view.
+Each tile starts with Edit and Delete, followed by the large tag and a trailing
+native color swatch. Edit opens the metadata modal. Delete appears below Edit,
+uses the table's red text and border, and opens the same confirmation. Changing
+the swatch previews the color locally and replaces Edit and Delete with
+cancel/save icons only when the color differs from the saved value ignoring hex
+case. Cancel restores the saved color without a request. Save sends only ID and
+color using modify-tag partial_edit, marks reviewed, and updates the returned
+tag in place. Controls are disabled during save; failures retain the preview and
+show an inline error for retry. Drafts are discarded when switching views or
+filtering the card out. The review action is available through the table view.
 
 ### Tags show associations
 

@@ -31,6 +31,7 @@ test.beforeEach(async ({ page }) => {
 		route.fulfill({ json: impact }),
 	);
 	await page.goto("/#tags");
+	await page.getByRole("button", { name: "table", exact: true }).click();
 	await expect(row(page)).toBeVisible();
 });
 
