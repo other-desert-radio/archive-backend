@@ -1,4 +1,4 @@
-import { P } from "ts-pattern";
+import { isMatching, P } from "ts-pattern";
 import { isHttpUrl } from "../utils/index.js";
 import {
 	createdTimeRegex,
@@ -59,10 +59,44 @@ export const CloudcastPattern = {
 export type MixcloudPictures = P.infer<typeof PicturesPattern>;
 export type MixcloudCloudcast = P.infer<typeof CloudcastPattern>;
 
+export const CloudcastKeyPattern = P.string.regex(
+	/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/,
+);
+
+const SectionPattern = P.intersection(
+	{ start_time: P.union(P.number.int().gte(0), null) },
+	P.union(
+		{
+			section_type: "track",
+			track: { artist: { name: P.string }, name: P.string },
+		},
+		{ section_type: "chapter", chapter: P.string },
+	),
+);
+
+const SectionsPattern = P.array(SectionPattern);
+
+export type MixcloudCloudcastDetails = MixcloudCloudcast & {
+	description?: string;
+	sections?: P.infer<typeof SectionsPattern>;
+};
+
+export const readCloudcastDetails = (
+	cloudcast: MixcloudCloudcast &
+		Partial<Record<"description" | "sections", unknown>>,
+): MixcloudCloudcastDetails => {
+	const { description, sections, ...base } = cloudcast;
+	return {
+		...base,
+		...(typeof description === "string" ? { description } : {}),
+		...(isMatching(SectionsPattern, sections) ? { sections } : {}),
+	};
+};
+
 /** Metadata required to create an archive Show from a newly uploaded cloudcast. */
 export const UploadedCloudcastPattern = {
 	...CloudcastPattern,
-	key: P.string.regex(/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/),
+	key: CloudcastKeyPattern,
 	url: P.string.and(
 		P.when((value) => typeof value === "string" && isHttpUrl(value)),
 	),

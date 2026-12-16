@@ -346,3 +346,30 @@ test("metadata diagnostics distinguish safe failure reasons without provider pay
 		});
 	}
 });
+
+test("validates optional cloudcast details independently of upload metadata", async () => {
+	const track = {
+		section_type: "track",
+		start_time: 0,
+		track: { artist: { name: "Artist" }, name: "Song" },
+	};
+	for (const [details, expected] of [
+		[
+			{ description: "", sections: [] },
+			{ description: "", sections: [] },
+		],
+		[
+			{ description: "Notes", sections: [track] },
+			{ description: "Notes", sections: [track] },
+		],
+		[{ description: null, sections: [track, {}] }, {}],
+	]) {
+		const client = createMixcloudClient(config, {
+			fetcher: async () => Response.json({ ...cloudcast, ...details }),
+		});
+		expect(await client.getCloudcast(cloudcast.key)).toEqual({
+			...cloudcast,
+			...expected,
+		});
+	}
+});

@@ -7,6 +7,7 @@ export {
 export {
 	CloudcastPattern,
 	type MixcloudCloudcast,
+	type MixcloudCloudcastDetails,
 	type MixcloudPictures,
 	PicturesPattern,
 	UploadedCloudcastPattern,
@@ -16,6 +17,7 @@ export {
 	readMixcloudConfig,
 	readMixcloudSourceUrl,
 } from "./config.js";
+export type { MixcloudEdit, MixcloudEditResult } from "./edit.js";
 export { createMixcloudStore, type MixcloudStore } from "./store.js";
 export {
 	type MixcloudUpload,

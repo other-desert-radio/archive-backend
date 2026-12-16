@@ -1,10 +1,17 @@
 import * as oauth from "oauth4webapi";
 import { isMatching, P } from "ts-pattern";
 import {
-	type MixcloudCloudcast,
+	CloudcastKeyPattern,
+	type MixcloudCloudcastDetails,
+	readCloudcastDetails,
 	UploadedCloudcastPattern,
 } from "./cloudcast.js";
 import type { MixcloudConfig } from "./config.js";
+import {
+	editMixcloudCloudcast,
+	type MixcloudEdit,
+	type MixcloudEditResult,
+} from "./edit.js";
 import {
 	type MixcloudUpload,
 	type MixcloudUploadResult,
@@ -20,7 +27,12 @@ const server: oauth.AuthorizationServer = {
 export type MixcloudIdentity = { key: string; displayName: string };
 export type MixcloudClient = {
 	/** Read a single cloudcast using a validated provider key; never uploads media. */
-	getCloudcast: (key: string) => Promise<MixcloudCloudcast>;
+	getCloudcast: (key: string) => Promise<MixcloudCloudcastDetails>;
+	editCloudcast: (
+		accessToken: string,
+		key: string,
+		edit: MixcloudEdit,
+	) => Promise<MixcloudEditResult>;
 	upload: (
 		accessToken: string,
 		upload: MixcloudUpload,
@@ -81,7 +93,7 @@ export const createMixcloudClient = (
 		async getCloudcast(key) {
 			let providerStatus: number | undefined;
 			try {
-				if (!/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/.test(key))
+				if (!isMatching(CloudcastKeyPattern, key))
 					throw new MixcloudClientError(
 						"cloudcast_failed",
 						undefined,
@@ -128,7 +140,7 @@ export const createMixcloudClient = (
 						providerStatus,
 						"key_mismatch",
 					);
-				return data;
+				return readCloudcastDetails(data);
 			} catch (error) {
 				if (error instanceof MixcloudClientError) throw error;
 				throw new MixcloudClientError(
@@ -142,6 +154,8 @@ export const createMixcloudClient = (
 				);
 			}
 		},
+		editCloudcast: (accessToken, key, edit) =>
+			editMixcloudCloudcast(accessToken, key, edit, fetcher, timeoutMs),
 		upload: (accessToken, upload) =>
 			uploadToMixcloud(accessToken, upload, fetcher),
 		authorizationUrl(state) {
