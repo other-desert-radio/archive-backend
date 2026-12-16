@@ -1,8 +1,8 @@
 import { sql } from "kysely";
 import {
+	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
 	type MixcloudParserResult,
-	parseMixcloudEntry,
 } from "../../../utils/index.js";
 import type { TypedDatabase } from "../types.js";
 import type { MixcloudCloudcast, MixcloudCloudcasts } from "./types.js";
@@ -15,7 +15,7 @@ export const persistMixcloudEntry = async (
 ): Promise<void> => {
 	const parsed = parserResults
 		? parserResults.get(entry.key)
-		: parseMixcloudEntry(entry);
+		: decodeMixcloudEntry(entry);
 	const suggestions =
 		parsed === undefined
 			? {

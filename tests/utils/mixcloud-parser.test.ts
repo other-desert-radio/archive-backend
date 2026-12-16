@@ -1,10 +1,10 @@
 import { expect, mock, test } from "bun:test";
 import {
+	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
-	parseMixcloudEntry,
 	parsers,
 } from "../../src/utils/index.js";
-import { djRenames } from "../../src/utils/mixcloud-parser/shared.js";
+import { djRenames } from "../../src/utils/mixcloud/shared.js";
 
 test("matching titles preserve source identity and return title/DJ suggestions", () => {
 	const entry = Object.freeze({
@@ -14,7 +14,7 @@ test("matching titles preserve source identity and return title/DJ suggestions",
 	});
 	const before = { ...entry };
 	expect(MIXCLOUD_PARSER_VERSION).toBe(2);
-	expect(parseMixcloudEntry(entry)).toEqual({
+	expect(decodeMixcloudEntry(entry)).toEqual({
 		key: entry.key,
 		derived_title: "Side A",
 		derived_date: new Date("2020-04-06T00:00:00Z"),
@@ -28,7 +28,7 @@ test("matching titles preserve source identity and return title/DJ suggestions",
 
 test("unmatched titles return undefined", () => {
 	expect(
-		parseMixcloudEntry({
+		decodeMixcloudEntry({
 			key: "/unmatched/",
 			name: "Unstructured show",
 			created_time: "2020-04-07T12:00:00Z",
@@ -53,7 +53,7 @@ test("tries subsequent matchers after a miss and stops at the first match", () =
 			name: "Unstructured show",
 			created_time: "2020-04-07T12:00:00Z",
 		};
-		expect(parseMixcloudEntry(entry)).toMatchObject({
+		expect(decodeMixcloudEntry(entry)).toMatchObject({
 			derived_title: "Fallback title",
 			decoded_djs: ["Fallback DJ"],
 			parser_key: "test-fallback",
@@ -62,7 +62,7 @@ test("tries subsequent matchers after a miss and stops at the first match", () =
 		expect(lastParser.parse).not.toHaveBeenCalled();
 		laterParser.parse.mockClear();
 		expect(
-			parseMixcloudEntry({ ...entry, name: "Ethan - Side A, April 6, 2020" })
+			decodeMixcloudEntry({ ...entry, name: "Ethan - Side A, April 6, 2020" })
 				?.parser_key,
 		).toBe("common-comma-date-with-flexible-spacing");
 		expect(laterParser.parse).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ test("excluded titles remain unparsed even when a broad matcher would recognize 
 		"Looking Glass with Lodi Dottie Episode 7, August 3, 2026",
 	]) {
 		expect(
-			parseMixcloudEntry({
+			decodeMixcloudEntry({
 				key: "/excluded/",
 				name,
 				created_time: "2026-09-01T00:00:00Z",
@@ -88,7 +88,7 @@ test("excluded titles remain unparsed even when a broad matcher would recognize 
 
 test("specific apostrophe and date matchers win over broad fallbacks", () => {
 	expect(
-		parseMixcloudEntry({
+		decodeMixcloudEntry({
 			key: "/specific/",
 			name: "Andrew Storrs' From the Vault 5, February 2020",
 			created_time: "2020-03-01T00:00:00Z",
@@ -99,7 +99,7 @@ test("specific apostrophe and date matchers win over broad fallbacks", () => {
 		parser_key: "trailing-apostrophe-dj-name-with-month-and-year",
 	});
 	expect(
-		parseMixcloudEntry({
+		decodeMixcloudEntry({
 			key: "/known/",
 			name: "Temporal Emissions Episode 7: December 22, 2025",
 			created_time: "2026-01-01T00:00:00Z",
@@ -160,7 +160,7 @@ for (const [djName, expected] of [
 			name: `${djName} - Test show`,
 			created_time: "2026-01-01T00:00:00Z",
 		};
-		expect(parseMixcloudEntry(entry)?.decoded_djs).toEqual([...expected]);
+		expect(decodeMixcloudEntry(entry)?.decoded_djs).toEqual([...expected]);
 	});
 }
 
@@ -170,8 +170,8 @@ test("returned DJ names do not mutate shared override arrays", () => {
 		name: "Caroline and Ethan - Test show",
 		created_time: "2026-01-01T00:00:00Z",
 	};
-	parseMixcloudEntry(entry)?.decoded_djs?.push("Changed");
-	expect(parseMixcloudEntry(entry)?.decoded_djs).toEqual([
+	decodeMixcloudEntry(entry)?.decoded_djs?.push("Changed");
+	expect(decodeMixcloudEntry(entry)?.decoded_djs).toEqual([
 		"Caroline",
 		"Ethan Primason",
 	]);
@@ -219,7 +219,7 @@ for (const [name, createdTime, expected, source] of [
 	["Ethan - Show, February 30, 2020", "invalid", null, null],
 ] as const) {
 	test(`extracts date for ${name} with ${createdTime}`, () => {
-		const result = parseMixcloudEntry({
+		const result = decodeMixcloudEntry({
 			key: "/date/",
 			name,
 			created_time: createdTime,
@@ -243,7 +243,7 @@ test("deduplicates DJ identities after renaming", () => {
 	parsers.unshift(parser);
 	try {
 		expect(
-			parseMixcloudEntry({
+			decodeMixcloudEntry({
 				key: "/dedup/",
 				name: "Test",
 				created_time: "2020-01-01T00:00:00Z",

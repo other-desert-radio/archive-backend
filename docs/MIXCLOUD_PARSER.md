@@ -6,8 +6,8 @@ read-only parser diagnostics. Tracking storage and the import workflow are in
 
 ## Current parser contract
 
-The shared parser is `parseMixcloudEntry` in
-`src/utils/mixcloud-parser/mixcloud-parser.ts`, exported through its folder
+The shared parser is `decodeMixcloudEntry` in
+`src/utils/mixcloud/decode-mixcloud-entry.ts`, exported through its folder
 barrel and the utils barrel. It accepts the source `key`, `name`, and
 `created_time`, preserves the key verbatim, and returns database-facing nullable
 suggestions with a non-null `parser_version`. `MIXCLOUD_PARSER_VERSION` is `2`
@@ -35,17 +35,17 @@ explicitly; all date conversion and upload-date fallback use the shared parser.
 Refresh persists these suggestions; see the tracking reference.
 `tests/utils/mixcloud-parser.test.ts` checks this contract.
 
-`src/utils/mixcloud-parser/parsers.ts` contains all fourteen regex matchers,
-known-DJ prefix fallbacks and their comments from the diagnostic script.
-Matching preserves the script's order: specific patterns precede broad
-fallbacks, and excluded names return `undefined` before any matcher runs. The
-excluded-name set lives in `src/utils/mixcloud-parser/shared.ts`. The
-flexible-spacing matcher therefore handles ordinary comma-date titles before the
-narrower `common-comma-date` matcher. Known-DJ prefixes run last and escape
-literal names before constructing regexes. Each matcher uses a stable text key
-as its identifier and diagnostic label; there is no separate parser name.
-`ParserFnResult` retains raw `djName`, `title`, and optional `date` captures.
-The script uses these shared matchers through `parseMixcloudEntry`. Each matcher
-has its own named variable; the `parsers` array lists those variables in
-matching order, with example comments kept beside their definitions. Focused
-matcher coverage is in `tests/utils/mixcloud-title-parsers.test.ts`.
+`src/utils/mixcloud/parsers.ts` contains all fourteen regex matchers, known-DJ
+prefix fallbacks and their comments from the diagnostic script. Matching
+preserves the script's order: specific patterns precede broad fallbacks, and
+excluded names return `undefined` before any matcher runs. The excluded-name set
+lives in `src/utils/mixcloud/shared.ts`. The flexible-spacing matcher therefore
+handles ordinary comma-date titles before the narrower `common-comma-date`
+matcher. Known-DJ prefixes run last and escape literal names before constructing
+regexes. Each matcher uses a stable text key as its identifier and diagnostic
+label; there is no separate parser name. `ParserFnResult` retains raw `djName`,
+`title`, and optional `date` captures. The script uses these shared matchers
+through `decodeMixcloudEntry`. Each matcher has its own named variable; the
+`parsers` array lists those variables in matching order, with example comments
+kept beside their definitions. Focused matcher coverage is in
+`tests/utils/mixcloud-title-parsers.test.ts`.

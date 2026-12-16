@@ -7,7 +7,7 @@ import type { MixcloudParserInput, ParseEntryResult } from "./types.js";
 export const MIXCLOUD_PARSER_VERSION = 2;
 
 /** Returns the first title match, or undefined for excluded or unmatched titles. */
-export const parseMixcloudEntry = (
+export const decodeMixcloudEntry = (
 	entry: MixcloudParserInput,
 ): ParseEntryResult | undefined => {
 	if (excludedShowNames.has(entry.name)) {
