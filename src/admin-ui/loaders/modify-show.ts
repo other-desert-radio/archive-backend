@@ -2,6 +2,7 @@ import type {
 	ConfirmShowMixcloudEditRequest,
 	ConfirmShowMixcloudEditResponse,
 	ModifyShowRequest,
+	RetryShowMixcloudEditResponse,
 } from "../../admin/routes/shows/index.js";
 import { apiFetch } from "./api-fetch.js";
 import { describeMutationFailure } from "./mutation-error.js";
@@ -44,6 +45,28 @@ export const confirmShowMixcloudEdit = async (
 				"Show",
 				"Please try again or save archive only.",
 				"saved",
+			),
+		);
+	}
+	return await response.json();
+};
+
+export const retryShowMixcloudEdit = async (
+	token: string,
+	fetcher: typeof fetch = apiFetch,
+): Promise<RetryShowMixcloudEditResponse> => {
+	const response = await fetcher("/api/admin/shows/retry-mixcloud-edit", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ token }),
+	});
+	if (!response.ok) {
+		throw new Error(
+			await describeMutationFailure(
+				response,
+				"Mixcloud edit",
+				"Reopen Edit Show and try again.",
+				"retried",
 			),
 		);
 	}

@@ -1,50 +1,20 @@
-import { isDeepStrictEqual } from "node:util";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isMatching } from "ts-pattern";
 import { AccountError, getAccountSession } from "../../../../auth/access.js";
-import type {
-	MixcloudCloudcastDetails,
-	MixcloudEdit,
-} from "../../../../mixcloud/index.js";
 import type { MixcloudRouteDependencies } from "../../mixcloud/types.js";
-import { getMixcloudTracklist } from "../../mixcloud-imports/persist-mixcloud.js";
 import type { TypedDatabase } from "../../types.js";
 import { normalizeModifyShowRequest } from "../normalize-create-show-request.js";
-import { loadSavedShow, saveShowInTransaction } from "../save-show.js";
+import { saveShowInTransaction } from "../save-show.js";
+import {
+	changedRemoteFields,
+	sendConfirmedMixcloudEdit,
+	showRowRevision,
+} from "../send-confirmed-mixcloud-edit.js";
+import { signShowMixcloudRetry } from "../show-mixcloud-retry-token.js";
 import {
 	ConfirmShowMixcloudEditPattern,
 	type ConfirmShowMixcloudEditRoute,
-	type MixcloudObservedFields,
 } from "../types.js";
-
-const tagNames = (tags: readonly string[]) =>
-	[...new Set(tags.map((tag) => tag.trim().toLowerCase()))].sort();
-
-const changedRemoteFields = (
-	edit: MixcloudEdit,
-	observed: MixcloudObservedFields,
-	cloudcast: MixcloudCloudcastDetails,
-) => {
-	const tracklist = getMixcloudTracklist(cloudcast);
-	const current: MixcloudObservedFields = {
-		title: cloudcast.name,
-		tags: cloudcast.tags.map(({ name }) => name),
-		...(cloudcast.description === undefined
-			? {}
-			: { description: cloudcast.description }),
-		...(tracklist === undefined ? {} : { tracklist }),
-	};
-	const fields = (
-		["title", "description", "tags", "tracklist"] as const
-	).filter(
-		(field) =>
-			edit[field] !== undefined &&
-			(field === "tags"
-				? !isDeepStrictEqual(tagNames(observed.tags), tagNames(current.tags))
-				: !isDeepStrictEqual(observed[field], current[field])),
-	);
-	return { current, fields };
-};
 
 export const confirmShowMixcloudEditHandler =
 	(
@@ -66,7 +36,7 @@ export const confirmShowMixcloudEditHandler =
 		request.log.info({ showId }, "[Show Mixcloud Edit] confirmation started");
 		try {
 			const normalized = normalizeModifyShowRequest(draft);
-			const edit: MixcloudEdit = {
+			const edit = {
 				...(changes.title === undefined ? {} : { title: changes.title.trim() }),
 				...(changes.description && normalized.description !== undefined
 					? { description: normalized.description }
@@ -96,6 +66,13 @@ export const confirmShowMixcloudEditHandler =
 				return reply.code(400).send({
 					error: "Confirm replacement of unavailable Mixcloud values.",
 				});
+			}
+
+			const secret = auth.options?.secret;
+			if (!secret) {
+				return reply
+					.code(500)
+					.send({ error: "Mixcloud confirmation is unavailable." });
 			}
 
 			const { user } = await getAccountSession(auth, request);
@@ -134,9 +111,15 @@ export const confirmShowMixcloudEditHandler =
 						normalized,
 						showId,
 					);
-					return show === undefined
-						? ({ status: "missing" } as const)
-						: ({ status: "saved", show, key: link.key } as const);
+					if (!show) {
+						return { status: "missing" } as const;
+					}
+					const { revision } = await transaction
+						.selectFrom("shows")
+						.select(showRowRevision)
+						.where("id", "=", showId)
+						.executeTakeFirstOrThrow();
+					return { status: "saved", key: link.key, revision } as const;
 				});
 			if (saved.status === "link_changed") {
 				return reply.code(409).send({
@@ -158,66 +141,40 @@ export const confirmShowMixcloudEditHandler =
 			request.log.info({ showId }, "[Show Mixcloud Edit] archive saved");
 			const url = new URL("https://www.mixcloud.com");
 			url.pathname = saved.key;
-			const accepted =
-				integration &&
-				token &&
-				(await database
-					.transaction()
-					.execute(async (transaction) => {
-						const links = await transaction
-							.selectFrom("mixcloud_import")
-							.select(["id", "key"])
-							.where("show_id", "=", showId)
-							.orderBy("id")
-							.limit(2)
-							.forUpdate()
-							.execute();
-						if (
-							links.length !== 1 ||
-							links[0]?.id !== importId ||
-							links[0].key !== saved.key
-						) {
-							return false;
-						}
-						const locked = await transaction
-							.selectFrom("shows")
-							.select("id")
-							.where("id", "=", showId)
-							.forUpdate()
-							.executeTakeFirst();
-						if (
-							!locked ||
-							!isDeepStrictEqual(
-								await loadSavedShow(transaction, showId),
-								saved.show,
-							)
-						) {
-							return false;
-						}
-						const cloudcast = await integration.client.getCloudcast(saved.key);
-						if (
-							changedRemoteFields(edit, observed, cloudcast).fields.length > 0
-						) {
-							return false;
-						}
-						const outcome = await integration.client.editCloudcast(
-							token,
-							saved.key,
-							edit,
-						);
-						return outcome.success;
-					})
-					.catch(() => false));
+			const confirmed = {
+				showId,
+				importId,
+				key: saved.key,
+				revision: saved.revision,
+				observed,
+				edit,
+			};
+			const status = await sendConfirmedMixcloudEdit(
+				database,
+				confirmed,
+				integration?.client,
+				token,
+			).catch(() => "failed" as const);
 
-			request.log.info(
-				{ showId, accepted: Boolean(accepted) },
-				"[Show Mixcloud Edit] finished",
-			);
+			request.log.info({ showId, status }, "[Show Mixcloud Edit] finished");
 			return reply.code(200).send({
 				status: "saved",
-				mixcloud: accepted
-					? { status: "accepted" }
-					: { status: "failed", url: url.href },
+				mixcloud:
+					status === "accepted"
+						? { status: "accepted" }
+						: {
+								status: "failed",
+								url: url.href,
+								...(status === "failed"
+									? {
+											retryToken: signShowMixcloudRetry(
+												confirmed,
+												user.id,
+												secret,
+											),
+										}
+									: {}),
+							},
 			});
 		} catch (error) {
 			if (error instanceof AccountError) {

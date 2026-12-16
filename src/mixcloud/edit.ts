@@ -4,10 +4,10 @@ import { isShowTracklistEntry } from "../utils/show-tracklist.js";
 import { CloudcastKeyPattern } from "./cloudcast.js";
 
 export type MixcloudEdit = {
-	title?: string;
-	description?: string;
-	tags?: readonly string[];
-	tracklist?: readonly ShowTracklistEntry[];
+	title?: string | undefined;
+	description?: string | undefined;
+	tags?: readonly string[] | undefined;
+	tracklist?: readonly ShowTracklistEntry[] | undefined;
 };
 
 export type MixcloudEditResult =

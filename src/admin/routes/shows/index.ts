@@ -9,4 +9,5 @@ export type {
 	RefreshShowMixcloudResponse,
 	RemoveShowRequest,
 	RemoveShowResponse,
+	RetryShowMixcloudEditResponse,
 } from "./types.js";

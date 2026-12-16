@@ -7,6 +7,7 @@ import { listShowsHandler } from "./routes/list-shows.js";
 import { modifyShowHandler } from "./routes/modify-show.js";
 import { refreshShowMixcloudHandler } from "./routes/refresh-show-mixcloud.js";
 import { removeShowHandler } from "./routes/remove-show.js";
+import { retryShowMixcloudEditHandler } from "./routes/retry-show-mixcloud-edit.js";
 import type {
 	ConfirmShowMixcloudEditRoute,
 	CreateShowRoute,
@@ -14,6 +15,7 @@ import type {
 	ModifyShowRoute,
 	RefreshShowMixcloudRoute,
 	RemoveShowRoute,
+	RetryShowMixcloudEditRoute,
 } from "./types.js";
 
 /** Registers authenticated Shows API routes. */
@@ -39,6 +41,10 @@ export const showRoutes =
 			app.post<ConfirmShowMixcloudEditRoute>(
 				"/shows/confirm-mixcloud-edit",
 				confirmShowMixcloudEditHandler(database, auth, mixcloud),
+			);
+			app.post<RetryShowMixcloudEditRoute>(
+				"/shows/retry-mixcloud-edit",
+				retryShowMixcloudEditHandler(database, auth, mixcloud),
 			);
 		}
 

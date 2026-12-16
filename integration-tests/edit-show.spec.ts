@@ -657,7 +657,7 @@ test("previews complete tag and tracklist replacements", async ({
 	await expect(rows.nth(1)).toContainText(/Song.*Artist/);
 });
 
-test("reconfirms changed Mixcloud values and reports a partial save", async ({
+test("reconfirms changed Mixcloud values and retries only the remote edit", async ({
 	page,
 	show,
 }) => {
@@ -688,10 +688,19 @@ test("reconfirms changed Mixcloud values and reports a partial save", async ({
 							mixcloud: {
 								status: "failed",
 								url: "https://www.mixcloud.com/odr/show/",
+								retryToken: "signed-retry-token",
 							},
 						},
 		});
 	});
+	const retries: unknown[] = [];
+	await page.route("**/api/admin/shows/retry-mixcloud-edit", (route) => {
+		retries.push(route.request().postDataJSON());
+		return route.fulfill({
+			json: { status: retries.length === 1 ? "failed" : "accepted" },
+		});
+	});
+
 	await openShowEditor(page, show.id);
 	await page.locator("#edit-show-title").fill("New archive title");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -729,4 +738,20 @@ test("reconfirms changed Mixcloud values and reports a partial save", async ({
 			changes: { title: "Requested alias" },
 		},
 	]);
+	const retry = result.getByRole("button", { name: "Retry", exact: true });
+	await retry.click();
+	await expect(retry).toBeEnabled();
+	await expect(result.getByRole("status")).toContainText(
+		"Couldn’t save changes to Mixcloud.",
+	);
+	await retry.click();
+	await expect(result.getByRole("status")).toHaveText(
+		"Mixcloud accepted the edit.",
+	);
+	await expect(retry).toHaveCount(0);
+	expect(retries).toEqual([
+		{ token: "signed-retry-token" },
+		{ token: "signed-retry-token" },
+	]);
+	expect(attempts).toHaveLength(2);
 });

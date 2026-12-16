@@ -7,7 +7,10 @@ import type {
 } from "../../../../../admin/routes/shows/index.js";
 import type { ShowTracklistEntry } from "../../../../../db/types.js";
 import { safeHtmlToPlainText } from "../../../../../utils/index.js";
-import { confirmShowMixcloudEdit } from "../../../../loaders/modify-show.js";
+import {
+	confirmShowMixcloudEdit,
+	retryShowMixcloudEdit,
+} from "../../../../loaders/modify-show.js";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import { FormModal, LabeledFormControl } from "../../../shared/modal/index.js";
 import actionStyles from "../../../shared/modal/text-action.module.css";
@@ -80,6 +83,7 @@ export const MixcloudEditPreview = ({
 	);
 	const [result, setResult] =
 		useState<Extract<ConfirmShowMixcloudEditResponse, { status: "saved" }>>();
+	const [retryStale, setRetryStale] = useState(false);
 	const [acceptUnavailable, setAcceptUnavailable] = useState(false);
 	const archiveOnlySaved = useRef(false);
 	const openingDescription =
@@ -146,20 +150,40 @@ export const MixcloudEditPreview = ({
 		setResult(response);
 	};
 	if (result) {
+		const retryToken =
+			result.mixcloud.status === "failed" && !retryStale
+				? result.mixcloud.retryToken
+				: undefined;
 		return (
 			<FormModal
-				key="mixcloud-edit-result"
+				key={`mixcloud-edit-result-${result.mixcloud.status}-${retryStale}`}
 				isOpen
 				title="Archive saved"
 				cancelLabel="Close"
-				hideActions
+				hideActions={retryToken === undefined}
+				allowUnchangedSubmit
+				submitLabel="Retry"
+				submittingLabel="Retrying…"
 				onClose={onSaved}
-				onSubmit={async () => {}}
+				onSubmit={async () => {
+					if (!retryToken) {
+						return;
+					}
+					const retry = await retryShowMixcloudEdit(retryToken);
+					if (retry.status === "accepted") {
+						setResult({ status: "saved", mixcloud: { status: "accepted" } });
+					} else if (retry.status === "stale") {
+						setRetryStale(true);
+					}
+				}}
+				onSubmitted={() => {}}
 			>
 				<p className={styles.change} role="status">
 					{result.mixcloud.status === "accepted"
 						? "Mixcloud accepted the edit."
-						: "Couldn’t save changes to Mixcloud."}
+						: retryStale
+							? "This retry is no longer current. Reopen Edit Show to review the changes."
+							: "Couldn’t save changes to Mixcloud."}
 				</p>
 				{result.mixcloud.status === "failed" && (
 					<a

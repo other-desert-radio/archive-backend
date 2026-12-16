@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import Fastify from "fastify";
@@ -6,6 +6,10 @@ import { Kysely, PostgresDialect, sql } from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 import { Pool } from "pg";
 import { showRoutes } from "../../src/admin/routes/shows/index.js";
+import {
+	readShowMixcloudRetry,
+	signShowMixcloudRetry,
+} from "../../src/admin/routes/shows/show-mixcloud-retry-token.js";
 import type { ArchiveAuth } from "../../src/auth/auth.js";
 import type { Database } from "../../src/db/types.js";
 import {
@@ -79,6 +83,8 @@ test.skipIf(!databaseUrl)(
 			let remoteTitle = "Changed remotely";
 			let providerAccepts = false;
 			let connected = true;
+			let actingUserId = "editor";
+			const secret = "mixcloud-edit-integration-signing-secret";
 			const writes: {
 				archiveTitle: string;
 				alias: FormDataEntryValue | null;
@@ -148,9 +154,10 @@ test.skipIf(!databaseUrl)(
 						},
 					},
 					{
+						options: { secret },
 						api: {
 							getSession: async () => ({
-								user: { id: "editor", role: "editor" },
+								user: { id: actingUserId, role: "editor" },
 							}),
 						},
 					} as unknown as ArchiveAuth,
@@ -196,7 +203,8 @@ test.skipIf(!databaseUrl)(
 			expect(writes).toHaveLength(0);
 
 			const failed = await confirm(remoteTitle);
-			expect(failed.json()).toEqual({
+			const failure = failed.json();
+			expect(failure).toMatchObject({
 				status: "saved",
 				mixcloud: {
 					status: "failed",
@@ -206,6 +214,76 @@ test.skipIf(!databaseUrl)(
 			expect(writes).toEqual([
 				{ archiveTitle: "Saved archive title", alias: "Confirmed alias" },
 			]);
+
+			const token: unknown = failure.mixcloud.retryToken;
+			if (typeof token !== "string") {
+				throw new Error("Expected a retry token in the failure response");
+			}
+			const retry = (retryToken = token) =>
+				app.inject({
+					method: "POST",
+					url: "/shows/retry-mixcloud-edit",
+					payload: { token: retryToken },
+				});
+			expect((await retry(`${token}x`)).statusCode).toBe(400);
+			actingUserId = "another-editor";
+			expect((await retry()).statusCode).toBe(400);
+			actingUserId = "editor";
+
+			const payload = readShowMixcloudRetry(token, secret);
+			if (!payload) {
+				throw new Error("Expected a valid issued retry token");
+			}
+			const clock = spyOn(Date, "now").mockReturnValue(
+				Date.now() - 60 * 60_000,
+			);
+			let expired: string;
+			try {
+				expired = signShowMixcloudRetry(payload, "editor", secret);
+			} finally {
+				clock.mockRestore();
+			}
+			expect((await retry(expired)).json()).toEqual({ status: "stale" });
+			const openingAlias = remoteTitle;
+			remoteTitle = "Changed after confirmation";
+			expect((await retry()).json()).toEqual({ status: "stale" });
+			expect(writes).toHaveLength(1);
+			remoteTitle = openingAlias;
+
+			const changeLinkedKey = (key: string) =>
+				database
+					.updateTable("mixcloud_import")
+					.set({ key })
+					.where("id", "=", importId)
+					.execute();
+			await changeLinkedKey("/odr/other/");
+			expect((await retry()).json()).toEqual({ status: "stale" });
+			expect(writes).toHaveLength(1);
+			await changeLinkedKey(key);
+
+			providerAccepts = true;
+			expect((await retry()).json()).toEqual({ status: "accepted" });
+			expect(writes[1]).toEqual({
+				archiveTitle: "Saved archive title",
+				alias: "Confirmed alias",
+			});
+			const readRevision = () =>
+				sql<{
+					revision: string;
+				}>`SELECT xmin::text AS revision FROM shows WHERE id = ${id}`.execute(
+					database,
+				);
+			expect((await readRevision()).rows[0]?.revision).toBe(payload.revision);
+
+			const newerSave = await app.inject({
+				method: "POST",
+				url: "/modify-show",
+				payload: draft,
+			});
+			expect(newerSave.statusCode).toBe(200);
+			expect(await loadTitle()).toBe("Saved archive title");
+			expect((await retry()).json()).toEqual({ status: "stale" });
+			expect(writes).toHaveLength(2);
 
 			providerAccepts = true;
 			remoteTitle = "New opening alias";
@@ -217,7 +295,7 @@ test.skipIf(!databaseUrl)(
 				status: "saved",
 				mixcloud: { status: "accepted" },
 			});
-			expect(writes[1]).toEqual({
+			expect(writes[2]).toEqual({
 				archiveTitle: "Another archive title",
 				alias: "Confirmed alias",
 			});
@@ -232,7 +310,7 @@ test.skipIf(!databaseUrl)(
 				mixcloud: { status: "failed" },
 			});
 			expect(await loadTitle()).toBe("Saved while disconnected");
-			expect(writes).toHaveLength(2);
+			expect(writes).toHaveLength(3);
 		} finally {
 			await app.close();
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(

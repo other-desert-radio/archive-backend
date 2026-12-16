@@ -82,7 +82,7 @@ export type RefreshShowMixcloudRoute = {
 	Reply: AdminApiReply<RefreshShowMixcloudResponse>;
 };
 
-const MixcloudObservedFieldsPattern = {
+export const MixcloudObservedFieldsPattern = {
 	title: P.string,
 	tags: P.array(P.string),
 	description: P.optional(P.string),
@@ -117,7 +117,9 @@ export type ConfirmShowMixcloudEditResponse =
 	  }
 	| {
 			status: "saved";
-			mixcloud: { status: "accepted" } | { status: "failed"; url: string };
+			mixcloud:
+				| { status: "accepted" }
+				| { status: "failed"; url: string; retryToken?: string };
 	  };
 
 export type ConfirmShowMixcloudEditRoute = {
@@ -125,4 +127,12 @@ export type ConfirmShowMixcloudEditRoute = {
 	Reply: AdminApiReply<ConfirmShowMixcloudEditResponse> & {
 		409: { error: string };
 	};
+};
+
+export type RetryShowMixcloudEditResponse = {
+	status: "accepted" | "failed" | "stale";
+};
+export type RetryShowMixcloudEditRoute = {
+	Body: { token: string };
+	Reply: AdminApiReply<RetryShowMixcloudEditResponse>;
 };
