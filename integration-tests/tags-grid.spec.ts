@@ -136,7 +136,7 @@ test("grid and table share sorting, filtering, preference and the existing edit 
 	await expect(page.getByText("No tags match your search.")).toBeVisible();
 });
 
-test("Delete below Edit confirms deletion of the selected tag", async ({
+test("Delete next to Edit confirms deletion of the selected tag", async ({
 	page,
 }) => {
 	await page.route("**/api/admin/tags/1/delete-impact", (route) =>
@@ -154,9 +154,10 @@ test("Delete below Edit confirms deletion of the selected tag", async ({
 	});
 	await expect(remove).toHaveCSS("color", "rgb(176, 0, 32)");
 	await expect(remove).toHaveCSS("border-top-color", "rgb(176, 0, 32)");
-	expect((await remove.boundingBox())?.y).toBeGreaterThan(
-		(await edit.boundingBox())?.y ?? Infinity,
+	expect((await remove.boundingBox())?.x).toBeGreaterThan(
+		(await edit.boundingBox())?.x ?? Infinity,
 	);
+	expect((await remove.boundingBox())?.y).toBe((await edit.boundingBox())?.y);
 	await remove.click();
 	const dialog = page.getByRole("alertdialog", { name: "Delete Tag?" });
 	await expect(dialog).toContainText("Ambient");
@@ -188,32 +189,23 @@ test("filtering out cards and switching views discard drafts", async ({
 });
 
 for (const width of [1440, 768, 390, 320]) {
-	test(`large tags and controls fit at ${width}px`, async ({ page }) => {
+	test(`tag cards and controls fit at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page.getByRole("article")).toHaveCount(2);
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(width);
-		const sizes = await page
-			.getByRole("article")
-			.first()
-			.locator("span")
-			.first()
-			.evaluate((chip) => ({
-				root: Number.parseFloat(
-					getComputedStyle(document.documentElement).fontSize,
-				),
-				chip: Number.parseFloat(getComputedStyle(chip).fontSize),
-			}));
-		expect(sizes.chip).toBeCloseTo(sizes.root * 2.625, 3);
 		for (const card of await page.getByRole("article").all()) {
 			const tile = card.locator(":scope > div");
 			const bounds = await tile.boundingBox();
 			expect(bounds).toBeTruthy();
 			if (!bounds) throw new Error("Missing colored tile");
 			expect(bounds.width).toBe((await card.boundingBox())?.width);
-			expect(bounds.height).toBeGreaterThanOrEqual(sizes.root * 8);
+			await expect(tile.locator("span").first()).toHaveCSS(
+				"font-weight",
+				"700",
+			);
 			const swatch = tile.locator('input[type="color"]');
 			await expect(swatch).toBeVisible();
 			const pickerBounds = await swatch.boundingBox();

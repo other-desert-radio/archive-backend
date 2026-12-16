@@ -773,15 +773,14 @@ Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,
 constrained to the available width; existing resource grid defaults remain
 16rem. ResourceGrid accepts an optional numeric minimumColumnWidthRem
 (default 16) and builds its responsive column expression internally. Callers
-pass widths in rem without constructing CSS strings. Large chips use 2.625rem
-text (three times the ordinary chip text) and three times the ordinary chip
-padding, following the app’s responsive root font size. The colored tile fills
-the column and has a minimum content height of 8rem. Long names wrap. On phones,
-actions align to the right below the tag name inside the tile.
+pass widths in rem without constructing CSS strings. Tags and Specials share
+ResourceCard, which provides 20px padding, bold titles, and a trailing slot for
+horizontal controls. The tag color fills the card. Long names wrap, and the
+controls sit below the name on phones.
 
-Each tile contains the large tag name and a trailing group with the color picker
+Each tile contains the tag name and a trailing group with the color picker
 followed by the Edit and Delete buttons. Edit opens the metadata modal. Delete
-appears below Edit, uses the table's red text and border, and opens the same
+appears next to Edit, uses the table's red text and border, and opens the same
 confirmation. The picker previews the color locally and replaces Edit and Delete
 with cancel/save icons only when the color differs from the saved value ignoring
 hex case. Cancel restores the saved color without a request. Save sends only ID

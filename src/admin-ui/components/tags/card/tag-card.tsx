@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { TagsAdminRow } from "../../../loaders/tags.js";
 import { CrossIcon } from "../../shared/cross-icon.js";
-import { Tag } from "../../shared/resource-views/index.js";
+import { ResourceCard } from "../../shared/resource-views/index.js";
 import styles from "./tag-card.module.css";
 
 const checkIcon = new URL("../../../assets/icons/check.svg", import.meta.url)
@@ -48,86 +48,83 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 		}
 	};
 	return (
-		<article
-			className={styles.card}
-			aria-label={`Tag ${tag.title}`}
-			aria-busy={isSaving}
-		>
-			<Tag as="div" size="large" color={draftColor}>
-				<div className={styles.row}>
-					<span className={styles.title}>{tag.title}</span>
-					<div className={styles.controls}>
-						<input
-							ref={colorRef}
-							type="color"
-							value={draftColor}
-							className={styles.swatch}
-							aria-label={`Choose color for ${tag.title}`}
-							disabled={isSaving}
-							onChange={(event) => {
-								setDraftColor(event.target.value);
-								setError(undefined);
-							}}
-						/>
-						<div
-							className={hasChanges ? styles.actions : styles.metadataActions}
-						>
-							{hasChanges ? (
-								<>
-									<button
-										type="button"
-										aria-label={`Cancel color change for ${tag.title}`}
-										title="Cancel color change"
-										disabled={isSaving}
-										onClick={cancel}
-									>
-										<CrossIcon size={20} />
-									</button>
-									<button
-										type="button"
-										aria-label={`Save color for ${tag.title}`}
-										title="Save color"
-										disabled={isSaving}
-										onClick={save}
-									>
-										{isSaving ? (
-											"…"
-										) : (
-											<img src={checkIcon} alt="" width="20" height="20" />
-										)}
-									</button>
-								</>
-							) : (
-								<>
-									<button
-										type="button"
-										aria-label={`Edit ${tag.title}`}
-										disabled={isSaving}
-										onClick={() => onEdit(tag)}
-									>
-										Edit
-									</button>
-									<button
-										type="button"
-										className={styles.deleteButton}
-										aria-label={`Delete ${tag.title}`}
-										disabled={isSaving}
-										onClick={() => onDelete(tag)}
-									>
-										Delete
-									</button>
-								</>
-							)}
-						</div>
+		<ResourceCard
+			label={`Tag ${tag.title}`}
+			title={tag.title}
+			busy={isSaving}
+			backgroundColor={draftColor}
+			trailing={
+				<>
+					<input
+						ref={colorRef}
+						type="color"
+						value={draftColor}
+						className={styles.swatch}
+						aria-label={`Choose color for ${tag.title}`}
+						disabled={isSaving}
+						onChange={(event) => {
+							setDraftColor(event.target.value);
+							setError(undefined);
+						}}
+					/>
+					<div className={styles.actions}>
+						{hasChanges ? (
+							<>
+								<button
+									type="button"
+									aria-label={`Cancel color change for ${tag.title}`}
+									title="Cancel color change"
+									disabled={isSaving}
+									onClick={cancel}
+								>
+									<CrossIcon size={20} />
+								</button>
+								<button
+									type="button"
+									aria-label={`Save color for ${tag.title}`}
+									title="Save color"
+									disabled={isSaving}
+									onClick={save}
+								>
+									{isSaving ? (
+										"…"
+									) : (
+										<img src={checkIcon} alt="" width="20" height="20" />
+									)}
+								</button>
+							</>
+						) : (
+							<>
+								<button
+									type="button"
+									aria-label={`Edit ${tag.title}`}
+									disabled={isSaving}
+									onClick={() => onEdit(tag)}
+								>
+									Edit
+								</button>
+								<button
+									type="button"
+									className={styles.deleteButton}
+									aria-label={`Delete ${tag.title}`}
+									disabled={isSaving}
+									onClick={() => onDelete(tag)}
+								>
+									Delete
+								</button>
+							</>
+						)}
 					</div>
-				</div>
-			</Tag>
-			{error !== undefined && (
-				<p className={styles.error} role="alert">
-					{error}
-				</p>
-			)}
-		</article>
+				</>
+			}
+			footer={
+				error !== undefined && (
+					<p className={styles.error} role="alert">
+						{error}
+					</p>
+				)
+			}
+		/>
 	);
 };
 
