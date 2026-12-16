@@ -1,4 +1,4 @@
-import { isMatching, P } from "ts-pattern";
+import { isMatching, match, P } from "ts-pattern";
 import type { ShowTracklistEntry } from "../db/types.js";
 import { isShowTracklistEntry } from "../utils/show-tracklist.js";
 import { CloudcastKeyPattern } from "./cloudcast.js";
@@ -107,34 +107,54 @@ export const editMixcloudCloudcast = async (
 			? String(data.error.retry_after)
 			: undefined;
 
-		if (
-			providerStatus === 429 ||
-			(providerStatus === 403 && (retryHeader !== null || retry !== undefined))
-		) {
-			// Preserve delay seconds only. Arbitrary header text can echo credentials.
-			const retryAfter =
-				retryHeader && /^\d+$/.test(retryHeader) ? retryHeader : retry;
-			return {
+		return match({
+			providerStatus,
+			hasRetry: retryHeader !== null || retry !== undefined,
+			ok: response.ok,
+			data,
+		})
+			.returnType<MixcloudEditResult>()
+			.with(
+				{ providerStatus: 429 },
+				{ providerStatus: 403, hasRetry: true },
+				() => {
+					// Preserve delay seconds only. Arbitrary header text can echo credentials.
+					const retryAfter =
+						retryHeader && /^\d+$/.test(retryHeader) ? retryHeader : retry;
+					return {
+						success: false,
+						reason: "rate_limited",
+						providerStatus,
+						retryAfter,
+					};
+				},
+			)
+			.with({ providerStatus: P.union(401, 403) }, () => ({
 				success: false,
-				reason: "rate_limited",
+				reason: "authorization_denied",
 				providerStatus,
-				retryAfter,
-			};
-		}
-		if (providerStatus === 401 || providerStatus === 403) {
-			return { success: false, reason: "authorization_denied", providerStatus };
-		}
-		if (providerStatus === 404) {
-			return { success: false, reason: "missing_show", providerStatus };
-		}
-		if (
-			response.ok &&
-			!isMatching({ error: P.nonNullable }, data) &&
-			!isMatching({ result: { error: P.nonNullable } }, data) &&
-			isMatching({ result: { success: true, key } }, data)
-		) {
-			return { success: true, key, providerStatus };
-		}
+			}))
+			.with({ providerStatus: 404 }, () => ({
+				success: false,
+				reason: "missing_show",
+				providerStatus,
+			}))
+			.with(
+				{
+					ok: true,
+					data: P.intersection(
+						{ result: { success: true, key } },
+						P.not({ error: P.nonNullable }),
+						P.not({ result: { error: P.nonNullable } }),
+					),
+				},
+				({ providerStatus }) => ({ success: true, key, providerStatus }),
+			)
+			.otherwise(() => ({
+				success: false,
+				reason: "unexpected_response",
+				providerStatus,
+			}));
 	} catch (error) {
 		if (isMatching({ name: "TimeoutError" }, error)) {
 			return { success: false, reason: "timeout", providerStatus };
