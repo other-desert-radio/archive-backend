@@ -66,7 +66,8 @@ test("preview, cancellation and failed-save retry use only the partial color pay
 	});
 	const card = page.getByRole("article", { name: "Tag Ambient", exact: true });
 	const swatch = card.getByLabel("Choose color for Ambient", { exact: true });
-	const chip = card.locator("span").first();
+	const chip = card.locator(":scope > div");
+	await expect(swatch).toBeVisible();
 	await choose(swatch, "#123456");
 	await expect(chip).toHaveCSS("background-color", "rgb(18, 52, 86)");
 	await expect(
@@ -135,7 +136,7 @@ test("grid and table share sorting, filtering, preference and the existing edit 
 	await expect(page.getByText("No tags match your search.")).toBeVisible();
 });
 
-test("Delete below Edit confirms deletion of the selected tag", async ({
+test("Delete next to Edit confirms deletion of the selected tag", async ({
 	page,
 }) => {
 	await page.route("**/api/admin/tags/1/delete-impact", (route) =>
@@ -153,9 +154,10 @@ test("Delete below Edit confirms deletion of the selected tag", async ({
 	});
 	await expect(remove).toHaveCSS("color", "rgb(176, 0, 32)");
 	await expect(remove).toHaveCSS("border-top-color", "rgb(176, 0, 32)");
-	expect((await remove.boundingBox())?.y).toBeGreaterThan(
-		(await edit.boundingBox())?.y ?? Infinity,
+	expect((await remove.boundingBox())?.x).toBeGreaterThan(
+		(await edit.boundingBox())?.x ?? Infinity,
 	);
+	expect((await remove.boundingBox())?.y).toBe((await edit.boundingBox())?.y);
 	await remove.click();
 	const dialog = page.getByRole("alertdialog", { name: "Delete Tag?" });
 	await expect(dialog).toContainText("Ambient");
@@ -187,40 +189,29 @@ test("filtering out cards and switching views discard drafts", async ({
 });
 
 for (const width of [1440, 768, 390, 320]) {
-	test(`large tags and controls fit at ${width}px`, async ({ page }) => {
+	test(`tag cards and controls fit at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page.getByRole("article")).toHaveCount(2);
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(width);
-		const sizes = await page
-			.getByRole("article")
-			.first()
-			.locator("span")
-			.first()
-			.evaluate((chip) => ({
-				root: Number.parseFloat(
-					getComputedStyle(document.documentElement).fontSize,
-				),
-				chip: Number.parseFloat(getComputedStyle(chip).fontSize),
-			}));
-		expect(sizes.chip).toBeCloseTo(sizes.root * 2.625, 3);
 		for (const card of await page.getByRole("article").all()) {
-			const bounds = await card.boundingBox();
+			const tile = card.locator(":scope > div");
+			const bounds = await tile.boundingBox();
 			expect(bounds).toBeTruthy();
-			if (!bounds) throw new Error("Missing card");
-			const edit = await card
-				.getByRole("button", { name: /^Edit / })
-				.boundingBox();
-			const chip = await card.locator("span").first().boundingBox();
-			const swatch = await card.locator('input[type="color"]').boundingBox();
-			if (!edit || !chip || !swatch)
-				throw new Error("Missing tag card content");
-			if (width <= 450) expect(edit.y).toBeLessThan(chip.y);
-			else expect(edit.x).toBeLessThan(chip.x);
-			expect(swatch.x).toBeGreaterThanOrEqual(chip.x + chip.width);
-			for (const control of await card.locator("input, button").all()) {
+			if (!bounds) throw new Error("Missing colored tile");
+			expect(bounds.width).toBe((await card.boundingBox())?.width);
+			await expect(tile.locator("span").first()).toHaveCSS(
+				"font-weight",
+				"700",
+			);
+			const swatch = tile.locator('input[type="color"]');
+			await expect(swatch).toBeVisible();
+			const pickerBounds = await swatch.boundingBox();
+			if (!pickerBounds) throw new Error("Missing color picker");
+			await expect(tile.getByRole("button")).toHaveCount(2);
+			for (const control of await tile.locator("input, button").all()) {
 				const rect = await control.boundingBox();
 				expect(rect).toBeTruthy();
 				if (!rect) throw new Error("Missing control");
@@ -229,7 +220,16 @@ for (const width of [1440, 768, 390, 320]) {
 					bounds.x + bounds.width + 1,
 				);
 				expect(rect.height).toBeGreaterThanOrEqual(42);
+				expect(rect.y).toBeGreaterThanOrEqual(bounds.y);
+				expect(rect.y + rect.height).toBeLessThanOrEqual(
+					bounds.y + bounds.height,
+				);
 			}
+			const edit = await tile
+				.getByRole("button", { name: /^Edit / })
+				.boundingBox();
+			if (!edit) throw new Error("Missing Edit button");
+			expect(pickerBounds.x + pickerBounds.width).toBeLessThanOrEqual(edit.x);
 		}
 	});
 }

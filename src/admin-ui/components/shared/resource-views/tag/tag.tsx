@@ -4,7 +4,7 @@ import styles from "./tag.module.css";
 type TagProps = {
 	children: ReactNode;
 	color?: string;
-	as?: "li" | "span";
+	as?: "li" | "span" | "div";
 	size?: "default" | "large";
 };
 

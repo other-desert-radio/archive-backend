@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import type { TagsAdminRow } from "../../../loaders/tags.js";
-import { Tag } from "../../shared/resource-views/index.js";
+import { CrossIcon } from "../../shared/cross-icon.js";
+import { ResourceCard } from "../../shared/resource-views/index.js";
 import styles from "./tag-card.module.css";
+
+const checkIcon = new URL("../../../assets/icons/check.svg", import.meta.url)
+	.href;
 
 type Props = {
 	tag: TagsAdminRow;
@@ -44,14 +48,26 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 		}
 	};
 	return (
-		<article
-			className={styles.card}
-			aria-label={`Tag ${tag.title}`}
-			aria-busy={isSaving}
-		>
-			<div className={styles.row}>
-				<div className={styles.controls}>
-					<div className={hasChanges ? styles.actions : styles.metadataActions}>
+		<ResourceCard
+			label={`Tag ${tag.title}`}
+			title={tag.title}
+			busy={isSaving}
+			backgroundColor={draftColor}
+			trailing={
+				<>
+					<input
+						ref={colorRef}
+						type="color"
+						value={draftColor}
+						className={styles.swatch}
+						aria-label={`Choose color for ${tag.title}`}
+						disabled={isSaving}
+						onChange={(event) => {
+							setDraftColor(event.target.value);
+							setError(undefined);
+						}}
+					/>
+					<div className={styles.actions}>
 						{hasChanges ? (
 							<>
 								<button
@@ -61,14 +77,7 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 									disabled={isSaving}
 									onClick={cancel}
 								>
-									<svg
-										viewBox="0 0 24 24"
-										width="20"
-										height="20"
-										aria-hidden="true"
-									>
-										<path d="m6 6 12 12M18 6 6 18" />
-									</svg>
+									<CrossIcon size={20} />
 								</button>
 								<button
 									type="button"
@@ -80,14 +89,7 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 									{isSaving ? (
 										"…"
 									) : (
-										<svg
-											viewBox="0 0 24 24"
-											width="20"
-											height="20"
-											aria-hidden="true"
-										>
-											<path d="m5 12 4 4 10-10" />
-										</svg>
+										<img src={checkIcon} alt="" width="20" height="20" />
 									)}
 								</button>
 							</>
@@ -113,31 +115,16 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 							</>
 						)}
 					</div>
-				</div>
-				<div className={styles.preview}>
-					<Tag as="span" size="large" color={draftColor}>
-						{tag.title}
-					</Tag>
-					<input
-						ref={colorRef}
-						type="color"
-						value={draftColor}
-						className={styles.swatch}
-						aria-label={`Choose color for ${tag.title}`}
-						disabled={isSaving}
-						onChange={(event) => {
-							setDraftColor(event.target.value);
-							setError(undefined);
-						}}
-					/>
-				</div>
-			</div>
-			{error !== undefined && (
-				<p className={styles.error} role="alert">
-					{error}
-				</p>
-			)}
-		</article>
+				</>
+			}
+			footer={
+				error !== undefined && (
+					<p className={styles.error} role="alert">
+						{error}
+					</p>
+				)
+			}
+		/>
 	);
 };
 

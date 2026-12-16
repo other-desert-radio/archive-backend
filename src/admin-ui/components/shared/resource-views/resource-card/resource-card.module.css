@@ -1,5 +1,11 @@
 .card {
 	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.body {
+	flex: 1;
+	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
@@ -8,29 +14,24 @@
 	background: #fff;
 }
 .name {
-	overflow-wrap: anywhere;
-	min-width: 0;
 	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .name > span {
 	font-weight: bold;
 }
-.name > div {
-	font-weight: normal;
-}
-.actions {
+.trailing {
 	display: flex;
-	gap: 8px;
+	align-items: center;
 	flex-shrink: 0;
-}
-.edit {
-	composes: edit from "../../shared/resource-views/resource-actions.module.css";
-}
-.delete {
-	composes: delete from "../../shared/resource-views/resource-actions.module.css";
+	gap: 8px;
 }
 @media (max-width: 450px) {
-	.card {
+	.body {
 		flex-wrap: wrap;
+	}
+	.name {
+		flex-basis: 100%;
 	}
 }

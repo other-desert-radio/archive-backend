@@ -12,7 +12,7 @@ for (const width of [1440, 390, 320]) {
 		await page.route("**/api/auth/get-session", (route) =>
 			route.fulfill({
 				json: signedOut
-					? {}
+					? null
 					: {
 							user: {
 								id: "editor",
@@ -28,6 +28,16 @@ for (const width of [1440, 390, 320]) {
 		);
 		await page.route("**/api/admin/tags", (route) =>
 			route.fulfill({ json: [] }),
+		);
+		await page.route("**/api/admin/mixcloud-import/status", (route) =>
+			route.fulfill({
+				json: {
+					auto_parsed: 0,
+					unparsable: 0,
+					data_changed: 0,
+					missing_djs: [],
+				},
+			}),
 		);
 		let releaseRequest: (() => void) | undefined;
 		let attempts = 0;

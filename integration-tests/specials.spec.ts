@@ -43,6 +43,7 @@ for (const width of [1280, 390, 320]) {
 			});
 			expect(assigned.status(), await assigned.text()).toBe(200);
 			await page.reload();
+			await page.getByRole("button", { name: "table", exact: true }).click();
 			await page
 				.getByRole("textbox", { name: "Search Specials" })
 				.fill(show.title);
@@ -123,6 +124,8 @@ for (const width of [1280, 390, 320]) {
 				exact: true,
 			});
 			await expect(card).toBeVisible();
+			await expect(card).toContainText("Late sessions");
+			await expect(card).toContainText("With friends");
 			await expect(card).not.toContainText(show.title);
 			await expect(
 				card.getByRole("button", { name: `Edit ${title}`, exact: true }),
@@ -247,6 +250,7 @@ for (const width of [1280, 390, 320]) {
 		try {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto("/#shows");
+			await page.getByRole("button", { name: "table", exact: true }).click();
 			await page
 				.getByRole("textbox", { name: "Search Shows" })
 				.fill(show.title);
