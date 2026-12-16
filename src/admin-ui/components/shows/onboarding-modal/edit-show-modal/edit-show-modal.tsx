@@ -137,7 +137,7 @@ export const EditShowModal = ({
 					}),
 				}}
 				unresolvedTagIds={show.tags.filter((id) => !tagsById.has(id))}
-				onSubmit={async (request, suggestion) => {
+				onSubmit={async (request, generatedTitle) => {
 					const draft = { ...request, id: show.id };
 					const opener = document.activeElement;
 					const remote = mixcloud ?? (await openingRead.current);
@@ -146,7 +146,7 @@ export const EditShowModal = ({
 						return "saved";
 					}
 					previewOpener.current = opener instanceof HTMLElement ? opener : null;
-					setPreview({ draft, remote, suggestion });
+					setPreview({ draft, remote, generatedTitle });
 					return "preview";
 				}}
 			/>

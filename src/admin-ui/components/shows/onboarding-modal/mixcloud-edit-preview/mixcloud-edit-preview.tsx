@@ -12,15 +12,15 @@ import {
 	retryShowMixcloudEdit,
 } from "../../../../loaders/modify-show.js";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
+import checkboxStyles from "../../../shared/modal/checkbox.module.css";
 import { FormModal, LabeledFormControl } from "../../../shared/modal/index.js";
-import actionStyles from "../../../shared/modal/text-action.module.css";
 import { TracklistPreview } from "../../tracklist-preview/index.js";
 import styles from "./mixcloud-edit-preview.module.css";
 
 export type ShowMixcloudPreview = {
 	draft: ModifyShowRequest;
 	remote: Extract<RefreshShowMixcloudResponse, { status: "linked" }>;
-	suggestion: string;
+	generatedTitle: string;
 };
 
 type Props = ShowMixcloudPreview & {
@@ -60,7 +60,7 @@ const clearUnavailable =
 export const MixcloudEditPreview = ({
 	draft,
 	remote,
-	suggestion,
+	generatedTitle,
 	show,
 	openingTags,
 	onBack,
@@ -69,7 +69,7 @@ export const MixcloudEditPreview = ({
 	onArchiveCommitted,
 }: Props) => {
 	// Mixcloud has its own public title, so keep the alias separate from the archive draft.
-	const [alias, setAlias] = useState(remote.alias);
+	const [alias, setAlias] = useState(generatedTitle || remote.alias);
 	const [observed, setObserved] = useState<MixcloudObservedFields>({
 		title: remote.alias,
 		tags: remote.tags,
@@ -85,6 +85,7 @@ export const MixcloudEditPreview = ({
 		useState<Extract<ConfirmShowMixcloudEditResponse, { status: "saved" }>>();
 	const [retryStale, setRetryStale] = useState(false);
 	const [acceptUnavailable, setAcceptUnavailable] = useState(false);
+	const [skipMixcloud, setSkipMixcloud] = useState(false);
 	const archiveOnlySaved = useRef(false);
 	const openingDescription =
 		show.description === undefined ? "" : safeHtmlToPlainText(show.description);
@@ -102,15 +103,6 @@ export const MixcloudEditPreview = ({
 		!sameTracklist(tracklist, show.tracklist) &&
 		(observed.tracklist === undefined ||
 			!sameTracklist(tracklist, observed.tracklist));
-	const titleInputsChanged =
-		draft.title !== show.title ||
-		draft.date !== show.date.slice(0, 10) ||
-		(draft.special_id ?? null) !== (show.special?.id ?? null) ||
-		draft.djs.length !== show.djs.length ||
-		draft.djs.some((id) => !show.djs.includes(id));
-	const offersSuggestion =
-		titleInputsChanged && suggestion !== "" && suggestion !== alias;
-
 	const changes = {
 		...(alias.trim() === observed.title ? {} : { title: alias.trim() }),
 		...(descriptionChanged && description !== ""
@@ -123,7 +115,7 @@ export const MixcloudEditPreview = ({
 			? { tracklist: true as const }
 			: {}),
 	};
-	const canSend = Object.keys(changes).length > 0;
+	const postToMixcloud = !skipMixcloud && Object.keys(changes).length > 0;
 	const hasUnavailable =
 		(changes.description === true && observed.description === undefined) ||
 		(changes.tracklist === true && observed.tracklist === undefined);
@@ -214,23 +206,15 @@ export const MixcloudEditPreview = ({
 			isOpen
 			title="Preview Mixcloud changes"
 			cancelLabel="Cancel"
-			submitLabel={canSend ? "Save archive and Mixcloud" : "Save archive only"}
+			submitLabel="Save"
 			isSubmitDisabled={
-				canSend &&
+				postToMixcloud &&
 				(alias.trim() === "" || (hasUnavailable && !acceptUnavailable))
 			}
-			{...(canSend
-				? {
-						alternateSubmit: {
-							label: "Save archive only",
-							onSubmit: saveArchive,
-						},
-					}
-				: {})}
 			submittingLabel="Saving…"
 			allowUnchangedSubmit
 			onClose={onBack}
-			onSubmit={canSend ? confirm : saveArchive}
+			onSubmit={postToMixcloud ? confirm : saveArchive}
 			onSubmitted={() => {
 				if (archiveOnlySaved.current) {
 					onSaved();
@@ -243,49 +227,50 @@ export const MixcloudEditPreview = ({
 						Mixcloud changed after the preview opened. Review the current values
 						before saving again.
 					</p>
-					{conflicts.map((field) => (
-						<div key={field}>
-							<strong id={`mixcloud-current-${field}`}>Current {field}</strong>
-							{field === "tracklist" &&
-							observed.tracklist &&
-							observed.tracklist.length > 0 ? (
-								<TracklistPreview
-									entries={observed.tracklist}
-									labelledBy={`mixcloud-current-${field}`}
-								/>
-							) : (
-								<p>
-									{field === "tags"
-										? observed.tags.join(", ") || "Empty"
-										: field === "tracklist"
-											? observed.tracklist
-												? "Empty"
-												: unavailable
-											: observed[field] === undefined
-												? unavailable
-												: observed[field] || "Empty"}
-								</p>
-							)}
-						</div>
-					))}
+					{conflicts
+						.filter((field) => field !== "title")
+						.map((field) => (
+							<div key={field}>
+								<strong id={`mixcloud-current-${field}`}>
+									Current {field}
+								</strong>
+								{field === "tracklist" &&
+								observed.tracklist &&
+								observed.tracklist.length > 0 ? (
+									<TracklistPreview
+										entries={observed.tracklist}
+										labelledBy={`mixcloud-current-${field}`}
+									/>
+								) : (
+									<p>
+										{field === "tags"
+											? observed.tags.join(", ") || "Empty"
+											: field === "tracklist"
+												? observed.tracklist
+													? "Empty"
+													: unavailable
+												: observed[field] === undefined
+													? unavailable
+													: observed[field] || "Empty"}
+									</p>
+								)}
+							</div>
+						))}
 				</div>
 			)}
-			<LabeledFormControl
-				label="Mixcloud title"
-				id="mixcloud-preview-alias"
-				name="mixcloud-title"
-				value={alias}
-				onChange={setAlias}
-			/>
-			{offersSuggestion && (
-				<button
-					className={`${actionStyles.textAction} ${styles.suggestion}`}
-					type="button"
-					onClick={() => setAlias(suggestion)}
-				>
-					Use suggested title: {suggestion}
-				</button>
-			)}
+			<div className={styles.change}>
+				<p>Current mixcloud title</p>
+				<p>{observed.title}</p>
+			</div>
+			<div className={styles.titleField}>
+				<LabeledFormControl
+					label="New mixcloud title"
+					id="mixcloud-preview-alias"
+					name="mixcloud-title"
+					value={alias}
+					onChange={setAlias}
+				/>
+			</div>
 			{descriptionChanged && (
 				<section
 					className={styles.change}
@@ -328,7 +313,7 @@ export const MixcloudEditPreview = ({
 					)}
 				</section>
 			)}
-			{hasUnavailable && (
+			{postToMixcloud && hasUnavailable && (
 				<label className={styles.change}>
 					<input
 						type="checkbox"
@@ -340,6 +325,14 @@ export const MixcloudEditPreview = ({
 					{" Replace Mixcloud values that are unavailable to review"}
 				</label>
 			)}
+			<label className={checkboxStyles.checkbox}>
+				<input
+					type="checkbox"
+					checked={skipMixcloud}
+					onChange={(event) => setSkipMixcloud(event.currentTarget.checked)}
+				/>
+				<span>Don't post changes to mixcloud</span>
+			</label>
 		</FormModal>
 	);
 };

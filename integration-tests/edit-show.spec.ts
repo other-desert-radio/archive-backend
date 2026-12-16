@@ -548,6 +548,11 @@ test("previews a description edit, restores the draft, and saves archive only", 
 	show,
 }) => {
 	let reads = 0;
+	let outbound = 0;
+	await page.route("**/api/admin/shows/confirm-mixcloud-edit", (route) => {
+		outbound += 1;
+		return route.abort();
+	});
 	await page.route("**/api/admin/shows/refresh-mixcloud", (route) => {
 		reads += 1;
 		return route.fulfill({
@@ -568,8 +573,14 @@ test("previews a description edit, restores the draft, and saves archive only", 
 		name: "Preview Mixcloud changes",
 	});
 	await expect(
-		preview.getByRole("textbox", { name: "Mixcloud title" }),
-	).toHaveValue("Mixcloud alias");
+		preview.getByText("Current mixcloud title", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByText("Mixcloud alias", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue(new RegExp(show.title));
 	await expect(
 		preview.getByText("New description", { exact: true }),
 	).toBeVisible();
@@ -589,20 +600,25 @@ test("previews a description edit, restores the draft, and saves archive only", 
 	).toBeFocused();
 	await page.locator("#edit-show-title").fill("Archive title");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
-	await preview.getByRole("button", { name: /Use suggested title/ }).click();
 	await expect(
-		preview.getByRole("textbox", { name: "Mixcloud title" }),
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
 	).toHaveValue(/Archive title/);
 	await preview
-		.getByRole("textbox", { name: "Mixcloud title" })
+		.getByRole("textbox", { name: "New mixcloud title" })
 		.fill("Different alias");
-	await preview.getByRole("button", { name: "Save archive only" }).click();
+	const skipMixcloud = preview.getByRole("checkbox", {
+		name: "Don't post changes to mixcloud",
+	});
+	await expect(skipMixcloud).not.toBeChecked();
+	await skipMixcloud.check();
+	await preview.getByRole("button", { name: "Save", exact: true }).click();
 	await expect(preview).toHaveCount(0);
 	expect(await loadShow(request, show.id)).toMatchObject({
 		title: "Archive title",
 		description: "<p>New description</p>",
 	});
 	expect(reads).toBe(1);
+	expect(outbound).toBe(0);
 });
 
 test("previews complete tag and tracklist replacements", async ({
@@ -707,16 +723,26 @@ test("reconfirms changed Mixcloud values and retries only the remote edit", asyn
 	const preview = page.getByRole("dialog", {
 		name: "Preview Mixcloud changes",
 	});
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue(/New archive title/);
+	await expect(
+		preview.getByRole("checkbox", { name: "Don't post changes to mixcloud" }),
+	).not.toBeChecked();
 	await preview
-		.getByRole("textbox", { name: "Mixcloud title" })
+		.getByRole("textbox", { name: "New mixcloud title" })
 		.fill("Requested alias");
 	const confirm = preview.getByRole("button", {
-		name: "Save archive and Mixcloud",
+		name: "Save",
+		exact: true,
 	});
 	await confirm.click();
-	await expect(preview.getByRole("alert")).toContainText("New remote alias");
+	await expect(preview.getByRole("alert")).toContainText("Mixcloud changed");
 	await expect(
-		preview.getByRole("textbox", { name: "Mixcloud title" }),
+		preview.getByText("New remote alias", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
 	).toHaveValue("Requested alias");
 	await confirm.click();
 	const result = page.getByRole("dialog", { name: "Archive saved" });

@@ -13,6 +13,7 @@ import {
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import { resolveMixcloudTags } from "../../../../loaders/validate-tags.js";
 import { OnboardDJModal } from "../../../dj/index.js";
+import checkboxStyles from "../../../shared/modal/checkbox.module.css";
 import { FormModal, useTagOptions } from "../../../shared/modal/index.js";
 import {
 	buildShowFormRequest,
@@ -362,7 +363,7 @@ export const ImportShowForm = ({
 					/>
 				</fieldset>
 				{!reviewing && (
-					<label className={styles.exclusion}>
+					<label className={checkboxStyles.checkbox}>
 						<input
 							type="checkbox"
 							checked={excluded}

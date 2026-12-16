@@ -1,13 +1,13 @@
-.suggestion,
+.titleField,
 .change {
 	grid-column: 1 / -1;
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
 
-.suggestion {
-	justify-self: start;
-	text-align: left;
+.titleField {
+	display: grid;
+	gap: 8px;
 }
 
 .change h3,

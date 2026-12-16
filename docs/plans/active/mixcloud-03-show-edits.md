@@ -35,10 +35,10 @@
   behavior is to ask the editor to resolve overlapping changes before replacing
   those fields. Send only changed fields, with complete lists when sending tags
   or tracklist.
-- Prefill the existing Mixcloud alias and offer the generated title as a
-  suggestion when relevant. The title confirmed in the preview always wins on
-  Mixcloud. For example, saving `Night Shift Vol. 2` in the archive and
-  confirming `ODR After Hours #12` in the preview leaves each title as entered.
+- Display the current Mixcloud title and autofill **New mixcloud title** from
+  the archive draft. **Save** sends the selected changes and the new title if it
+  differs from the current one. **Don't post changes to mixcloud** makes
+  **Save** archive-only.
 
 Verify a linked show with and without remote changes, a show without a Mixcloud
 link, failure and retry, and successful save followed by refresh.
@@ -114,11 +114,10 @@ unrelated remote edits. Keep failed retries scoped to the open dialog.
   already compares the submitted source with the locked row in
   `review-mixcloud-import.ts`. Maintain its stale-source protection when
   extending it.
-- Use the last fetched remote title as the alias prefill and show the generated
-  suggestion when title inputs change. Example: changing the archive title from
-  `Night Shift` to `Night Shift Vol. 2` while confirming `ODR After Hours #12`
-  leaves the two titles distinct. A description-only edit preserves the alias.
-  Changing a DJ from the DJ editor sends no write.
+- Keep the two titles independent. Example: changing the archive title from
+  `Night Shift` to `Night Shift Vol. 2` while entering `ODR After Hours #12` as
+  the new Mixcloud title leaves the two titles as entered. Changing a DJ from
+  the DJ editor sends no write.
 - Example conflict: Mixcloud gained a tag since the last snapshot and the editor
   changes the tracklist. Show the review notice and preserve the remote tags. If
   both sides changed the tracklist, require explicit resolution before replacing
