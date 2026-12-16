@@ -817,9 +817,11 @@ fresh publication. Successful jobs acknowledge only their captured revision.
 
 Unexpected publication failures are logged and return an operation-specific
 `500` message with recovery guidance and a request ID for server-log lookup.
-Stream failures close the connection for browser reconnection. Revisions remain
-decimal strings throughout JSON to preserve bigint precision. No endpoint
-accepts Git commands, repository paths, or branch overrides from clients.
+Preview failures include the underlying error message with recognized
+credentials redacted, so administrators can see why preparation failed. Stream
+failures close the connection for browser reconnection. Revisions remain decimal
+strings throughout JSON to preserve bigint precision. No endpoint accepts Git
+commands, repository paths, or branch overrides from clients.
 
 ### Show deletion
 
