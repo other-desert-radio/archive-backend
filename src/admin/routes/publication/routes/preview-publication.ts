@@ -5,6 +5,7 @@ import {
 	PublicationBusyError,
 	PublicationRequestError,
 	readPublicationJob,
+	sanitizePublicationLog,
 } from "../../../../publication/index.js";
 import { previewRequestPattern } from "../request-patterns.js";
 import type {
@@ -80,8 +81,12 @@ export const previewPublicationHandler =
 				{ err: error },
 				"[Publication Preview] preparation failed",
 			);
+			const detail = sanitizePublicationLog({
+				message:
+					error instanceof Error ? error.message : "Unknown preview error",
+			}).join(" ");
 			return reply.code(500).send({
-				error: `Could not prepare publication changes. Retry the preview. Request ID: ${request.id}.`,
+				error: `${detail || "Unknown preview error"}. Request ID: ${request.id}.`,
 			});
 		}
 	};

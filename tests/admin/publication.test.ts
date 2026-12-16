@@ -93,7 +93,10 @@ const setup = async ({
 			runner: {
 				preparePreview: async (request) => {
 					previewRequests.push(request);
-					if (previewFailure) throw new Error("private repository credentials");
+					if (previewFailure)
+						throw new Error(
+							"Unable to read remote branch publication checkout with Git: token=private-credential",
+						);
 					return preview;
 				},
 				start: async (request) => {
@@ -163,7 +166,11 @@ describe("publication routes", () => {
 		});
 		expect(response.statusCode).toBe(500);
 		expect(response.json().error).toContain("Request ID:");
-		expect(response.body).not.toContain("private");
+		expect(response.json().error).toContain(
+			"Unable to read remote branch publication checkout with Git",
+		);
+		expect(response.json().error).toContain("token=[REDACTED]");
+		expect(response.body).not.toContain("private-credential");
 	});
 
 	for (const role of ["anonymous", "editor"])
