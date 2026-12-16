@@ -656,3 +656,77 @@ test("previews complete tag and tracklist replacements", async ({
 	await expect(rows.nth(0)).toContainText(/Intro.*0:00/);
 	await expect(rows.nth(1)).toContainText(/Song.*Artist/);
 });
+
+test("reconfirms changed Mixcloud values and reports a partial save", async ({
+	page,
+	show,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: {
+				status: "linked",
+				importId: 987,
+				dataChanged: false,
+				alias: "Opening alias",
+				tags: [],
+			},
+		}),
+	);
+	const attempts: unknown[] = [];
+	await page.route("**/api/admin/shows/confirm-mixcloud-edit", (route) => {
+		attempts.push(route.request().postDataJSON());
+		return route.fulfill({
+			json:
+				attempts.length === 1
+					? {
+							status: "conflict",
+							current: { title: "New remote alias", tags: [] },
+							fields: ["title"],
+						}
+					: {
+							status: "saved",
+							mixcloud: {
+								status: "failed",
+								url: "https://www.mixcloud.com/odr/show/",
+							},
+						},
+		});
+	});
+	await openShowEditor(page, show.id);
+	await page.locator("#edit-show-title").fill("New archive title");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await preview
+		.getByRole("textbox", { name: "Mixcloud title" })
+		.fill("Requested alias");
+	const confirm = preview.getByRole("button", {
+		name: "Save archive and Mixcloud",
+	});
+	await confirm.click();
+	await expect(preview.getByRole("alert")).toContainText("New remote alias");
+	await expect(
+		preview.getByRole("textbox", { name: "Mixcloud title" }),
+	).toHaveValue("Requested alias");
+	await confirm.click();
+	const result = page.getByRole("dialog", { name: "Archive saved" });
+	await expect(result.getByRole("status")).toContainText(
+		"Couldn’t save changes to Mixcloud.",
+	);
+	await expect(
+		result.getByRole("link", { name: "Open show on Mixcloud" }),
+	).toHaveAttribute("href", "https://www.mixcloud.com/odr/show/");
+	expect(attempts).toMatchObject([
+		{
+			draft: { title: "New archive title" },
+			observed: { title: "Opening alias" },
+			changes: { title: "Requested alias" },
+		},
+		{
+			draft: { title: "New archive title" },
+			observed: { title: "New remote alias" },
+			changes: { title: "Requested alias" },
+		},
+	]);
+});

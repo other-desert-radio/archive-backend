@@ -87,11 +87,7 @@ export const persistMixcloudEntry = async (
 		.execute();
 };
 
-/** Update a locked linked source with a validated individual response. */
-export const persistMixcloudDetails = async (
-	database: TypedDatabase,
-	entry: MixcloudCloudcastDetails,
-) => {
+export const getMixcloudTracklist = (entry: MixcloudCloudcastDetails) => {
 	const sections = entry.sections?.map(
 		(section): ShowTracklistEntry =>
 			section.section_type === "chapter"
@@ -102,9 +98,15 @@ export const persistMixcloudDetails = async (
 						start_time: section.start_time,
 					},
 	);
-	const tracklist = sections?.every(isShowTracklistEntry)
-		? sections
-		: undefined;
+	return sections?.every(isShowTracklistEntry) ? sections : undefined;
+};
+
+/** Update a locked linked source with a validated individual response. */
+export const persistMixcloudDetails = async (
+	database: TypedDatabase,
+	entry: MixcloudCloudcastDetails,
+) => {
+	const tracklist = getMixcloudTracklist(entry);
 	const { description } = entry;
 	await persistMixcloudEntry(database, entry);
 	const encoded =

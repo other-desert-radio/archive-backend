@@ -81,3 +81,48 @@ export type RefreshShowMixcloudRoute = {
 	Body: { id: number };
 	Reply: AdminApiReply<RefreshShowMixcloudResponse>;
 };
+
+const MixcloudObservedFieldsPattern = {
+	title: P.string,
+	tags: P.array(P.string),
+	description: P.optional(P.string),
+	tracklist: P.optional(P.array(P.when(isShowTracklistEntry))),
+} as const;
+
+export type MixcloudObservedFields = P.infer<
+	typeof MixcloudObservedFieldsPattern
+>;
+
+export const ConfirmShowMixcloudEditPattern = {
+	draft: ModifyShowRequestPattern,
+	importId: P.when(isDatabaseId),
+	observed: MixcloudObservedFieldsPattern,
+	replaceUnavailable: P.optional(true),
+	changes: {
+		title: P.optional(P.string.regex(/\S/)),
+		description: P.optional(true),
+		tags: P.optional(true),
+		tracklist: P.optional(true),
+	},
+} as const;
+
+export type ConfirmShowMixcloudEditRequest = P.infer<
+	typeof ConfirmShowMixcloudEditPattern
+>;
+export type ConfirmShowMixcloudEditResponse =
+	| {
+			status: "conflict";
+			current: MixcloudObservedFields;
+			fields: (keyof MixcloudObservedFields)[];
+	  }
+	| {
+			status: "saved";
+			mixcloud: { status: "accepted" } | { status: "failed"; url: string };
+	  };
+
+export type ConfirmShowMixcloudEditRoute = {
+	Body: ConfirmShowMixcloudEditRequest;
+	Reply: AdminApiReply<ConfirmShowMixcloudEditResponse> & {
+		409: { error: string };
+	};
+};

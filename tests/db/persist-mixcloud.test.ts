@@ -181,7 +181,7 @@ test.skipIf(!databaseUrl)(
 					},
 				},
 			);
-			await app.register(showRoutes(db, client));
+			await app.register(showRoutes(db, { client, store: {} as never }));
 			const refresh = (id: number) =>
 				app.inject({
 					method: "POST",

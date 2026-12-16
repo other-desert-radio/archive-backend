@@ -1,12 +1,14 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { MixcloudClient } from "../../../mixcloud/index.js";
+import type { MixcloudRouteDependencies } from "../mixcloud/types.js";
 import type { TypedDatabase } from "../types.js";
+import { confirmShowMixcloudEditHandler } from "./routes/confirm-show-mixcloud-edit.js";
 import { createShowHandler } from "./routes/create-show.js";
 import { listShowsHandler } from "./routes/list-shows.js";
 import { modifyShowHandler } from "./routes/modify-show.js";
 import { refreshShowMixcloudHandler } from "./routes/refresh-show-mixcloud.js";
 import { removeShowHandler } from "./routes/remove-show.js";
 import type {
+	ConfirmShowMixcloudEditRoute,
 	CreateShowRoute,
 	ListShowsRoute,
 	ModifyShowRoute,
@@ -16,7 +18,11 @@ import type {
 
 /** Registers authenticated Shows API routes. */
 export const showRoutes =
-	(database: TypedDatabase, mixcloud?: MixcloudClient): FastifyPluginAsync =>
+	(
+		database: TypedDatabase,
+		mixcloud?: MixcloudRouteDependencies["integration"],
+		auth?: MixcloudRouteDependencies["auth"],
+	): FastifyPluginAsync =>
 	async (app) => {
 		app.get<ListShowsRoute>("/shows", listShowsHandler(database));
 
@@ -26,8 +32,15 @@ export const showRoutes =
 
 		app.post<RefreshShowMixcloudRoute>(
 			"/shows/refresh-mixcloud",
-			refreshShowMixcloudHandler(database, mixcloud),
+			refreshShowMixcloudHandler(database, mixcloud?.client),
 		);
+
+		if (auth) {
+			app.post<ConfirmShowMixcloudEditRoute>(
+				"/shows/confirm-mixcloud-edit",
+				confirmShowMixcloudEditHandler(database, auth, mixcloud),
+			);
+		}
 
 		app.post<ModifyShowRoute>("/modify-show", modifyShowHandler(database));
 	};

@@ -18,9 +18,10 @@
 
 - Chunk 1 implements the linked-show refresh, import detail baselines, and Edit
   Show review entry point.
-- Chunk 2 implements the outbound preview and archive-only save. Review of the
-  chunk is pending.
-- Confirmation, retry, readback reconciliation, and manual clear testing remain
+- Chunk 2 implements the outbound preview and archive-only save.
+- Chunk 3a implements confirmation, conflict review, and separate archive and
+  Mixcloud outcomes. Review of the chunk is pending.
+- Chunk 3b adds retry. Readback reconciliation and manual clear testing remain
   in their later chunks.
 
 ## Preview and conflict behavior

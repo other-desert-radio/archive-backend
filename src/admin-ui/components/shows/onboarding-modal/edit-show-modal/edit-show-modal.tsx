@@ -164,6 +164,7 @@ export const EditShowModal = ({
 					}}
 					onSaveArchive={() => onSubmit(preview.draft)}
 					onSaved={props.onClose}
+					onArchiveCommitted={onReviewed}
 				/>
 			)}
 			{review && (

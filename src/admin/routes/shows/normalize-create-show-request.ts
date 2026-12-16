@@ -1,7 +1,7 @@
 import { isMatching, P } from "ts-pattern";
 import type { ShowTracklistEntry } from "../../../db/types.js";
 import { isDatabaseId, isHttpUrl } from "../../../utils/index.js";
-import type { CreateShowRequest } from "./types.js";
+import type { CreateShowRequest, ModifyShowRequest } from "./types.js";
 
 export type NormalizedCreateShowRequest = {
 	tracklist?: ShowTracklistEntry[];
@@ -73,3 +73,22 @@ export const normalizeCreateShowRequest = (
 		tags,
 	};
 };
+
+export const normalizeModifyShowRequest = (
+	request: ModifyShowRequest,
+): NormalizedCreateShowRequest => ({
+	...normalizeCreateShowRequest(request),
+	...(request.tracklist === undefined
+		? {}
+		: {
+				tracklist: request.tracklist.map((entry) =>
+					entry.chapter !== undefined
+						? { chapter: entry.chapter.trim(), start_time: entry.start_time }
+						: {
+								artist: entry.artist.trim(),
+								song: entry.song.trim(),
+								start_time: entry.start_time,
+							},
+				),
+			}),
+});

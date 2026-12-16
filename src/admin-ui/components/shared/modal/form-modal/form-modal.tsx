@@ -45,6 +45,7 @@ type FormModalProps = {
 	onClose: () => void;
 	onSubmit: () => Promise<void>;
 	submitLabel?: string;
+	alternateSubmit?: { label: string; onSubmit: () => Promise<void> };
 	submittingLabel?: string;
 	cancelLabel: string;
 	actionHelper?: string;
@@ -74,6 +75,7 @@ export const FormModal = ({
 	onClose,
 	onSubmit,
 	submitLabel = "Submit",
+	alternateSubmit,
 	submittingLabel = "Submitting…",
 	cancelLabel,
 	actionHelper,
@@ -141,11 +143,18 @@ export const FormModal = ({
 	const isUnchangedSubmitDisabled = !hasUnsavedChanges && !allowUnchangedSubmit;
 	const submit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		const submitter =
+			event.nativeEvent instanceof SubmitEvent
+				? event.nativeEvent.submitter
+				: null;
+		const alternative = submitter?.hasAttribute("data-alternate-submit")
+			? alternateSubmit
+			: undefined;
 		if (
 			isCovered ||
 			isConfirming ||
 			submittingRef.current ||
-			isSubmitDisabled ||
+			(alternative === undefined && isSubmitDisabled) ||
 			hideActions ||
 			isUnchangedSubmitDisabled
 		)
@@ -154,7 +163,7 @@ export const FormModal = ({
 		submittingRef.current = true;
 		setIsSubmitting(true);
 		try {
-			await onSubmit();
+			await (alternative?.onSubmit ?? onSubmit)();
 		} catch (submissionError) {
 			setError(
 				submissionError instanceof Error
@@ -301,6 +310,18 @@ export const FormModal = ({
 									>
 										{isSubmitting ? submittingLabel : submitLabel}
 									</button>
+									{alternateSubmit && (
+										<button
+											type="submit"
+											data-alternate-submit
+											className={styles.cancel}
+											disabled={
+												isSubmitting || isCovered || isUnchangedSubmitDisabled
+											}
+										>
+											{alternateSubmit.label}
+										</button>
+									)}
 									<button
 										type="button"
 										className={`${styles.cancel} ${secondaryAction === undefined ? "" : styles.secondary}`}

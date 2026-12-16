@@ -427,6 +427,15 @@ review. The response is private and uses `Cache-Control: no-store`.
 `GET /api/admin/mixcloud-imports?id=<importId>` limits the existing import list
 response to one row for the review dialog.
 
+`POST /api/admin/shows/confirm-mixcloud-edit` accepts the archive draft, the
+linked import ID, the remote values seen in preview, and the selected changes.
+The server resolves the provider key and acting editor's connection. A changed
+selected value returns `{status:"conflict",current,fields}` for reconfirmation
+before an archive write. Changing an unavailable field requires explicit
+confirmation. A committed archive save returns `{status:"saved",mixcloud}` with
+a separate provider acceptance or failure outcome. The provider edit starts
+after the archive transaction commits.
+
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and
 transactional persistence. Editing replaces all editable metadata, DJ links, and
