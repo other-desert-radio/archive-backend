@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parsers } from "../../src/utils/mixcloud-parser/index.js";
+import { parsers } from "../../src/utils/mixcloud/index.js";
 
 test("common comma-date matcher captures DJ, title, and raw date", () => {
 	const parser = parsers.find((entry) => entry.key === "common-comma-date");

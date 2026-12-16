@@ -3,7 +3,7 @@ import { isHttpUrl } from "../utils/index.js";
 import {
 	createdTimeRegex,
 	parseCreatedTimeDate,
-} from "../utils/mixcloud-parser/index.js";
+} from "../utils/mixcloud/index.js";
 
 // unused fields are commented out for performance but left here for documentation
 export const PicturesPattern = {

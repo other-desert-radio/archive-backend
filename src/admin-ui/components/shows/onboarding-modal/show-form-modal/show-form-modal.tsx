@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { UploadedShowConfirmation } from "../../../../../admin/routes/mixcloud/index.js";
+import { generateMixcloudTitle } from "../../../../../utils/mixcloud/index.js";
 import { uploadMixcloud } from "../../../../loaders/upload-mixcloud.js";
 import { MixcloudConnectionBanner } from "../../../mixcloud/connection-banner/index.js";
 import {
@@ -29,7 +30,6 @@ import {
 } from "../show-relationship-fields/index.js";
 import { useSpecialOptions } from "../show-special-field/index.js";
 import { ShowTitleDateFields } from "../show-title-date-fields/index.js";
-import { generatedMixcloudTitle } from "./generated-mixcloud-title.js";
 import styles from "./show-form-modal.module.css";
 import { validateShowMP3 } from "./validate-show-mp3.js";
 
@@ -95,7 +95,7 @@ export const ShowFormModal = ({
 		removeImage,
 	} = useImageSelection(true);
 	const [mixcloudTitleOverride, setMixcloudTitleOverride] = useState<string>();
-	const generatedTitle = generatedMixcloudTitle(
+	const generatedTitle = generateMixcloudTitle(
 		fields.selected.flatMap((id) => {
 			const dj = djs.find((dj) => dj.id === id);
 			return dj === undefined ? [] : [dj.title];

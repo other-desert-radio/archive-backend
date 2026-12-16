@@ -17,8 +17,8 @@ import { up as addRefreshState } from "../../src/db/migrations/0052_add_mixcloud
 import { up as addExclusion } from "../../src/db/migrations/0053_add_mixcloud_import_exclusion.js";
 import type { Database } from "../../src/db/types.js";
 import {
+	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
-	parseMixcloudEntry,
 } from "../../src/utils/index.js";
 
 const databaseUrl = process.env.MIXCLOUD_MIGRATION_TEST_DATABASE_URL;
@@ -220,7 +220,7 @@ test.skipIf(!databaseUrl)(
 			const matchedEntry = { ...entry, name: "Ethan - Side A, April 6, 2020" };
 			await persistMixcloud(db, { data: [matchedEntry] });
 			expect(await read()).toMatchObject({
-				...parseMixcloudEntry(matchedEntry),
+				...decodeMixcloudEntry(matchedEntry),
 				id: first.id,
 				show_id: showId,
 				imported_at: importedAt,
@@ -230,7 +230,7 @@ test.skipIf(!databaseUrl)(
 				.set({ data_changed: false })
 				.where("key", "=", entry.key)
 				.execute();
-			const parsed = parseMixcloudEntry(matchedEntry);
+			const parsed = decodeMixcloudEntry(matchedEntry);
 			if (parsed === undefined)
 				throw new Error("Expected the fixture to match");
 			const updatedResult = {
@@ -277,7 +277,7 @@ test.skipIf(!databaseUrl)(
 			}
 			await persistMixcloud(db, { data: [matchedEntry] });
 			expect(await read()).toMatchObject(
-				parseMixcloudEntry(matchedEntry) ?? {},
+				decodeMixcloudEntry(matchedEntry) ?? {},
 			);
 		} finally {
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);

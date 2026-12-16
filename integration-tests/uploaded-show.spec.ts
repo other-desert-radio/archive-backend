@@ -418,7 +418,7 @@ for (const width of [1280, 390, 320])
 				date: "2026-10-25",
 				djs: [2],
 				special_id: null,
-				tags: ["House", "New review tag"],
+				tags: ["house", "New review tag"],
 			},
 		]);
 		await page.screenshot({ path: `/tmp/upload-saved-${width}.png` });
@@ -563,7 +563,10 @@ test("editing keeps using the existing Show endpoint", async ({ page }) => {
 		route.fulfill({ json: [saved] }),
 	);
 	await page.reload();
-	await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+	await page.getByRole("button", { name: "grid", exact: true }).click();
+	await page
+		.getByRole("button", { name: `Edit ${saved.title}`, exact: true })
+		.click();
 	const edit = page.getByRole("dialog", { name: "Edit Show", exact: true });
 	await edit
 		.getByRole("textbox", { name: "title", exact: true })

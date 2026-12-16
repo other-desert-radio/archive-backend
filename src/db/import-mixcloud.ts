@@ -5,8 +5,8 @@ import {
 	PagePattern,
 } from "../admin/routes/mixcloud-imports/types.js";
 import {
+	decodeMixcloudEntry,
 	type MixcloudParserResult,
-	parseMixcloudEntry,
 } from "../utils/index.js";
 
 /** Validate file input with the same source contract used by the fetch path. */
@@ -46,7 +46,7 @@ if (import.meta.main) {
 	const parseFailures: string[] = [];
 
 	for (const entry of mixcloudCloudcasts.data) {
-		const parsed = parseMixcloudEntry(entry);
+		const parsed = decodeMixcloudEntry(entry);
 		if (parsed === undefined) {
 			parseFailures.push(entry.name);
 			continue;

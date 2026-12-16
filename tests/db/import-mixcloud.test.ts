@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { validateMixcloudCloudcasts } from "../../src/db/import-mixcloud.js";
 import {
+	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
-	parseMixcloudEntry,
 } from "../../src/utils/index.js";
 import fixture from "../fixtures/mixcloud-diagnostics.json";
 
@@ -26,7 +26,7 @@ test("diagnostic import uses shared suggestions and reports failures and missing
 	const stdout = result.stdout.toString();
 	const stderr = result.stderr.toString();
 	const suggestions = mixcloudCloudcasts.data
-		.map(parseMixcloudEntry)
+		.map(decodeMixcloudEntry)
 		.filter((entry) => entry !== undefined);
 
 	expect(result.exitCode).toBe(0);

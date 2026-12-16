@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
-	parseMixcloudEntry,
 } from "../../../../utils/index.js";
 import type { TypedDatabase } from "../../types.js";
 import { fetchMixcloud } from "../fetch-mixcloud.js";
@@ -24,7 +24,7 @@ export const refreshMixcloudHandler =
 			stage = "save";
 
 			const parserResults = new Map(
-				source.data.map((entry) => [entry.key, parseMixcloudEntry(entry)]),
+				source.data.map((entry) => [entry.key, decodeMixcloudEntry(entry)]),
 			);
 			const matched = [...parserResults.values()].filter(
 				(result) => result !== undefined,
