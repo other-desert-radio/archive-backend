@@ -49,6 +49,8 @@ type Props = ShowFormOptions & {
 	idPrefix: string;
 	submitLabel?: string;
 	submittingLabel?: string;
+	isCovered?: boolean;
+	subheading?: ReactNode;
 } & (
 		| {
 				onUploaded: (upload: UploadedShowConfirmation) => void;
@@ -69,6 +71,8 @@ export const ShowFormModal = ({
 	idPrefix,
 	submitLabel,
 	submittingLabel,
+	isCovered,
+	subheading,
 	djs,
 	isDJsLoading,
 	djsError,
@@ -443,12 +447,14 @@ export const ShowFormModal = ({
 					image !== undefined ||
 					mixcloudTitleOverride !== undefined
 				}
-				isCovered={imageCandidate !== undefined || isTracklistOpen}
+				isCovered={isCovered || imageCandidate !== undefined || isTracklistOpen}
 				title={modalTitle}
 				subheading={
 					isNewShow ? (
 						<MixcloudConnectionBanner onConnected={setMixcloudConnected} />
-					) : undefined
+					) : (
+						subheading
+					)
 				}
 				onClose={onClose}
 				onSubmit={submit}

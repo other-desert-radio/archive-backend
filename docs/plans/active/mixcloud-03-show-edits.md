@@ -14,6 +14,13 @@
 4. After success, reconcile the confirmed outbound fields with the linked import
    snapshot and preserve existing review flags.
 
+## Chunk progress
+
+- Chunk 1 implements the linked-show refresh, import detail baselines, and Edit
+  Show review entry point. Review of the chunk is pending.
+- Outbound preview, confirmation/retry, readback reconciliation, and manual
+  clear testing remain in their later chunks.
+
 ## Preview and conflict behavior
 
 - If a detail read fails or a field is missing, allow an archive-only save.

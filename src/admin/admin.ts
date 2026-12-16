@@ -80,7 +80,7 @@ const adminApiRoutes = (
 			await app.register(publicationRoutes({ auth, database, ...publication }));
 		await app.register(adminStatusRoutes);
 		await app.register(djRoutes(database));
-		await app.register(showRoutes(database));
+		await app.register(showRoutes(database, mixcloud?.client));
 		await app.register(tagRoutes(database));
 		await app.register(specialRoutes(database));
 		await app.register(mixcloudImportRoutes(database));

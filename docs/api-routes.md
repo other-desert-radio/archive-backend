@@ -417,6 +417,16 @@ writes, preserving the import timestamp. Concurrent requests serialize to one
 creation. Unexpected failures roll back every write and return generic `500`.
 The optional ID is request context, not a Show column.
 
+`POST /api/admin/shows/refresh-mixcloud` accepts `{id}` for an archive show. It
+resolves the Mixcloud key from the linked import row and performs one individual
+read. It returns `{status:"unlinked"}` without an import link,
+`{status:"unavailable"}` when the linkage is ambiguous or the read fails, or
+`{status:"linked",importId,dataChanged,description?,tracklist?}`. The available
+details are stored on the import snapshot and may flag the row for review. The
+response is private and uses `Cache-Control: no-store`.
+`GET /api/admin/mixcloud-imports?id=<importId>` limits the existing import list
+response to one row for the review dialog.
+
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and
 transactional persistence. Editing replaces all editable metadata, DJ links, and

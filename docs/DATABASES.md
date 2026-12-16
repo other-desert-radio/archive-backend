@@ -596,6 +596,15 @@ that has never been parsed. The same rules apply on insert and update. Apply
 migration `0022` before refresh. Direct `persistMixcloudEntry` callers without
 precomputed results use the shared parser themselves.
 
+### Individual Mixcloud snapshots
+
+Migration `0054_add_mixcloud_import_details` adds nullable
+`mixcloud_import.remote_description` and `remote_tracklist` for observations
+from the single-cloudcast endpoint. A missing detail leaves the last observation
+intact. An empty string or array records an explicitly empty value. The first
+available value establishes the baseline. A subsequent difference sets
+`data_changed` for a linked show. Bulk refresh leaves both fields alone.
+
 ## Mixcloud uploads
 
 Migration `0039_add_mixcloud_uploads` stores successful provider uploads before

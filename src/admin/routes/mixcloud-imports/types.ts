@@ -1,4 +1,5 @@
 import { P } from "ts-pattern";
+import type { ShowTracklistEntry } from "../../../db/types.js";
 import { CloudcastPattern } from "../../../mixcloud/index.js";
 import { MixcloudReviewSourcePattern } from "../../../utils/index.js";
 
@@ -31,6 +32,8 @@ export type MixcloudImportAdminRow = {
 	key: string;
 	url?: string;
 	name?: string;
+	remote_description?: string;
+	remote_tracklist?: ShowTracklistEntry[];
 	created_time?: string;
 	derived_title?: string;
 	derived_date?: string;
@@ -72,6 +75,7 @@ export type GetMixcloudImportStatusRoute = {
 };
 
 export type ListMixcloudImportsRoute = {
+	Querystring: { id?: string };
 	Reply: AdminApiReply<MixcloudImportAdminRow[]>;
 };
 

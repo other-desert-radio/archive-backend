@@ -1,6 +1,6 @@
 import { isMatching, P } from "ts-pattern";
 import type { ShowTracklistEntry } from "../../../db/types.js";
-import { isHttpUrl } from "../../../utils/index.js";
+import { isDatabaseId, isHttpUrl } from "../../../utils/index.js";
 import type { CreateShowRequest } from "./types.js";
 
 export type NormalizedCreateShowRequest = {
@@ -49,10 +49,7 @@ export const normalizeCreateShowRequest = (
 		request.duration < 1 ||
 		request.duration > 2_147_483_647 ||
 		!isHttpUrl(url) ||
-		(request.special_id != null &&
-			(!Number.isInteger(request.special_id) ||
-				request.special_id < 1 ||
-				request.special_id > 2_147_483_647)) ||
+		(request.special_id != null && !isDatabaseId(request.special_id)) ||
 		djs.some((id) => !Number.isSafeInteger(id) || id < 1) ||
 		!isHttpUrl(mixcloud_image_small) ||
 		!isHttpUrl(mixcloud_image_large)

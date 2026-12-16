@@ -3,6 +3,7 @@ export type {
 	AdminShowsJSON,
 	CreateShowRequest,
 	ModifyShowRequest,
+	RefreshShowMixcloudResponse,
 	RemoveShowRequest,
 	RemoveShowResponse,
 } from "./types.js";

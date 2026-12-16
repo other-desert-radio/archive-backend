@@ -4,6 +4,9 @@ import { isDatabaseId } from "../../src/utils/index.js";
 test("database IDs must be positive whole PostgreSQL integers", () => {
 	for (const id of [1, 2_147_483_647]) expect(isDatabaseId(id)).toBe(true);
 	for (const id of [
+		"1",
+		null,
+		undefined,
 		0,
 		-1,
 		1.5,

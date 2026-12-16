@@ -45,7 +45,7 @@ export type ImportShowFormProps = {
 	/** Ends the import session after the modal's unsaved-change guard. */
 	onClose: () => void;
 	/** Advances without importing the current Show. */
-	onSkip: () => void;
+	onSkip?: () => void;
 	/** Returns to an earlier pending Show; omission disables Previous. */
 	onPrevious?: (() => void) | undefined;
 	/** Receives the saved or already-imported Show after successful submission. */
@@ -209,12 +209,16 @@ export const ImportShowForm = ({
 								onClick: onBackToStart,
 							}
 				}
-				previousNavigationAction={{
-					label: "Previous Show",
-					onClick: onPrevious ?? (() => {}),
-					disabled: onPrevious === undefined,
-				}}
-				navigationAction={{ label: "Next Show", onClick: onSkip }}
+				{...(onSkip === undefined
+					? {}
+					: {
+							previousNavigationAction: {
+								label: "Previous Show",
+								onClick: onPrevious ?? (() => {}),
+								disabled: onPrevious === undefined,
+							},
+							navigationAction: { label: "Next Show", onClick: onSkip },
+						})}
 				isSubmitDisabled={!excluded && !canSave}
 				onSubmit={async () => {
 					if (excluded) {
@@ -252,6 +256,20 @@ export const ImportShowForm = ({
 				}}
 			>
 				<MixcloudSourceData row={row} />
+				{reviewing && row.name !== undefined && (
+					<button
+						type="button"
+						className={`${styles.addResource} ${styles.aliasAction}`}
+						onClick={() =>
+							setFields((current) => ({
+								...current,
+								title: row.name ?? current.title,
+							}))
+						}
+					>
+						Use Mixcloud title
+					</button>
+				)}
 
 				<fieldset
 					className={styles.importFields}

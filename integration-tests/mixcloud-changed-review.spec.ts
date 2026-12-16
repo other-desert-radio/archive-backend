@@ -14,6 +14,8 @@ const changed = (id: number): MixcloudImportAdminRow => ({
 	decoded_djs: ["Known DJ"],
 	mixcloud_tags: [],
 	derived_title: `Latest ${id}`,
+	show_name: `Archive ${id}`,
+	name: `Remote ${id}`,
 	date_source: "title",
 });
 
@@ -111,7 +113,7 @@ const openReview = async (page: import("@playwright/test").Page) => {
 	await launcher.click();
 	await expect(
 		page.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Latest 1");
+	).toHaveValue("Archive 1");
 	await expect(
 		page.getByRole("button", { name: "Save changes", exact: true }),
 	).toBeEnabled();
@@ -129,7 +131,7 @@ test("saving advances the queue, preserves Special, and clears counts", async ({
 	await page.getByRole("button", { name: "Save changes", exact: true }).click();
 	await expect(
 		page.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Latest 2");
+	).toHaveValue("Archive 2");
 	expect(posts[0]).toMatchObject({
 		action: "apply",
 		id: 1,
@@ -149,7 +151,7 @@ test("saving advances the queue, preserves Special, and clears counts", async ({
 	expect(posts[1]).toMatchObject({
 		action: "apply",
 		id: 2,
-		show: { title: "Latest 2" },
+		show: { title: "Archive 2" },
 	});
 
 	await expect(
@@ -164,7 +166,7 @@ test("skipping retains flags; dirty cancellation and navigation use discard prot
 	await page.getByRole("button", { name: "Next Show", exact: true }).click();
 	await expect(
 		page.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Latest 2");
+	).toHaveValue("Archive 2");
 	await page
 		.getByRole("button", { name: "Previous Show", exact: true })
 		.click();
@@ -182,7 +184,7 @@ test("skipping retains flags; dirty cancellation and navigation use discard prot
 		.click();
 	await expect(
 		page.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Latest 2");
+	).toHaveValue("Archive 2");
 	await page.getByRole("button", { name: "Cancel", exact: true }).click();
 	expect(posts).toHaveLength(0);
 	expect(rows.filter((row) => row.data_changed)).toHaveLength(2);
@@ -224,7 +226,7 @@ test("failure retains draft and pending requests block dismissal and duplicate a
 	release?.();
 	await expect(
 		page.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Latest 2");
+	).toHaveValue("Archive 2");
 	expect(posts).toHaveLength(2);
 });
 

@@ -1,14 +1,13 @@
 import { createInterface } from "node:readline/promises";
 import { sql } from "kysely";
+import { isDatabaseId } from "../utils/index.js";
 
 const [idArgument, ...flags] = process.argv.slice(2);
 const id = Number(idArgument);
 if (
 	!idArgument ||
 	!/^\d+$/.test(idArgument) ||
-	!Number.isSafeInteger(id) ||
-	id < 1 ||
-	id > 2147483647 ||
+	!isDatabaseId(id) ||
 	flags.length > 1 ||
 	flags.some((flag) => flag !== "--including-shows")
 ) {

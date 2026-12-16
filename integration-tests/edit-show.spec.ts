@@ -488,3 +488,56 @@ test("upload description reverting clears dirty state", async ({ page }) => {
 	await expect(page.getByRole("alertdialog")).toBeHidden();
 	await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("opens Mixcloud review over the editor and preserves the draft", async ({
+	page,
+	show,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: { status: "linked", dataChanged: true, importId: 987 },
+		}),
+	);
+	await page.route("**/api/admin/mixcloud-imports?id=987", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: 987,
+					show_id: show.id,
+					show_name: show.title,
+					key: "/odr/test/",
+					name: "Mixcloud alias",
+					remote_description: "Remote description",
+					remote_tracklist: [{ chapter: "Intro", start_time: 0 }],
+					data_changed: true,
+					excluded_from_import: false,
+					djs: [],
+					dj_names: [],
+					tags: [],
+				},
+			],
+		}),
+	);
+
+	await openShowEditor(page, show.id);
+	const title = page.locator("#edit-show-title");
+	await title.fill("Unsaved title");
+	await page.getByRole("button", { name: "Review Mixcloud changes" }).click();
+	const review = page.getByRole("dialog", { name: "Review changed data" });
+	await expect(
+		review.getByRole("textbox", { name: "title", exact: true }),
+	).toHaveValue(show.title);
+	await expect(
+		review.getByText("Mixcloud alias", { exact: true }),
+	).toBeVisible();
+	await review.getByRole("button", { name: "Mixcloud data details" }).click();
+	await expect(
+		review.getByText("Remote description", { exact: true }),
+	).toBeVisible();
+	await expect(review.getByText(/Intro/)).toBeVisible();
+	await review.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(title).toHaveValue("Unsaved title");
+	await expect(
+		page.getByRole("button", { name: "Review Mixcloud changes" }),
+	).toBeFocused();
+});

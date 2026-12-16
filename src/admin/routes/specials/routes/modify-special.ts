@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isMatching, P } from "ts-pattern";
+import { isDatabaseId } from "../../../../utils/index.js";
 import { plainTextToSafeHtml } from "../../../../utils/plain-text-to-safe-html.js";
 import type { TypedDatabase } from "../../types.js";
 import type { ModifySpecialRoute } from "../types.js";
@@ -14,7 +15,7 @@ export const modifySpecialHandler =
 		if (
 			!isMatching(
 				{
-					id: P.number.int().between(1, 2_147_483_647),
+					id: P.when(isDatabaseId),
 					title: P.string,
 					description: P.optional(P.string),
 				},

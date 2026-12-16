@@ -1,9 +1,12 @@
 import { sql } from "kysely";
+import type { ShowTracklistEntry } from "../../../db/types.js";
+import type { MixcloudCloudcastDetails } from "../../../mixcloud/index.js";
 import {
 	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
 	type MixcloudParserResult,
 } from "../../../utils/index.js";
+import { isShowTracklistEntry } from "../../../utils/show-tracklist.js";
 import type { TypedDatabase } from "../types.js";
 import type { MixcloudCloudcast, MixcloudCloudcasts } from "./types.js";
 
@@ -82,6 +85,65 @@ export const persistMixcloudEntry = async (
 			})),
 		)
 		.execute();
+};
+
+/** Update a locked linked source with a validated individual response. */
+export const persistMixcloudDetails = async (
+	database: TypedDatabase,
+	entry: MixcloudCloudcastDetails,
+) => {
+	const sections = entry.sections?.map(
+		(section): ShowTracklistEntry =>
+			section.section_type === "chapter"
+				? { chapter: section.chapter, start_time: section.start_time }
+				: {
+						artist: section.track.artist.name,
+						song: section.track.name,
+						start_time: section.start_time,
+					},
+	);
+	const tracklist = sections?.every(isShowTracklistEntry)
+		? sections
+		: undefined;
+	const { description } = entry;
+	await persistMixcloudEntry(database, entry);
+	const encoded =
+		tracklist === undefined ? undefined : JSON.stringify(tracklist);
+	const saved = await database
+		.updateTable("mixcloud_import")
+		.where("key", "=", entry.key)
+		.set((eb) => ({
+			...(description === undefined ? {} : { remote_description: description }),
+			...(encoded === undefined ? {} : { remote_tracklist: encoded }),
+			data_changed: eb
+				.or([
+					eb("data_changed", "=", true),
+					eb.fn.coalesce(
+						eb("remote_description", "!=", description ?? null),
+						eb.val(false),
+					),
+					eb.fn.coalesce(
+						eb(
+							"remote_tracklist",
+							"!=",
+							eb.cast<ShowTracklistEntry[] | null>(
+								eb.val(encoded ?? null),
+								"jsonb",
+							),
+						),
+						eb.val(false),
+					),
+				])
+				.$castTo<boolean>(),
+		}))
+		.returning(["id", "data_changed"])
+		.executeTakeFirstOrThrow();
+	return {
+		importId: saved.id,
+		dataChanged: saved.data_changed,
+		...(description === undefined ? {} : { description }),
+		...(tracklist === undefined ? {} : { tracklist }),
+	};
 };
 
 /** Atomically refresh source metadata without modifying approved archive records. */

@@ -1,6 +1,7 @@
 import { P } from "ts-pattern";
 import type { ShowTracklistEntry } from "../../../db/types.js";
 import type { ShowsJSON } from "../../../json-transformers/index.js";
+import { isDatabaseId } from "../../../utils/index.js";
 import { isShowTracklistEntry } from "../../../utils/show-tracklist.js";
 import type { AdminApiReply } from "../types.js";
 
@@ -15,9 +16,7 @@ export type AdminShowsJSON = ShowsJSON & {
 };
 
 const ShowFieldsPattern = {
-	special_id: P.optional(
-		P.union(P.number.int().between(1, 2_147_483_647), P.nullish),
-	),
+	special_id: P.optional(P.union(P.when(isDatabaseId), P.nullish)),
 	description: P.optional(P.string.maxLength(1000)),
 	title: P.string,
 	date: P.string,
@@ -64,4 +63,19 @@ export type RemoveShowResponse = { id: number };
 export type RemoveShowRoute = {
 	Body: RemoveShowRequest;
 	Reply: AdminApiReply<RemoveShowResponse>;
+};
+
+export type RefreshShowMixcloudResponse =
+	| { status: "unlinked" | "unavailable" }
+	| {
+			status: "linked";
+			importId: number;
+			dataChanged: boolean;
+			description?: string;
+			tracklist?: ShowTracklistEntry[];
+	  };
+
+export type RefreshShowMixcloudRoute = {
+	Body: { id: number };
+	Reply: AdminApiReply<RefreshShowMixcloudResponse>;
 };

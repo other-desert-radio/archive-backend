@@ -99,3 +99,7 @@
 .toggle:is(:hover, :focus-visible) .toggleLabel {
 	display: inline;
 }
+
+.tracklist {
+	white-space: pre-line;
+}
