@@ -33,23 +33,35 @@ export const editMixcloudCloudcast = async (
 	fetcher: (url: URL, options: RequestInit) => Promise<Response>,
 	timeoutMs: number,
 ): Promise<MixcloudEditResult> => {
+	const nonblank = P.string.regex(/\S/);
 	if (
-		!/^\S+$/.test(accessToken) ||
-		!isMatching(CloudcastKeyPattern, key) ||
-		(title !== undefined && !title.trim()) ||
-		(tags !== undefined &&
-			(tags.length > 5 || tags.some((tag) => !tag.trim()))) ||
-		tracklist?.some((entry) => !isShowTracklistEntry(entry)) ||
-		(title === undefined &&
-			description === undefined &&
-			tags === undefined &&
-			tracklist === undefined)
-	)
+		!isMatching(
+			P.intersection(
+				{
+					accessToken: P.string.regex(/^\S+$/),
+					key: CloudcastKeyPattern,
+					title: P.optional(nonblank),
+					tags: P.optional(
+						P.intersection(P.array(nonblank), { length: P.number.lte(5) }),
+					),
+					tracklist: P.optional(P.array(P.when(isShowTracklistEntry))),
+				},
+				P.not({
+					title: undefined,
+					description: undefined,
+					tags: undefined,
+					tracklist: undefined,
+				}),
+			),
+		)({ accessToken, key, title, description, tags, tracklist })
+	) {
 		return { success: false, reason: "invalid_input" };
+	}
 
 	// shortcut: reject clears until their encoding is confirmed on a designated cloudcast.
-	if (description === "" || tags?.length === 0 || tracklist?.length === 0)
+	if (description === "" || tags?.length === 0 || tracklist?.length === 0) {
 		return { success: false, reason: "unsupported_clear" };
+	}
 
 	const body = new FormData();
 	if (title !== undefined) body.set("name", title);
@@ -82,7 +94,9 @@ export const editMixcloudCloudcast = async (
 		);
 		providerStatus = response.status;
 		const data: unknown = await response.json().catch((error) => {
-			if (error instanceof SyntaxError) return undefined;
+			if (error instanceof SyntaxError) {
+				return undefined;
+			}
 			throw error;
 		});
 		const retryHeader = response.headers.get("retry-after");
@@ -107,20 +121,24 @@ export const editMixcloudCloudcast = async (
 				retryAfter,
 			};
 		}
-		if (providerStatus === 401 || providerStatus === 403)
+		if (providerStatus === 401 || providerStatus === 403) {
 			return { success: false, reason: "authorization_denied", providerStatus };
-		if (providerStatus === 404)
+		}
+		if (providerStatus === 404) {
 			return { success: false, reason: "missing_show", providerStatus };
+		}
 		if (
 			response.ok &&
 			!isMatching({ error: P.nonNullable }, data) &&
 			!isMatching({ result: { error: P.nonNullable } }, data) &&
 			isMatching({ result: { success: true, key } }, data)
-		)
+		) {
 			return { success: true, key, providerStatus };
+		}
 	} catch (error) {
-		if (isMatching({ name: "TimeoutError" }, error))
+		if (isMatching({ name: "TimeoutError" }, error)) {
 			return { success: false, reason: "timeout", providerStatus };
+		}
 	}
 	return { success: false, reason: "unexpected_response", providerStatus };
 };
