@@ -49,89 +49,89 @@ export const TagCard = ({ tag, onEdit, onDelete, onColorSave }: Props) => {
 			aria-label={`Tag ${tag.title}`}
 			aria-busy={isSaving}
 		>
-			<div className={styles.row}>
-				<div className={styles.controls}>
-					<div className={hasChanges ? styles.actions : styles.metadataActions}>
-						{hasChanges ? (
-							<>
-								<button
-									type="button"
-									aria-label={`Cancel color change for ${tag.title}`}
-									title="Cancel color change"
-									disabled={isSaving}
-									onClick={cancel}
-								>
-									<svg
-										viewBox="0 0 24 24"
-										width="20"
-										height="20"
-										aria-hidden="true"
+			<Tag as="div" size="large" color={draftColor}>
+				<div className={styles.row}>
+					<span className={styles.title}>{tag.title}</span>
+					<div className={styles.controls}>
+						<input
+							ref={colorRef}
+							type="color"
+							value={draftColor}
+							className={styles.swatch}
+							aria-label={`Choose color for ${tag.title}`}
+							disabled={isSaving}
+							onChange={(event) => {
+								setDraftColor(event.target.value);
+								setError(undefined);
+							}}
+						/>
+						<div
+							className={hasChanges ? styles.actions : styles.metadataActions}
+						>
+							{hasChanges ? (
+								<>
+									<button
+										type="button"
+										aria-label={`Cancel color change for ${tag.title}`}
+										title="Cancel color change"
+										disabled={isSaving}
+										onClick={cancel}
 									>
-										<path d="m6 6 12 12M18 6 6 18" />
-									</svg>
-								</button>
-								<button
-									type="button"
-									aria-label={`Save color for ${tag.title}`}
-									title="Save color"
-									disabled={isSaving}
-									onClick={save}
-								>
-									{isSaving ? (
-										"…"
-									) : (
 										<svg
 											viewBox="0 0 24 24"
 											width="20"
 											height="20"
 											aria-hidden="true"
 										>
-											<path d="m5 12 4 4 10-10" />
+											<path d="m6 6 12 12M18 6 6 18" />
 										</svg>
-									)}
-								</button>
-							</>
-						) : (
-							<>
-								<button
-									type="button"
-									aria-label={`Edit ${tag.title}`}
-									disabled={isSaving}
-									onClick={() => onEdit(tag)}
-								>
-									Edit
-								</button>
-								<button
-									type="button"
-									className={styles.deleteButton}
-									aria-label={`Delete ${tag.title}`}
-									disabled={isSaving}
-									onClick={() => onDelete(tag)}
-								>
-									Delete
-								</button>
-							</>
-						)}
+									</button>
+									<button
+										type="button"
+										aria-label={`Save color for ${tag.title}`}
+										title="Save color"
+										disabled={isSaving}
+										onClick={save}
+									>
+										{isSaving ? (
+											"…"
+										) : (
+											<svg
+												viewBox="0 0 24 24"
+												width="20"
+												height="20"
+												aria-hidden="true"
+											>
+												<path d="m5 12 4 4 10-10" />
+											</svg>
+										)}
+									</button>
+								</>
+							) : (
+								<>
+									<button
+										type="button"
+										aria-label={`Edit ${tag.title}`}
+										disabled={isSaving}
+										onClick={() => onEdit(tag)}
+									>
+										Edit
+									</button>
+									<button
+										type="button"
+										className={styles.deleteButton}
+										aria-label={`Delete ${tag.title}`}
+										disabled={isSaving}
+										onClick={() => onDelete(tag)}
+									>
+										Delete
+									</button>
+								</>
+							)}
+						</div>
 					</div>
 				</div>
-				<div className={styles.preview}>
-					<Tag as="span" size="large" color={draftColor}>
-						{tag.title}
-					</Tag>
-					<input
-						ref={colorRef}
-						type="color"
-						value={draftColor}
-						className={styles.swatch}
-						aria-label={`Choose color for ${tag.title}`}
-						disabled={isSaving}
-						onChange={(event) => {
-							setDraftColor(event.target.value);
-							setError(undefined);
-						}}
-					/>
-				</div>
-			</div>
+			</Tag>
 			{error !== undefined && (
 				<p className={styles.error} role="alert">
 					{error}

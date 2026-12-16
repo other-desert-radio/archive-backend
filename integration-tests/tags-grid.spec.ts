@@ -66,7 +66,8 @@ test("preview, cancellation and failed-save retry use only the partial color pay
 	});
 	const card = page.getByRole("article", { name: "Tag Ambient", exact: true });
 	const swatch = card.getByLabel("Choose color for Ambient", { exact: true });
-	const chip = card.locator("span").first();
+	const chip = card.locator(":scope > div");
+	await expect(swatch).toBeVisible();
 	await choose(swatch, "#123456");
 	await expect(chip).toHaveCSS("background-color", "rgb(18, 52, 86)");
 	await expect(
@@ -207,20 +208,18 @@ for (const width of [1440, 768, 390, 320]) {
 			}));
 		expect(sizes.chip).toBeCloseTo(sizes.root * 2.625, 3);
 		for (const card of await page.getByRole("article").all()) {
-			const bounds = await card.boundingBox();
+			const tile = card.locator(":scope > div");
+			const bounds = await tile.boundingBox();
 			expect(bounds).toBeTruthy();
-			if (!bounds) throw new Error("Missing card");
-			const edit = await card
-				.getByRole("button", { name: /^Edit / })
-				.boundingBox();
-			const chip = await card.locator("span").first().boundingBox();
-			const swatch = await card.locator('input[type="color"]').boundingBox();
-			if (!edit || !chip || !swatch)
-				throw new Error("Missing tag card content");
-			if (width <= 450) expect(edit.y).toBeLessThan(chip.y);
-			else expect(edit.x).toBeLessThan(chip.x);
-			expect(swatch.x).toBeGreaterThanOrEqual(chip.x + chip.width);
-			for (const control of await card.locator("input, button").all()) {
+			if (!bounds) throw new Error("Missing colored tile");
+			expect(bounds.width).toBe((await card.boundingBox())?.width);
+			expect(bounds.height).toBeGreaterThanOrEqual(sizes.root * 8);
+			const swatch = tile.locator('input[type="color"]');
+			await expect(swatch).toBeVisible();
+			const pickerBounds = await swatch.boundingBox();
+			if (!pickerBounds) throw new Error("Missing color picker");
+			await expect(tile.getByRole("button")).toHaveCount(2);
+			for (const control of await tile.locator("input, button").all()) {
 				const rect = await control.boundingBox();
 				expect(rect).toBeTruthy();
 				if (!rect) throw new Error("Missing control");
@@ -229,7 +228,16 @@ for (const width of [1440, 768, 390, 320]) {
 					bounds.x + bounds.width + 1,
 				);
 				expect(rect.height).toBeGreaterThanOrEqual(42);
+				expect(rect.y).toBeGreaterThanOrEqual(bounds.y);
+				expect(rect.y + rect.height).toBeLessThanOrEqual(
+					bounds.y + bounds.height,
+				);
 			}
+			const edit = await tile
+				.getByRole("button", { name: /^Edit / })
+				.boundingBox();
+			if (!edit) throw new Error("Missing Edit button");
+			expect(pickerBounds.x + pickerBounds.width).toBeLessThanOrEqual(edit.x);
 		}
 	});
 }
