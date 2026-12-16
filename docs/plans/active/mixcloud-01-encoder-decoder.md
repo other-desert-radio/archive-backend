@@ -8,14 +8,14 @@ encoding as the upload and edit callers need it.
 Verify title formatting for DJ order, specials, and dates. Run the existing
 legacy parser fixtures and exercise the upload title override.
 
-The shared module exports `encodeMixcloudTitle` and `decodeMixcloudEntry`.
+The shared module exports `generateMixcloudTitle` and `decodeMixcloudEntry`.
 Implementation is complete. Diff review is pending.
 
 ## Existing entry points and acceptance
 
-- The upload form calls `encodeMixcloudTitle` and sends the editor's final value
-  separately as `mixcloud_title`. Preserve that override, the DJ order, optional
-  Special, and UTC date handling, including incomplete form values.
+- The upload form calls `generateMixcloudTitle` and sends the editor's final
+  value separately as `mixcloud_title`. Preserve that override, the DJ order,
+  optional Special, and UTC date handling, including incomplete form values.
 - The shared decoder is `decodeMixcloudEntry`. Follow its consumers in CLI
   import (`src/db/import-mixcloud.ts`), admin refresh, and
   `persist-mixcloud.ts`. Preserve failed parses and decoder metadata, including

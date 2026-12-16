@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { UploadedShowConfirmation } from "../../../../../admin/routes/mixcloud/index.js";
-import { encodeMixcloudTitle } from "../../../../../utils/mixcloud/index.js";
+import { generateMixcloudTitle } from "../../../../../utils/mixcloud/index.js";
 import { uploadMixcloud } from "../../../../loaders/upload-mixcloud.js";
 import { MixcloudConnectionBanner } from "../../../mixcloud/connection-banner/index.js";
 import {
@@ -95,7 +95,7 @@ export const ShowFormModal = ({
 		removeImage,
 	} = useImageSelection(true);
 	const [mixcloudTitleOverride, setMixcloudTitleOverride] = useState<string>();
-	const generatedTitle = encodeMixcloudTitle(
+	const generatedTitle = generateMixcloudTitle(
 		fields.selected.flatMap((id) => {
 			const dj = djs.find((dj) => dj.id === id);
 			return dj === undefined ? [] : [dj.title];

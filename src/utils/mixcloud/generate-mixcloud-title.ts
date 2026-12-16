@@ -1,5 +1,5 @@
 /** Build a preview from available fields, formatting dates independently of timezone. */
-export const encodeMixcloudTitle = (
+export const generateMixcloudTitle = (
 	names: string[],
 	title: string,
 	date: string,
