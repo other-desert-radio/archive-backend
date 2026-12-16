@@ -36,6 +36,5 @@ Implementation is complete. Diff review is pending.
   targeted browser check confirmed that a manual title is sent as
   `mixcloud_title`.
 - Typecheck, admin build, lint, and documentation checks passed.
-- The broader browser run passed 18 of 22 tests. The original code also
-  reproduced the upload review tag-capitalization mismatch and the Edit button
-  timeout. The tag mismatch affected three viewport sizes in the broader run.
+- All 22 browser tests across the upload and refresh suites passed after the
+  upload spec aligned its tag expectation and Edit locator with the current UI.
