@@ -49,3 +49,42 @@ it as a signal.
   provider responds to denied, rate-limited, or unconfirmed requests. Preserve
   retry information when available. Mock errors in tests, and use an explicitly
   designated test cloudcast for live writes.
+
+## Implementation and provider verification
+
+- Single-show validation and the metadata edit client are implemented with
+  mocked coverage. Individual reads expose validated optional description and
+  sections. An absent or unrecognized section list stays unavailable, while an
+  explicit empty list stays empty. This preserves existing upload preparation
+  when Mixcloud returns unfamiliar optional metadata.
+- The [historical individual-read example][read-example] shows a description and
+  track sections with nested track and artist names. A sanitized fragment below
+  illustrates that shape. Current website and API uploads still need
+  verification, including the chapter shape.
+
+  ```json
+  {
+    "description": "Example description",
+    "sections": [
+      {
+        "section_type": "track",
+        "start_time": 0,
+        "track": {
+          "artist": { "name": "Example artist" },
+          "name": "Example track"
+        }
+      }
+    ]
+  }
+  ```
+
+- Wait for a designated website-uploaded cloudcast editable by the configured
+  account and an API-uploaded comparison show. Save the starting metadata,
+  verify the accepted response and readback, probe each clear separately, then
+  restore the starting metadata. Record the readback delay and `updated_time`
+  behavior. The client rejects explicit clears until this verifies their
+  encoding. The accepted response currently uses the existing upload response
+  shape with the edited key and requires live confirmation.
+
+[read-example]:
+  https://stackoverflow.com/questions/23506921/detect-track-playing-or-current-time-of-mixcloud-embed

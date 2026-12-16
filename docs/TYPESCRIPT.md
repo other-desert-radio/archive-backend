@@ -149,9 +149,10 @@ code. Expand long query-builder and promise chains onto multiple lines, with one
 chained call per line. Put multi-field objects and nested callbacks on separate
 indented lines so their structure is easy to scan.
 
-Use a braced block when a conditional body contains a multiline operation. Keep
-short expressions compact when they remain easy to read; do not compress
-database writes, nested callbacks, or control flow into a single long line.
+Use a braced block for every conditional return, including single-statement
+guards. Put the return on its own line inside the block. Use braces for
+conditional bodies with multiline operations as well. Keep short expressions
+compact when they remain easy to read.
 
 ```ts
 if (!unchanged) {

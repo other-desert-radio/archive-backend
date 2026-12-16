@@ -31,6 +31,35 @@
 Verify a linked show with and without remote changes, a show without a Mixcloud
 link, failure and retry, and successful save followed by refresh.
 
+## Manual testing chunk — Clear Mixcloud metadata
+
+Run this chunk after Edit Show can preview and send Mixcloud edits. Use a
+designated linked test show with a description, exactly one tag, and a
+tracklist. Save its starting values and restore them after testing.
+
+Test each clear separately through Edit Show:
+
+1. Clear the description. Send an explicit multipart `description` field with an
+   empty value and verify that Mixcloud removes the existing description.
+2. Remove the last tag. Verify a provider encoding that explicitly replaces the
+   tag list with an empty list.
+3. Remove the entire tracklist. Verify a provider encoding that explicitly
+   replaces the section list with an empty list, including tracks and chapters.
+
+The PR 2 client currently rejects all three explicit clears locally. As part of
+this chunk, wire each candidate encoding through the client for the designated
+test show so the UI test reaches Mixcloud. An empty tag or tracklist array emits
+zero indexed multipart fields with the current encoder, which Mixcloud can
+interpret as omission. Keep omitted fields as “leave unchanged.”
+
+For each case, check that the preview shows the intended clear, the archive save
+succeeds, and Mixcloud readback confirms the field is empty before updating the
+import snapshot. If the API omits the field, record that it could not confirm
+the clear and check the Mixcloud website separately. Record the working
+encodings and add focused coverage for each supported clear. Keep any unverified
+clear unavailable in the normal outbound flow and preserve the archive-only save
+option.
+
 ## Single-show review and snapshot
 
 The bulk refresh fetches paginated results and records name, tags, URLs, images,
