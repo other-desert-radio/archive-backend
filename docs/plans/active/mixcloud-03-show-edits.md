@@ -21,9 +21,10 @@
 - Chunk 2 implements the outbound preview and archive-only save.
 - Chunk 3a implements confirmation, conflict review, and separate archive and
   Mixcloud outcomes. Review of the chunk is pending.
-- Chunk 3b adds same-revision retry in the save outcome dialog. Review of the
-  chunk is pending. Readback reconciliation and manual clear testing remain in
-  their later chunks.
+- Chunk 3b adds same-revision retry in the save outcome dialog.
+- Chunk 4 verifies outbound writes with readback and updates the confirmed
+  import snapshot fields. Review of the chunk is pending.
+- Chunk 5 remains the manual clear testing checkpoint.
 
 ## Preview and conflict behavior
 

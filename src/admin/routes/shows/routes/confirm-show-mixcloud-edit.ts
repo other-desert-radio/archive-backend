@@ -160,12 +160,12 @@ export const confirmShowMixcloudEditHandler =
 			return reply.code(200).send({
 				status: "saved",
 				mixcloud:
-					status === "accepted"
-						? { status: "accepted" }
+					status === "confirmed"
+						? { status: "confirmed" }
 						: {
-								status: "failed",
+								status: status === "unconfirmed" ? "unconfirmed" : "failed",
 								url: url.href,
-								...(status === "failed"
+								...(status !== "stale"
 									? {
 											retryToken: signShowMixcloudRetry(
 												confirmed,

@@ -697,7 +697,7 @@ test("reconfirms changed Mixcloud values and retries only the remote edit", asyn
 	await page.route("**/api/admin/shows/retry-mixcloud-edit", (route) => {
 		retries.push(route.request().postDataJSON());
 		return route.fulfill({
-			json: { status: retries.length === 1 ? "failed" : "accepted" },
+			json: { status: retries.length === 1 ? "unconfirmed" : "confirmed" },
 		});
 	});
 
@@ -742,11 +742,11 @@ test("reconfirms changed Mixcloud values and retries only the remote edit", asyn
 	await retry.click();
 	await expect(retry).toBeEnabled();
 	await expect(result.getByRole("status")).toContainText(
-		"Couldn’t save changes to Mixcloud.",
+		"The Mixcloud changes haven’t been confirmed yet.",
 	);
 	await retry.click();
 	await expect(result.getByRole("status")).toHaveText(
-		"Mixcloud accepted the edit.",
+		"Mixcloud changes confirmed.",
 	);
 	await expect(retry).toHaveCount(0);
 	expect(retries).toEqual([

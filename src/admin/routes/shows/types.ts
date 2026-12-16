@@ -118,8 +118,12 @@ export type ConfirmShowMixcloudEditResponse =
 	| {
 			status: "saved";
 			mixcloud:
-				| { status: "accepted" }
-				| { status: "failed"; url: string; retryToken?: string };
+				| { status: "confirmed" }
+				| {
+						status: "failed" | "unconfirmed";
+						url: string;
+						retryToken?: string;
+				  };
 	  };
 
 export type ConfirmShowMixcloudEditRoute = {
@@ -130,7 +134,7 @@ export type ConfirmShowMixcloudEditRoute = {
 };
 
 export type RetryShowMixcloudEditResponse = {
-	status: "accepted" | "failed" | "stale";
+	status: "confirmed" | "failed" | "unconfirmed" | "stale";
 };
 export type RetryShowMixcloudEditRoute = {
 	Body: { token: string };

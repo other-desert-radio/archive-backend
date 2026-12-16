@@ -439,10 +439,11 @@ after the archive transaction commits.
 `POST /api/admin/shows/retry-mixcloud-edit` accepts `{token}` from a failed
 confirmation. The signed token expires after 15 minutes and binds the acting
 editor, linked cloudcast, committed show row version, and confirmed payload.
-Retry sends only the remote edit. It returns `{status:"accepted"}`,
-`{status:"failed"}`, or `{status:"stale"}` when the token expires or the archive
-revision, linkage, or selected remote values changed. Invalid tokens and tokens
-issued to another editor return `400`.
+Retry checks which values are already visible before sending any remaining
+fields. It returns `{status:"confirmed"}`, `{status:"failed"}`,
+`{status:"unconfirmed"}`, or `{status:"stale"}` when the token expires or the
+archive revision, linkage, or selected remote values changed. Invalid tokens and
+tokens issued to another editor return `400`.
 
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and

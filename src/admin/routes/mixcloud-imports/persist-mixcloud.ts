@@ -10,6 +10,32 @@ import { isShowTracklistEntry } from "../../../utils/show-tracklist.js";
 import type { TypedDatabase } from "../types.js";
 import type { MixcloudCloudcast, MixcloudCloudcasts } from "./types.js";
 
+const parserSuggestions = (parsed: MixcloudParserResult | undefined) =>
+	parsed === undefined
+		? {
+				derived_title: null,
+				derived_date: null,
+				decoded_djs: null,
+				parser_version: MIXCLOUD_PARSER_VERSION,
+				parser_key: null,
+				date_source: null,
+			}
+		: {
+				derived_title: parsed.derived_title,
+				derived_date: parsed.derived_date,
+				decoded_djs: parsed.decoded_djs,
+				parser_version: parsed.parser_version,
+				parser_key: parsed.parser_key,
+				date_source: parsed.date_source,
+			};
+
+const sourceTags = (entry: MixcloudCloudcast) =>
+	[
+		...new Map(
+			entry.tags.map(({ key, name, url }) => [key, { key, name, url }]),
+		).values(),
+	].sort((a, b) => a.key.localeCompare(b.key));
+
 /** Persist one validated cloudcast using the caller's database or transaction. */
 export const persistMixcloudEntry = async (
 	database: TypedDatabase,
@@ -19,33 +45,11 @@ export const persistMixcloudEntry = async (
 	const parsed = parserResults
 		? parserResults.get(entry.key)
 		: decodeMixcloudEntry(entry);
-	const suggestions =
-		parsed === undefined
-			? {
-					derived_title: null,
-					derived_date: null,
-					decoded_djs: null,
-					parser_version: MIXCLOUD_PARSER_VERSION,
-					parser_key: null,
-					date_source: null,
-				}
-			: {
-					derived_title: parsed.derived_title,
-					derived_date: parsed.derived_date,
-					decoded_djs: parsed.decoded_djs,
-					parser_version: parsed.parser_version,
-					parser_key: parsed.parser_key,
-					date_source: parsed.date_source,
-				};
-	const sourceTags = [
-		...new Map(
-			entry.tags.map(({ key, name, url }) => [key, { key, name, url }]),
-		).values(),
-	].sort((a, b) => a.key.localeCompare(b.key));
+
 	await database
 		.insertInto("mixcloud_import")
 		.values({
-			...suggestions,
+			...parserSuggestions(parsed),
 			key: entry.key,
 			url: entry.url,
 			name: entry.name,
@@ -53,7 +57,7 @@ export const persistMixcloudEntry = async (
 			duration: entry.audio_length,
 			image_small: entry.pictures.large,
 			image_large: entry.pictures["1024wx1024h"],
-			mixcloud_tags: JSON.stringify(sourceTags),
+			mixcloud_tags: JSON.stringify(sourceTags(entry)),
 		})
 		.onConflict((conflict) =>
 			conflict.column("key").doUpdateSet((eb) => ({
@@ -146,6 +150,48 @@ export const persistMixcloudDetails = async (
 		...(description === undefined ? {} : { description }),
 		...(tracklist === undefined ? {} : { tracklist }),
 	};
+};
+
+/** Persist only the fields confirmed by outbound readback, leaving review flags intact. */
+export const persistConfirmedMixcloudFields = async (
+	database: TypedDatabase,
+	entry: MixcloudCloudcastDetails,
+	baseline: { id: number; created_time: Date | null },
+	fields: readonly ("title" | "description" | "tags" | "tracklist")[],
+) => {
+	if (fields.length === 0) {
+		return;
+	}
+	const tracklist = fields.includes("tracklist")
+		? getMixcloudTracklist(entry)
+		: undefined;
+	await database
+		.updateTable("mixcloud_import")
+		.where("id", "=", baseline.id)
+		.set({
+			...(fields.includes("title")
+				? {
+						name: entry.name,
+						...parserSuggestions(
+							decodeMixcloudEntry({
+								...entry,
+								created_time:
+									baseline.created_time?.toISOString() ?? entry.created_time,
+							}),
+						),
+					}
+				: {}),
+			...(fields.includes("description") && entry.description !== undefined
+				? { remote_description: entry.description }
+				: {}),
+			...(fields.includes("tags")
+				? { mixcloud_tags: JSON.stringify(sourceTags(entry)) }
+				: {}),
+			...(tracklist === undefined
+				? {}
+				: { remote_tracklist: JSON.stringify(tracklist) }),
+		})
+		.execute();
 };
 
 /** Atomically refresh source metadata without modifying approved archive records. */

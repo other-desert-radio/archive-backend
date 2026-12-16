@@ -5,6 +5,8 @@ import Fastify from "fastify";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 import { Pool } from "pg";
+import { isMatching } from "ts-pattern";
+import { persistMixcloudEntry } from "../../src/admin/routes/mixcloud-imports/persist-mixcloud.js";
 import { showRoutes } from "../../src/admin/routes/shows/index.js";
 import {
 	readShowMixcloudRetry,
@@ -19,7 +21,7 @@ import {
 
 const databaseUrl = process.env.MIXCLOUD_IMPORT_TEST_DATABASE_URL;
 test.skipIf(!databaseUrl)(
-	"checks remote conflicts before commit and reports provider failures after commit",
+	"checks conflicts and reconciles only confirmed fields without repeating a completed edit",
 	async () => {
 		const schema = `confirm_mixcloud_${crypto.randomUUID().replaceAll("-", "")}`;
 		const database = new Kysely<Database>({
@@ -67,9 +69,37 @@ test.skipIf(!databaseUrl)(
 				.returning("id")
 				.executeTakeFirstOrThrow();
 			const key = "/odr/show/";
+			const requestedAlias = "Ethan - Confirmed alias, April 6, 2020";
+			let remoteTitle = "Changed remotely";
+			let remoteDescription = "Opening description";
+			let failReadback = false;
+			let failNextRead = false;
+			let checkSnapshotLock = false;
+			let concurrentReadBlocked = false;
+			const openingTags = [
+				{
+					key: "/genres/old/",
+					name: "Opening tag",
+					url: "https://www.mixcloud.com/genres/old/",
+				},
+			];
+			const readImport = () =>
+				database
+					.selectFrom("mixcloud_import")
+					.selectAll()
+					.where("key", "=", key)
+					.executeTakeFirstOrThrow();
 			const { id: importId } = await database
 				.insertInto("mixcloud_import")
-				.values({ key, show_id: id, imported_at: new Date() })
+				.values({
+					key,
+					show_id: id,
+					imported_at: new Date(),
+					name: remoteTitle,
+					remote_description: remoteDescription,
+					mixcloud_tags: JSON.stringify(openingTags),
+					data_changed: true,
+				})
 				.returning("id")
 				.executeTakeFirstOrThrow();
 			const loadTitle = async () =>
@@ -80,7 +110,6 @@ test.skipIf(!databaseUrl)(
 						.where("id", "=", id)
 						.executeTakeFirstOrThrow()
 				).title;
-			let remoteTitle = "Changed remotely";
 			let providerAccepts = false;
 			let connected = true;
 			let actingUserId = "editor";
@@ -88,6 +117,7 @@ test.skipIf(!databaseUrl)(
 			const writes: {
 				archiveTitle: string;
 				alias: FormDataEntryValue | null;
+				description: FormDataEntryValue | null;
 			}[] = [];
 			const encryptionKey = Buffer.alloc(32).toString("base64");
 			const client = createMixcloudClient(
@@ -110,16 +140,42 @@ test.skipIf(!databaseUrl)(
 							writes.push({
 								archiveTitle: await loadTitle(),
 								alias: options.body.get("name"),
+								description: options.body.get("description"),
 							});
-							return providerAccepts
-								? Response.json({ result: { success: true, key } })
-								: new Response(null, { status: 403 });
+							if (!providerAccepts) {
+								return new Response(null, { status: 403 });
+							}
+							const alias = options.body.get("name");
+							if (typeof alias === "string") {
+								remoteTitle = alias;
+							}
+							failNextRead = failReadback;
+							checkSnapshotLock = true;
+							return Response.json({ result: { success: true, key } });
+						}
+						if (checkSnapshotLock) {
+							checkSnapshotLock = false;
+							await database
+								.selectFrom("mixcloud_import")
+								.select("id")
+								.where("id", "=", importId)
+								.forUpdate()
+								.noWait()
+								.executeTakeFirst()
+								.catch((error: unknown) => {
+									concurrentReadBlocked = isMatching({ code: "55P03" }, error);
+								});
+						}
+						if (failNextRead) {
+							failNextRead = false;
+							return new Response(null, { status: 503 });
 						}
 						expect(url.pathname).toBe(key);
 						return Response.json({
 							key,
 							url: "https://www.mixcloud.com/odr/show/",
 							name: remoteTitle,
+							description: remoteDescription,
 							created_time: "2026-12-16T00:00:00Z",
 							updated_time: "2026-12-16T00:00:00Z",
 							audio_length: 60,
@@ -174,15 +230,25 @@ test.skipIf(!databaseUrl)(
 				mixcloud_image_small: "https://example.test/small.jpg",
 				mixcloud_image_large: "https://example.test/large.jpg",
 			};
-			const confirm = (title: string, archiveDraft = draft) =>
+			const confirm = (
+				title: string,
+				archiveDraft = draft,
+				description = false,
+			) =>
 				app.inject({
 					method: "POST",
 					url: "/shows/confirm-mixcloud-edit",
 					payload: {
-						draft: archiveDraft,
+						draft: {
+							...archiveDraft,
+							...(description ? { description: "Requested description" } : {}),
+						},
 						importId,
-						observed: { title, tags: [] },
-						changes: { title: "Confirmed alias" },
+						observed: { title, tags: [], description: "Opening description" },
+						changes: {
+							title: requestedAlias,
+							...(description ? { description: true } : {}),
+						},
 					},
 				});
 			const conflict = await confirm("Stale alias");
@@ -202,7 +268,7 @@ test.skipIf(!databaseUrl)(
 			expect(await loadTitle()).toBe("Opening archive title");
 			expect(writes).toHaveLength(0);
 
-			const failed = await confirm(remoteTitle);
+			const failed = await confirm(remoteTitle, draft, true);
 			const failure = failed.json();
 			expect(failure).toMatchObject({
 				status: "saved",
@@ -212,7 +278,11 @@ test.skipIf(!databaseUrl)(
 				},
 			});
 			expect(writes).toEqual([
-				{ archiveTitle: "Saved archive title", alias: "Confirmed alias" },
+				{
+					archiveTitle: "Saved archive title",
+					alias: requestedAlias,
+					description: "Requested description",
+				},
 			]);
 
 			const token: unknown = failure.mixcloud.retryToken;
@@ -262,11 +332,47 @@ test.skipIf(!databaseUrl)(
 			await changeLinkedKey(key);
 
 			providerAccepts = true;
-			expect((await retry()).json()).toEqual({ status: "accepted" });
+			expect((await retry()).json()).toEqual({ status: "unconfirmed" });
 			expect(writes[1]).toEqual({
 				archiveTitle: "Saved archive title",
-				alias: "Confirmed alias",
+				alias: requestedAlias,
+				description: "Requested description",
 			});
+			expect(concurrentReadBlocked).toBe(true);
+			expect(await readImport()).toMatchObject({
+				name: requestedAlias,
+				derived_title: "Confirmed alias",
+				remote_description: "Opening description",
+				mixcloud_tags: openingTags,
+				data_changed: true,
+			});
+
+			await database
+				.updateTable("mixcloud_import")
+				.set({ data_changed: false })
+				.where("id", "=", importId)
+				.execute();
+			const laterBulkEntry = await client.getCloudcast(key);
+			await persistMixcloudEntry(database, laterBulkEntry);
+			expect(await readImport()).toMatchObject({
+				name: requestedAlias,
+				mixcloud_tags: laterBulkEntry.tags,
+				data_changed: true,
+			});
+			await persistMixcloudEntry(database, {
+				...laterBulkEntry,
+				name: "Newer snapshot alias",
+			});
+			remoteDescription = "Requested description";
+			expect((await retry()).json()).toEqual({ status: "confirmed" });
+			expect(writes).toHaveLength(2);
+			expect(await readImport()).toMatchObject({
+				name: "Newer snapshot alias",
+				remote_description: remoteDescription,
+				mixcloud_tags: laterBulkEntry.tags,
+				data_changed: true,
+			});
+
 			const readRevision = () =>
 				sql<{
 					revision: string;
@@ -285,22 +391,32 @@ test.skipIf(!databaseUrl)(
 			expect((await retry()).json()).toEqual({ status: "stale" });
 			expect(writes).toHaveLength(2);
 
-			providerAccepts = true;
 			remoteTitle = "New opening alias";
-			const accepted = await confirm(remoteTitle, {
+			failReadback = true;
+			const unconfirmed = await confirm(remoteTitle, {
 				...draft,
 				title: "Another archive title",
 			});
-			expect(accepted.json()).toEqual({
+			expect(unconfirmed.json()).toMatchObject({
 				status: "saved",
-				mixcloud: { status: "accepted" },
+				mixcloud: { status: "unconfirmed" },
 			});
 			expect(writes[2]).toEqual({
 				archiveTitle: "Another archive title",
-				alias: "Confirmed alias",
+				alias: requestedAlias,
+				description: null,
+			});
+			const unconfirmedRetryToken: unknown =
+				unconfirmed.json().mixcloud.retryToken;
+			if (typeof unconfirmedRetryToken !== "string") {
+				throw new Error("Expected a token for unconfirmed readback");
+			}
+			expect((await retry(unconfirmedRetryToken)).json()).toEqual({
+				status: "confirmed",
 			});
 
 			connected = false;
+			remoteTitle = "Alias while disconnected";
 			const disconnected = await confirm(remoteTitle, {
 				...draft,
 				title: "Saved while disconnected",

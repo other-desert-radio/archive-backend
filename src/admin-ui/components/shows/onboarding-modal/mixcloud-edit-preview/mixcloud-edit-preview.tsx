@@ -151,7 +151,7 @@ export const MixcloudEditPreview = ({
 	};
 	if (result) {
 		const retryToken =
-			result.mixcloud.status === "failed" && !retryStale
+			result.mixcloud.status !== "confirmed" && !retryStale
 				? result.mixcloud.retryToken
 				: undefined;
 		return (
@@ -170,22 +170,32 @@ export const MixcloudEditPreview = ({
 						return;
 					}
 					const retry = await retryShowMixcloudEdit(retryToken);
-					if (retry.status === "accepted") {
-						setResult({ status: "saved", mixcloud: { status: "accepted" } });
+					if (retry.status === "confirmed") {
+						setResult({ status: "saved", mixcloud: { status: "confirmed" } });
 					} else if (retry.status === "stale") {
 						setRetryStale(true);
+					} else if (
+						retry.status === "unconfirmed" &&
+						result.mixcloud.status !== "confirmed"
+					) {
+						setResult({
+							...result,
+							mixcloud: { ...result.mixcloud, status: "unconfirmed" },
+						});
 					}
 				}}
 				onSubmitted={() => {}}
 			>
 				<p className={styles.change} role="status">
-					{result.mixcloud.status === "accepted"
-						? "Mixcloud accepted the edit."
+					{result.mixcloud.status === "confirmed"
+						? "Mixcloud changes confirmed."
 						: retryStale
 							? "This retry is no longer current. Reopen Edit Show to review the changes."
-							: "Couldn’t save changes to Mixcloud."}
+							: result.mixcloud.status === "unconfirmed"
+								? "The Mixcloud changes haven’t been confirmed yet."
+								: "Couldn’t save changes to Mixcloud."}
 				</p>
-				{result.mixcloud.status === "failed" && (
+				{result.mixcloud.status !== "confirmed" && (
 					<a
 						className={styles.change}
 						href={result.mixcloud.url}

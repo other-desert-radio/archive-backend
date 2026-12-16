@@ -5,7 +5,10 @@ import type {
 	MixcloudCloudcastDetails,
 	MixcloudEdit,
 } from "../../../mixcloud/index.js";
-import { getMixcloudTracklist } from "../mixcloud-imports/persist-mixcloud.js";
+import {
+	getMixcloudTracklist,
+	persistConfirmedMixcloudFields,
+} from "../mixcloud-imports/persist-mixcloud.js";
 import type { TypedDatabase } from "../types.js";
 import type { ConfirmedShowMixcloudEdit } from "./show-mixcloud-retry-token.js";
 import type {
@@ -16,13 +19,23 @@ import type {
 const tagNames = (tags: readonly string[]) =>
 	[...new Set(tags.map((tag) => tag.trim().toLowerCase()))].sort();
 
-export const changedRemoteFields = (
-	edit: MixcloudEdit,
-	observed: MixcloudObservedFields,
+const editFields = ["title", "description", "tags", "tracklist"] as const;
+type EditField = (typeof editFields)[number];
+
+const sameValue = (
+	field: EditField,
+	left: MixcloudEdit,
+	right: MixcloudEdit,
+) =>
+	field === "tags" && left.tags !== undefined && right.tags !== undefined
+		? isDeepStrictEqual(tagNames(left.tags), tagNames(right.tags))
+		: isDeepStrictEqual(left[field], right[field]);
+
+const readMixcloudFields = (
 	cloudcast: MixcloudCloudcastDetails,
-) => {
+): MixcloudObservedFields => {
 	const tracklist = getMixcloudTracklist(cloudcast);
-	const current: MixcloudObservedFields = {
+	return {
 		title: cloudcast.name,
 		tags: cloudcast.tags.map(({ name }) => name),
 		...(cloudcast.description === undefined
@@ -30,14 +43,17 @@ export const changedRemoteFields = (
 			: { description: cloudcast.description }),
 		...(tracklist === undefined ? {} : { tracklist }),
 	};
-	const fields = (
-		["title", "description", "tags", "tracklist"] as const
-	).filter(
+};
+
+export const changedRemoteFields = (
+	edit: MixcloudEdit,
+	observed: MixcloudObservedFields,
+	cloudcast: MixcloudCloudcastDetails,
+) => {
+	const current = readMixcloudFields(cloudcast);
+	const fields = editFields.filter(
 		(field) =>
-			edit[field] !== undefined &&
-			(field === "tags"
-				? !isDeepStrictEqual(tagNames(observed.tags), tagNames(current.tags))
-				: !isDeepStrictEqual(observed[field], current[field])),
+			edit[field] !== undefined && !sameValue(field, observed, current),
 	);
 	return { current, fields };
 };
@@ -55,7 +71,15 @@ export const sendConfirmedMixcloudEdit = async (
 		const { showId, importId, key, revision, observed, edit } = confirmed;
 		const links = await transaction
 			.selectFrom("mixcloud_import")
-			.select(["id", "key"])
+			.select([
+				"id",
+				"key",
+				"name",
+				"mixcloud_tags",
+				"remote_description",
+				"remote_tracklist",
+				"created_time",
+			])
 			.where("show_id", "=", showId)
 			.orderBy("id")
 			.limit(2)
@@ -77,13 +101,72 @@ export const sendConfirmedMixcloudEdit = async (
 		if (locked?.revision !== revision) {
 			return "stale";
 		}
-		if (!client || !token) {
+		if (!client) {
 			return "failed";
 		}
-		const cloudcast = await client.getCloudcast(key);
-		if (changedRemoteFields(edit, observed, cloudcast).fields.length > 0) {
+		const baseline = links[0];
+		const stored: MixcloudEdit = {
+			title: baseline.name ?? undefined,
+			tags: baseline.mixcloud_tags?.map(({ name }) => name),
+			description: baseline.remote_description ?? undefined,
+			tracklist: baseline.remote_tracklist ?? undefined,
+		};
+		const reconcile = (
+			cloudcast: MixcloudCloudcastDetails,
+			confirmed: EditField[],
+		) =>
+			persistConfirmedMixcloudFields(
+				transaction,
+				cloudcast,
+				baseline,
+				confirmed.filter((field) => sameValue(field, stored, observed)),
+			);
+
+		const before = await client.getCloudcast(key);
+		const current = readMixcloudFields(before);
+		const requested = editFields.filter((field) => edit[field] !== undefined);
+		const visible = requested.filter((field) =>
+			sameValue(field, edit, current),
+		);
+		await reconcile(before, visible);
+		const remaining = requested.filter((field) => !visible.includes(field));
+		if (remaining.length === 0) {
+			return "confirmed";
+		}
+		const unobserved = remaining.filter(
+			(field) => current[field] === undefined && observed[field] !== undefined,
+		);
+		if (
+			remaining.some(
+				(field) =>
+					!unobserved.includes(field) && !sameValue(field, observed, current),
+			)
+		) {
 			return "stale";
 		}
-		const outcome = await client.editCloudcast(token, key, edit);
-		return outcome.success ? "accepted" : "failed";
+		if (unobserved.length > 0) {
+			return "unconfirmed";
+		}
+		if (!token) {
+			return "failed";
+		}
+
+		const pending = { ...edit };
+		for (const field of visible) {
+			delete pending[field];
+		}
+		const outcome = await client.editCloudcast(token, key, pending);
+		if (!outcome.success) {
+			return "failed";
+		}
+		const readback = await client.getCloudcast(key).catch(() => undefined);
+		if (!readback) {
+			return "unconfirmed";
+		}
+		const updated = readMixcloudFields(readback);
+		const verified = remaining.filter((field) =>
+			sameValue(field, edit, updated),
+		);
+		await reconcile(readback, verified);
+		return verified.length === remaining.length ? "confirmed" : "unconfirmed";
 	});
