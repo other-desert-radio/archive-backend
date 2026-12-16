@@ -14,6 +14,10 @@ import type { TagsAdminRow } from "../../../../loaders/tags.js";
 import { ImportShowModal } from "../../../mixcloud/onboarding-modal/import-show-modal/index.js";
 import { formatTrackTime } from "../../tracklist-editor-modal/index.js";
 import {
+	MixcloudEditPreview,
+	type ShowMixcloudPreview,
+} from "../mixcloud-edit-preview/index.js";
+import {
 	ShowFormModal,
 	type ShowFormOptions,
 } from "../show-form-modal/index.js";
@@ -33,6 +37,9 @@ export const EditShowModal = ({
 	...props
 }: Props) => {
 	const [mixcloud, setMixcloud] = useState<RefreshShowMixcloudResponse>();
+	const [preview, setPreview] = useState<ShowMixcloudPreview>();
+	const openingRead = useRef<Promise<RefreshShowMixcloudResponse>>(null);
+	const previewOpener = useRef<HTMLElement>(null);
 	const [review, setReview] = useState<MixcloudImportAdminRow>();
 	const [reviewError, setReviewError] = useState<string>();
 	const [isLoadingReview, setLoadingReview] = useState(false);
@@ -40,17 +47,15 @@ export const EditShowModal = ({
 	const reviewButton = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		const request = new AbortController();
-		void refreshShowMixcloud(show.id, request.signal)
-			.then((result) => {
-				if (!request.signal.aborted) {
-					setMixcloud(result);
-				}
-			})
-			.catch(() => {
-				if (!request.signal.aborted) {
-					setMixcloud({ status: "unavailable" });
-				}
-			});
+		const read = refreshShowMixcloud(show.id, request.signal).catch(
+			(): RefreshShowMixcloudResponse => ({ status: "unavailable" }),
+		);
+		openingRead.current = read;
+		void read.then((result) => {
+			if (!request.signal.aborted) {
+				setMixcloud(result);
+			}
+		});
 		return () => {
 			request.abort();
 			reviewRequest.current?.abort();
@@ -92,7 +97,7 @@ export const EditShowModal = ({
 		<>
 			<ShowFormModal
 				{...props}
-				isCovered={review !== undefined}
+				isCovered={review !== undefined || preview !== undefined}
 				subheading={
 					mixcloud?.status === "linked" && mixcloud.dataChanged ? (
 						<div>
@@ -132,8 +137,35 @@ export const EditShowModal = ({
 					}),
 				}}
 				unresolvedTagIds={show.tags.filter((id) => !tagsById.has(id))}
-				onSubmit={(request) => onSubmit({ ...request, id: show.id })}
+				onSubmit={async (request, suggestion) => {
+					const draft = { ...request, id: show.id };
+					const opener = document.activeElement;
+					const remote = mixcloud ?? (await openingRead.current);
+					if (remote?.status !== "linked") {
+						await onSubmit(draft);
+						return "saved";
+					}
+					previewOpener.current = opener instanceof HTMLElement ? opener : null;
+					setPreview({ draft, remote, suggestion });
+					return "preview";
+				}}
 			/>
+			{preview && (
+				<MixcloudEditPreview
+					{...preview}
+					show={show}
+					openingTags={show.tags.flatMap((id) => {
+						const title = tagsById.get(id);
+						return title === undefined ? [] : [title];
+					})}
+					onBack={() => {
+						setPreview(undefined);
+						requestAnimationFrame(() => previewOpener.current?.focus());
+					}}
+					onSaveArchive={() => onSubmit(preview.draft)}
+					onSaved={props.onClose}
+				/>
+			)}
 			{review && (
 				<ImportShowModal
 					row={review}

@@ -5,8 +5,8 @@
    notice that opens the existing Data Changed review and preserves the edit
    draft.
 2. Save opens a Mixcloud preview of the fields being sent. Title is editable.
-   Back returns to the draft. Outbound scope is title, tags, description, and
-   tracklist.
+   **Cancel** returns to the draft. Outbound scope is title, tags, description,
+   and tracklist.
 3. Confirmation commits the archive edit and attempts Mixcloud. On failure,
    report that the archive saved and show the failed URL with Retry. Retry
    targets the same archive revision without saving it again. A newer revision
@@ -17,9 +17,11 @@
 ## Chunk progress
 
 - Chunk 1 implements the linked-show refresh, import detail baselines, and Edit
-  Show review entry point. Review of the chunk is pending.
-- Outbound preview, confirmation/retry, readback reconciliation, and manual
-  clear testing remain in their later chunks.
+  Show review entry point.
+- Chunk 2 implements the outbound preview and archive-only save. Review of the
+  chunk is pending.
+- Confirmation, retry, readback reconciliation, and manual clear testing remain
+  in their later chunks.
 
 ## Preview and conflict behavior
 

@@ -58,7 +58,10 @@ type Props = ShowFormOptions & {
 		  }
 		| {
 				onUploaded?: never;
-				onSubmit: (request: CreateShowForm) => Promise<void>;
+				onSubmit: (
+					request: CreateShowForm,
+					generatedTitle: string,
+				) => Promise<"saved" | "preview">;
 		  }
 	);
 
@@ -86,6 +89,7 @@ export const ShowFormModal = ({
 	const [isTracklistOpen, setTracklistOpen] = useState(false);
 	const tracklistOpener = useRef<HTMLButtonElement>(null);
 	const uploaded = useRef<UploadedShowConfirmation | undefined>(undefined);
+	const closeAfterSubmit = useRef(true);
 	const [mixcloudConnected, setMixcloudConnected] = useState(false);
 	const {
 		image,
@@ -194,7 +198,9 @@ export const ShowFormModal = ({
 			throw new Error("Assigned tags must finish loading before saving.");
 		if (isDJsLoading || djsError !== undefined)
 			throw new Error("DJs must finish loading before submitting.");
-		await onSubmit(buildShowFormRequest(fields));
+		closeAfterSubmit.current =
+			(await onSubmit(buildShowFormRequest(fields), generatedTitle)) ===
+			"saved";
 	};
 	const tracklistField = (
 		<>
@@ -460,7 +466,9 @@ export const ShowFormModal = ({
 				onSubmit={submit}
 				onSubmitted={() => {
 					if (uploaded.current && onUploaded) onUploaded(uploaded.current);
-					else onClose();
+					else if (closeAfterSubmit.current) {
+						onClose();
+					}
 				}}
 				cancelLabel="Cancel"
 				isSubmitDisabled={

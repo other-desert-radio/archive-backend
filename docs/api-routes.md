@@ -421,9 +421,9 @@ The optional ID is request context, not a Show column.
 resolves the Mixcloud key from the linked import row and performs one individual
 read. It returns `{status:"unlinked"}` without an import link,
 `{status:"unavailable"}` when the linkage is ambiguous or the read fails, or
-`{status:"linked",importId,dataChanged,description?,tracklist?}`. The available
-details are stored on the import snapshot and may flag the row for review. The
-response is private and uses `Cache-Control: no-store`.
+`{status:"linked",importId,dataChanged,alias,tags,description?,tracklist?}`. The
+available details are stored on the import snapshot and may flag the row for
+review. The response is private and uses `Cache-Control: no-store`.
 `GET /api/admin/mixcloud-imports?id=<importId>` limits the existing import list
 response to one row for the review dialog.
 

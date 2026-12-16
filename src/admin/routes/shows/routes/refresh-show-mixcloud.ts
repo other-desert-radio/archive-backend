@@ -45,7 +45,12 @@ export const refreshShowMixcloudHandler =
 						return { status: "unavailable" } as const;
 					}
 					const details = await persistMixcloudDetails(transaction, cloudcast);
-					return { status: "linked", ...details } as const;
+					return {
+						status: "linked",
+						...details,
+						alias: cloudcast.name,
+						tags: cloudcast.tags.map(({ name }) => name),
+					} as const;
 				});
 			request.log.info(
 				{ showId, status: result.status },

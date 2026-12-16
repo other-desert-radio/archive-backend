@@ -541,3 +541,118 @@ test("opens Mixcloud review over the editor and preserves the draft", async ({
 		page.getByRole("button", { name: "Review Mixcloud changes" }),
 	).toBeFocused();
 });
+
+test("previews a description edit, restores the draft, and saves archive only", async ({
+	page,
+	request,
+	show,
+}) => {
+	let reads = 0;
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) => {
+		reads += 1;
+		return route.fulfill({
+			json: {
+				status: "linked",
+				dataChanged: false,
+				importId: 987,
+				alias: "Mixcloud alias",
+				tags: ["Remote tag"],
+			},
+		});
+	});
+	await openShowEditor(page, show.id);
+	const description = page.locator("#edit-show-description");
+	await description.fill("New description");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(
+		preview.getByRole("textbox", { name: "Mixcloud title" }),
+	).toHaveValue("Mixcloud alias");
+	await expect(
+		preview.getByText("New description", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByText("Current Mixcloud value unavailable.", { exact: true }),
+	).toBeVisible();
+	await expect(preview.getByRole("heading", { name: "Tags" })).toHaveCount(0);
+	await expect(preview.getByRole("heading", { name: "Tracklist" })).toHaveCount(
+		0,
+	);
+	expect(await loadShow(request, show.id)).toEqual(show);
+
+	await preview.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(description).toHaveValue("New description");
+	await expect(
+		page.getByRole("button", { name: "Save", exact: true }),
+	).toBeFocused();
+	await page.locator("#edit-show-title").fill("Archive title");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await preview.getByRole("button", { name: /Use suggested title/ }).click();
+	await expect(
+		preview.getByRole("textbox", { name: "Mixcloud title" }),
+	).toHaveValue(/Archive title/);
+	await preview
+		.getByRole("textbox", { name: "Mixcloud title" })
+		.fill("Different alias");
+	await preview.getByRole("button", { name: "Save archive only" }).click();
+	await expect(preview).toHaveCount(0);
+	expect(await loadShow(request, show.id)).toMatchObject({
+		title: "Archive title",
+		description: "<p>New description</p>",
+	});
+	expect(reads).toBe(1);
+});
+
+test("previews complete tag and tracklist replacements", async ({
+	page,
+	show,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: {
+				status: "linked",
+				dataChanged: false,
+				importId: 987,
+				alias: "Mixcloud alias",
+				tags: [show.title],
+				tracklist: [],
+			},
+		}),
+	);
+	const form = await openShowEditor(page, show.id);
+	await page.locator("#edit-show-tags").fill("New tag");
+	await form
+		.getByRole("button", { name: "Add tracklist", exact: true })
+		.click();
+	const editor = page.getByRole("dialog", { name: "Add tracklist" });
+	const first = editor.getByRole("group", { name: "Tracklist row 1" });
+	await first.getByLabel("type", { exact: true }).selectOption("chapter");
+	await first.getByLabel("chapter", { exact: true }).fill("Intro");
+	await first.getByLabel("timestamp").fill("0:00");
+	await editor
+		.getByRole("button", { name: "+ Add track", exact: true })
+		.click();
+	const second = editor.getByRole("group", { name: "Tracklist row 2" });
+	await second.getByLabel("artist", { exact: true }).fill("Artist");
+	await second.getByLabel("song", { exact: true }).fill("Song");
+	await editor.getByRole("button", { name: "Save", exact: true }).click();
+	await form.getByRole("button", { name: "Save", exact: true }).click();
+
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(preview.getByRole("region", { name: "Tags" })).toContainText(
+		show.title,
+	);
+	await expect(preview.getByRole("region", { name: "Tags" })).toContainText(
+		"New tag",
+	);
+	const rows = preview
+		.getByRole("table", { name: "Tracklist" })
+		.getByRole("row");
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(0)).toContainText(/Intro.*0:00/);
+	await expect(rows.nth(1)).toContainText(/Song.*Artist/);
+});

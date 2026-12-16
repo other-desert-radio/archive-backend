@@ -71,6 +71,8 @@ export type RefreshShowMixcloudResponse =
 			status: "linked";
 			importId: number;
 			dataChanged: boolean;
+			alias: string;
+			tags: string[];
 			description?: string;
 			tracklist?: ShowTracklistEntry[];
 	  };
