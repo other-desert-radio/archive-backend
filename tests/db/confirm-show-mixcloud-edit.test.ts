@@ -111,6 +111,7 @@ test.skipIf(!databaseUrl)(
 						.executeTakeFirstOrThrow()
 				).title;
 			let providerAccepts = false;
+			let unexpectedWriteResponse = false;
 			let connected = true;
 			let actingUserId = "editor";
 			const secret = "mixcloud-edit-integration-signing-secret";
@@ -151,7 +152,9 @@ test.skipIf(!databaseUrl)(
 							}
 							failNextRead = failReadback;
 							checkSnapshotLock = true;
-							return Response.json({ result: { success: true, key } });
+							return unexpectedWriteResponse
+								? Response.json({ success: true })
+								: Response.json({ result: { success: true, key } });
 						}
 						if (checkSnapshotLock) {
 							checkSnapshotLock = false;
@@ -415,6 +418,18 @@ test.skipIf(!databaseUrl)(
 				status: "confirmed",
 			});
 
+			remoteTitle = "Opening alias for unexpected response";
+			failReadback = false;
+			unexpectedWriteResponse = true;
+			await persistMixcloudEntry(database, await client.getCloudcast(key));
+			const unexpected = await confirm(remoteTitle);
+			expect(unexpected.json()).toEqual({
+				status: "saved",
+				mixcloud: { status: "confirmed" },
+			});
+			expect((await readImport()).name).toBe(requestedAlias);
+			expect(writes).toHaveLength(4);
+
 			connected = false;
 			remoteTitle = "Alias while disconnected";
 			const disconnected = await confirm(remoteTitle, {
@@ -426,7 +441,7 @@ test.skipIf(!databaseUrl)(
 				mixcloud: { status: "failed" },
 			});
 			expect(await loadTitle()).toBe("Saved while disconnected");
-			expect(writes).toHaveLength(3);
+			expect(writes).toHaveLength(4);
 		} finally {
 			await app.close();
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(

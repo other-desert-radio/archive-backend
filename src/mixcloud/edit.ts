@@ -10,7 +10,7 @@ export type MixcloudEdit = {
 	tracklist?: readonly ShowTracklistEntry[] | undefined;
 };
 
-export type MixcloudEditResult =
+export type MixcloudEditResult = (
 	| { success: true; key: string; providerStatus: number }
 	| {
 			success: false;
@@ -24,7 +24,24 @@ export type MixcloudEditResult =
 				| "unexpected_response";
 			providerStatus?: number | undefined;
 			retryAfter?: string | undefined;
-	  };
+	  }
+) & { response?: MixcloudEditResponse };
+
+type MixcloudEditResponse = {
+	contentType:
+		| "application/json"
+		| "text/html"
+		| "text/plain"
+		| "other"
+		| "missing";
+	validJson: boolean;
+	hasResult: boolean;
+	topLevelSuccess?: boolean;
+	resultSuccess?: boolean;
+	hasResultKey: boolean;
+	resultKeyMatches: boolean;
+	hasError: boolean;
+};
 
 export const editMixcloudCloudcast = async (
 	accessToken: string,
@@ -107,7 +124,36 @@ export const editMixcloudCloudcast = async (
 			? String(data.error.retry_after)
 			: undefined;
 
-		return match({
+		const contentType = response.headers
+			.get("content-type")
+			?.split(";", 1)[0]
+			?.trim()
+			.toLowerCase();
+		const diagnostics: MixcloudEditResponse = {
+			contentType: isMatching(
+				P.union("application/json", "text/html", "text/plain"),
+				contentType,
+			)
+				? contentType
+				: contentType === undefined
+					? "missing"
+					: "other",
+			validJson: data !== undefined,
+			hasResult: isMatching({ result: P.nonNullable }, data),
+			...(isMatching({ success: P.boolean }, data)
+				? { topLevelSuccess: data.success }
+				: {}),
+			...(isMatching({ result: { success: P.boolean } }, data)
+				? { resultSuccess: data.result.success }
+				: {}),
+			hasResultKey: isMatching({ result: { key: P.string } }, data),
+			resultKeyMatches: isMatching({ result: { key } }, data),
+			hasError:
+				isMatching({ error: P.nonNullable }, data) ||
+				isMatching({ result: { error: P.nonNullable } }, data),
+		};
+
+		const outcome = match({
 			providerStatus,
 			hasRetry: retryHeader !== null || retry !== undefined,
 			ok: response.ok,
@@ -155,6 +201,7 @@ export const editMixcloudCloudcast = async (
 				reason: "unexpected_response",
 				providerStatus,
 			}));
+		return { ...outcome, response: diagnostics };
 	} catch (error) {
 		if (isMatching({ name: "TimeoutError" }, error)) {
 			return { success: false, reason: "timeout", providerStatus };

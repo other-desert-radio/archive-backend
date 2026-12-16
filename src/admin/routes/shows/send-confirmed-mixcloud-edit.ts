@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import type { FastifyBaseLogger } from "fastify";
 import { sql } from "kysely";
 import type {
 	MixcloudClient,
@@ -66,6 +67,7 @@ export const sendConfirmedMixcloudEdit = async (
 	confirmed: ConfirmedShowMixcloudEdit,
 	client: MixcloudClient | undefined,
 	token: string | undefined,
+	logger: FastifyBaseLogger,
 ): Promise<RetryShowMixcloudEditResponse["status"]> =>
 	database.transaction().execute(async (transaction) => {
 		const { showId, importId, key, revision, observed, edit } = confirmed;
@@ -156,7 +158,21 @@ export const sendConfirmedMixcloudEdit = async (
 			delete pending[field];
 		}
 		const outcome = await client.editCloudcast(token, key, pending);
-		if (!outcome.success) {
+		logger.info(
+			{
+				showId,
+				providerStatus: outcome.providerStatus,
+				reason: outcome.success ? undefined : outcome.reason,
+				response: outcome.response,
+			},
+			"[Show Mixcloud Edit] provider response",
+		);
+		// An unexpected response or timeout can occur after Mixcloud applied the edit.
+		if (
+			!outcome.success &&
+			outcome.reason !== "unexpected_response" &&
+			outcome.reason !== "timeout"
+		) {
 			return "failed";
 		}
 		const readback = await client.getCloudcast(key).catch(() => undefined);

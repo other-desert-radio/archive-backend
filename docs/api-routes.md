@@ -433,8 +433,11 @@ The server resolves the provider key and acting editor's connection. A changed
 selected value returns `{status:"conflict",current,fields}` for reconfirmation
 before an archive write. Changing an unavailable field requires explicit
 confirmation. A committed archive save returns `{status:"saved",mixcloud}` with
-a separate provider acceptance or failure outcome. The provider edit starts
-after the archive transaction commits.
+a separate confirmed, unconfirmed, or failed Mixcloud outcome. The provider edit
+starts after the archive commits. A timeout or unexpected response triggers
+readback because Mixcloud may already have applied the edit. The edit log
+records the provider status and response shape without saving the response body
+or credentials.
 
 `POST /api/admin/shows/retry-mixcloud-edit` accepts `{token}` from a failed
 confirmation. The signed token expires after 15 minutes and binds the acting

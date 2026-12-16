@@ -46,6 +46,7 @@ export const retryShowMixcloudEditHandler =
 				saved,
 				integration?.client,
 				token,
+				request.log,
 			).catch(() => "failed" as const);
 			request.log.info(
 				{ showId: saved.showId, status },

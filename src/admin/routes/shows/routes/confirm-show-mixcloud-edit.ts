@@ -154,6 +154,7 @@ export const confirmShowMixcloudEditHandler =
 				confirmed,
 				integration?.client,
 				token,
+				request.log,
 			).catch(() => "failed" as const);
 
 			request.log.info({ showId, status }, "[Show Mixcloud Edit] finished");
