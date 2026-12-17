@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
+import Fastify from "fastify";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import type { MixcloudCloudcast } from "../../src/admin/routes/mixcloud-imports/index.js";
 import {
 	persistMixcloud,
+	persistMixcloudDetails,
 	persistMixcloudEntry,
 } from "../../src/admin/routes/mixcloud-imports/persist-mixcloud.js";
+import { showRoutes } from "../../src/admin/routes/shows/index.js";
 import { up as createShows } from "../../src/db/migrations/0002_create_shows_table.js";
 import { up as createImports } from "../../src/db/migrations/0018_create_mixcloud_import_table.js";
 import { up as addMetadata } from "../../src/db/migrations/0019_add_mixcloud_source_metadata.js";
@@ -15,7 +18,9 @@ import { up as addSourceTags } from "../../src/db/migrations/0025_add_mixcloud_s
 import { up as dropTagKeys } from "../../src/db/migrations/0026_drop_mixcloud_tag_keys.js";
 import { up as addRefreshState } from "../../src/db/migrations/0052_add_mixcloud_refresh_state.js";
 import { up as addExclusion } from "../../src/db/migrations/0053_add_mixcloud_import_exclusion.js";
+import { up as addDetails } from "../../src/db/migrations/0054_add_mixcloud_import_details.js";
 import type { Database } from "../../src/db/types.js";
+import { createMixcloudClient } from "../../src/mixcloud/index.js";
 import {
 	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
@@ -23,7 +28,7 @@ import {
 
 const databaseUrl = process.env.MIXCLOUD_MIGRATION_TEST_DATABASE_URL;
 const entry: MixcloudCloudcast = {
-	key: "/source/",
+	key: "/odr/source/",
 	url: "https://www.mixcloud.com/source/",
 	name: "Source show",
 	created_time: "2026-09-01T12:00:00Z",
@@ -31,7 +36,10 @@ const entry: MixcloudCloudcast = {
 	play_count: 0,
 	slug: "source",
 	audio_length: 3600,
-	pictures: { large: "small.jpg", "1024wx1024h": "large.jpg" },
+	pictures: {
+		large: "https://example.test/small.jpg",
+		"1024wx1024h": "https://example.test/large.jpg",
+	},
 	tags: [
 		{ key: "/a/", url: "https://example.test/a", name: "A" },
 		{ key: "/b/", url: "https://example.test/b", name: "B" },
@@ -56,6 +64,7 @@ test.skipIf(!databaseUrl)(
 				.selectAll()
 				.where("key", "=", entry.key)
 				.executeTakeFirstOrThrow();
+		const app = Fastify();
 		try {
 			await sql`CREATE SCHEMA ${sql.id(schema)}`.execute(db);
 			await createShows(db);
@@ -71,6 +80,7 @@ test.skipIf(!databaseUrl)(
 			await dropTagKeys(db);
 			await addRefreshState(db);
 			await addExclusion(db);
+			await addDetails(db);
 			await persistMixcloudEntry(db, entry);
 			await persistMixcloudEntry(db, { ...entry, key: "/missing-later/" });
 			const first = await read();
@@ -91,8 +101,8 @@ test.skipIf(!databaseUrl)(
 				url: entry.url,
 				name: entry.name,
 				duration: 3600,
-				image_small: "small.jpg",
-				image_large: "large.jpg",
+				image_small: "https://example.test/small.jpg",
+				image_large: "https://example.test/large.jpg",
 				mixcloud_tags: [
 					{ key: "/a/", name: "A", url: "https://example.test/a" },
 					{ key: "/b/", name: "B", url: "https://example.test/b" },
@@ -145,6 +155,74 @@ test.skipIf(!databaseUrl)(
 				play_count: 500,
 			});
 			expect((await read()).data_changed).toBe(false);
+			let readFails = false;
+			let readCount = 0;
+			const client = createMixcloudClient(
+				{
+					clientId: "test",
+					clientSecret: "test",
+					redirectUri: "http://localhost/callback",
+					tokenEncryptionKey: Buffer.alloc(32),
+				},
+				{
+					fetcher: async (url) => {
+						expect(url.pathname).toBe(entry.key);
+						readCount += 1;
+						if (readFails) {
+							return new Response(null, { status: 404 });
+						}
+						return Response.json({
+							...entry,
+							description: "Opening description",
+							sections: [
+								{ section_type: "chapter", chapter: "Intro", start_time: 0 },
+							],
+						});
+					},
+				},
+			);
+			await app.register(showRoutes(db, { client, store: {} as never }));
+			const refresh = (id: number) =>
+				app.inject({
+					method: "POST",
+					url: "/shows/refresh-mixcloud",
+					payload: { id },
+				});
+			expect((await refresh(showId + 1)).json()).toEqual({
+				status: "unlinked",
+			});
+			expect(readCount).toBe(0);
+			readFails = true;
+			expect((await refresh(showId)).json()).toEqual({ status: "unavailable" });
+			expect((await read()).remote_description).toBeNull();
+			readFails = false;
+			const response = await refresh(showId);
+			expect(response.statusCode).toBe(200);
+			expect(response.json()).toMatchObject({
+				status: "linked",
+				dataChanged: false,
+				description: "Opening description",
+				tracklist: [{ chapter: "Intro", start_time: 0 }],
+			});
+			expect(readCount).toBe(2);
+			await persistMixcloudEntry(db, entry);
+			expect(await read()).toMatchObject({
+				remote_description: "Opening description",
+				remote_tracklist: [{ chapter: "Intro", start_time: 0 }],
+			});
+			expect(
+				await persistMixcloudDetails(db, {
+					...entry,
+					description: "",
+					sections: [],
+				}),
+			).toMatchObject({ dataChanged: true, description: "", tracklist: [] });
+			await persistMixcloudDetails(db, entry);
+			expect(await read()).toMatchObject({
+				data_changed: true,
+				remote_description: "",
+				remote_tracklist: [],
+			});
 			for (const changed of [
 				{ ...entry, name: "Changed" },
 				{ ...entry, url: "https://example.test/new" },
@@ -280,6 +358,7 @@ test.skipIf(!databaseUrl)(
 				decodeMixcloudEntry(matchedEntry) ?? {},
 			);
 		} finally {
+			await app.close();
 			await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
 			await db.destroy();
 		}

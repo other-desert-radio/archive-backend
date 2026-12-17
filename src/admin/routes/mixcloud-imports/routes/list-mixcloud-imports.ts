@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
+import { isDatabaseId } from "../../../../utils/index.js";
 import type { TypedDatabase } from "../../types.js";
 import { decodedDjsExist } from "../dj-match-expressions.js";
 import type {
@@ -16,8 +17,13 @@ export const listMixcloudImportsHandler =
 		request.log.info(
 			"[Mixcloud Imports] loading -- /api/admin/mixcloud-imports",
 		);
+		const { id } = request.query;
+		const importId = id === undefined ? undefined : Number(id);
+		if (importId !== undefined && !isDatabaseId(importId)) {
+			return reply.code(400).send({ error: "Validation error" });
+		}
 		try {
-			const rows = await database
+			const query = database
 				.selectFrom("mixcloud_import")
 				.leftJoin("shows", "shows.id", "mixcloud_import.show_id")
 				.select([
@@ -33,6 +39,8 @@ export const listMixcloudImportsHandler =
 					"mixcloud_import.mixcloud_tags",
 					"mixcloud_import.url",
 					"mixcloud_import.name",
+					"mixcloud_import.remote_description",
+					"mixcloud_import.remote_tracklist",
 					"mixcloud_import.created_time",
 					"mixcloud_import.derived_title",
 					"mixcloud_import.derived_date",
@@ -63,8 +71,11 @@ export const listMixcloudImportsHandler =
 					).as("linked_tags"),
 				])
 				.select(decodedDjsExist)
-				.orderBy("mixcloud_import.id")
-				.execute();
+				.orderBy("mixcloud_import.id");
+			const rows = await (importId === undefined
+				? query
+				: query.where("mixcloud_import.id", "=", importId)
+			).execute();
 			const result: MixcloudImportAdminRow[] = rows.map((row) => ({
 				id: row.id,
 				...(row.special_id == null ? {} : { special_id: row.special_id }),
@@ -77,6 +88,12 @@ export const listMixcloudImportsHandler =
 				key: row.key,
 				...(row.url === null ? {} : { url: row.url }),
 				...(row.name === null ? {} : { name: row.name }),
+				...(row.remote_description == null
+					? {}
+					: { remote_description: row.remote_description }),
+				...(row.remote_tracklist == null
+					? {}
+					: { remote_tracklist: row.remote_tracklist }),
 				...(row.created_time === null
 					? {}
 					: { created_time: row.created_time.toISOString() }),

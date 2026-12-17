@@ -43,7 +43,7 @@ test("sends only supplied metadata as multipart form fields", async () => {
 				{ artist: "Artist", song: "Song", start_time: 12 },
 			],
 		}),
-	).toEqual({ success: true, key, providerStatus: 200 });
+	).toMatchObject({ success: true, key, providerStatus: 200 });
 });
 
 test("rejects invalid edits and explicit clears before sending a request", async () => {
@@ -64,12 +64,10 @@ test("rejects invalid edits and explicit clears before sending a request", async
 		success: false,
 		reason: "invalid_input",
 	});
-	for (const edit of [{ description: "" }, { tags: [] }, { tracklist: [] }]) {
-		expect(await client.editCloudcast(token, key, edit)).toEqual({
-			success: false,
-			reason: "unsupported_clear",
-		});
-	}
+	expect(await client.editCloudcast(token, key, { tracklist: [] })).toEqual({
+		success: false,
+		reason: "unsupported_clear",
+	});
 });
 
 test("classifies provider failures without returning response bodies", async () => {
@@ -104,7 +102,7 @@ test("classifies provider failures without returning response bodies", async () 
 		});
 		expect(
 			await client.editCloudcast(token, key, { description: "Notes" }),
-		).toEqual({
+		).toMatchObject({
 			success: false,
 			reason,
 			providerStatus: response.status,
@@ -128,4 +126,62 @@ test("distinguishes timeouts from other transport failures", async () => {
 			reason,
 		});
 	}
+});
+
+test("describes an unexpected response without retaining provider values", async () => {
+	const client = createMixcloudClient(config, {
+		fetcher: async () =>
+			Response.json({
+				success: true,
+				result: { key: token },
+				access_token: token,
+			}),
+	});
+	const result = await client.editCloudcast(token, key, { title: "Title" });
+	expect(result).toEqual({
+		success: false,
+		reason: "unexpected_response",
+		providerStatus: 200,
+		response: {
+			contentType: "application/json",
+			validJson: true,
+			hasResult: true,
+			topLevelSuccess: true,
+			hasResultKey: true,
+			resultKeyMatches: false,
+			hasError: false,
+		},
+	});
+	expect(JSON.stringify(result)).not.toContain(token);
+});
+
+test("sends an explicit empty description to clear it", async () => {
+	const client = createMixcloudClient(config, {
+		fetcher: async (_url, { body }) => {
+			if (!(body instanceof FormData)) {
+				throw new Error("Expected multipart");
+			}
+			expect([...body]).toEqual([["description", ""]]);
+			return Response.json({ result: { success: true, key } });
+		},
+	});
+	expect(
+		await client.editCloudcast(token, key, { description: "" }),
+	).toMatchObject({ success: true, key });
+});
+
+test("sends an explicit empty tag field when removing the last tag", async () => {
+	const client = createMixcloudClient(config, {
+		fetcher: async (_url, { body }) => {
+			if (!(body instanceof FormData)) {
+				throw new Error("Expected multipart");
+			}
+			expect([...body]).toEqual([["tags-0-tag", ""]]);
+			return Response.json({ result: { success: true, key } });
+		},
+	});
+	expect(await client.editCloudcast(token, key, { tags: [] })).toMatchObject({
+		success: true,
+		key,
+	});
 });

@@ -1,4 +1,5 @@
 import { P } from "ts-pattern";
+import { isShowTracklistEntry } from "./show-tracklist.js";
 
 /** Source values seen by the reviewer, excluding mutable archive relationships. */
 export const MixcloudReviewSourcePattern = {
@@ -6,6 +7,8 @@ export const MixcloudReviewSourcePattern = {
 	show_id: P.number.int().positive(),
 	url: P.optional(P.string),
 	name: P.optional(P.string),
+	remote_description: P.optional(P.string),
+	remote_tracklist: P.optional(P.array(P.when(isShowTracklistEntry))),
 	created_time: P.optional(P.string),
 	duration: P.optional(P.number),
 	image_small: P.optional(P.string),
@@ -31,6 +34,8 @@ export const mixcloudReviewSource = (
 	show_id: row.show_id,
 	url: row.url,
 	name: row.name,
+	remote_description: row.remote_description,
+	remote_tracklist: row.remote_tracklist,
 	created_time: row.created_time,
 	duration: row.duration,
 	image_small: row.image_small,

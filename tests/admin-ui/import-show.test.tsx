@@ -67,12 +67,17 @@ test("DJ names resolve only unique exact matches and deduplicate IDs", () => {
 	).toEqual({ selected: [1], unmatched: ["Ambiguous", "Missing"] });
 });
 
-test("review initialization retains the linked Special while using latest source fields", () => {
+test("review initialization retains the linked title and Special alongside source metadata", () => {
 	expect(
-		initialImportValues({ ...row, show_id: 9, special_id: 3 }),
+		initialImportValues({
+			...row,
+			show_id: 9,
+			show_name: "Archive title",
+			special_id: 3,
+		}),
 	).toMatchObject({
 		special_id: 3,
-		title: "Suggested",
+		title: "Archive title",
 		mixcloud_image_large: row.image_large,
 	});
 	expect(initialImportValues({ ...row, show_id: 9 }).special_id).toBeNull();

@@ -120,6 +120,12 @@ export type MixcloudImportTable = {
 	id: Generated<number>;
 	createdAt: Generated<Date>;
 	key: string;
+	remote_description: ColumnType<string | null, string | null | undefined>;
+	remote_tracklist: ColumnType<
+		ShowTracklistEntry[] | null,
+		string | null | undefined,
+		string | null
+	>;
 	mixcloud_tags: ColumnType<
 		{ key: string; name: string; url: string }[] | null,
 		string | null | undefined,

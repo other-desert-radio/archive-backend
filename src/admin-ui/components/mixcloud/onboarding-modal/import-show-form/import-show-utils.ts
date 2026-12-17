@@ -10,7 +10,10 @@ export const initialImportValues = (
 	row: MixcloudImportAdminRow,
 ): ShowFormValues => ({
 	...(row.show_id === undefined ? {} : { special_id: row.special_id ?? null }),
-	title: row.derived_title ?? row.name ?? "",
+	title:
+		row.show_id === undefined
+			? (row.derived_title ?? row.name ?? "")
+			: (row.show_name ?? ""),
 	date:
 		row.derived_date === undefined
 			? ""

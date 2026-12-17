@@ -25,8 +25,41 @@ export const MixcloudSourceData = ({
 			? `${created.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })} ${created.toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase()}`
 			: undefined;
 	const values = [
-		["name", formatMissing(row.name)],
+		[row.show_id === undefined ? "name" : "Alias", formatMissing(row.name)],
 		["created", formatMissing(createdLabel)],
+		...(row.show_id === undefined
+			? []
+			: ([
+					[
+						"Description",
+						row.remote_description === ""
+							? "Empty"
+							: formatMissing(row.remote_description),
+					],
+					[
+						"Tracklist",
+						row.remote_tracklist === undefined ? (
+							formatMissing(undefined)
+						) : row.remote_tracklist.length === 0 ? (
+							"Empty"
+						) : (
+							<span key="source-tracklist" className={styles.tracklist}>
+								{row.remote_tracklist
+									.map((entry) => {
+										const time =
+											entry.start_time === null
+												? ""
+												: `${formatDuration(entry.start_time)} `;
+										return (
+											time +
+											(entry.chapter ?? `${entry.artist} – ${entry.song}`)
+										);
+									})
+									.join("\n")}
+							</span>
+						),
+					],
+				] as const)),
 		[
 			"url",
 			row.url && /^https?:\/\//i.test(row.url) ? (

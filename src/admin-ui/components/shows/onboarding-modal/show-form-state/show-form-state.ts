@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ShowTracklistEntry } from "../../../../../db/types.js";
 import {
 	hasFormChanges,
@@ -37,14 +37,43 @@ const tracklistSnapshot = (entries: ShowTracklistEntry[] | undefined) =>
 		),
 	);
 
+// Compare tag titles: source metadata is retained for import, not dirty state.
+const comparableFields = (fields: ShowFormValues) => ({
+	...fields,
+	description: fields.description,
+	special_id: String(fields.special_id ?? ""),
+	tracklist: tracklistSnapshot(fields.tracklist),
+	tags: fields.tags.map(({ title }) => title),
+});
+
 /**
  * Keeps editable values and the opening baseline together for every Show form.
  * Initial values are captured on mount; remount to start a different Show draft.
  * Reverting edits clears dirty state, including relationship and tag-draft edits.
  */
-export const useShowFormState = (initialValues: ShowFormValues) => {
+export const useShowFormState = (
+	initialValues: ShowFormValues,
+	reviewedValues?: ShowFormValues,
+) => {
 	const baseline = useRef(initialValues);
 	const [fields, setFields] = useState(initialValues);
+	useEffect(() => {
+		if (reviewedValues === undefined) {
+			return;
+		}
+		const previous = comparableFields(baseline.current);
+		baseline.current = reviewedValues;
+		setFields((draft) => {
+			const current = comparableFields(draft);
+			const merged = { ...reviewedValues };
+			for (const key of Object.keys(current) as (keyof ShowFormValues)[]) {
+				if (hasFormChanges({ [key]: current[key] }, { [key]: previous[key] })) {
+					Object.assign(merged, { [key]: draft[key] });
+				}
+			}
+			return merged;
+		});
+	}, [reviewedValues]);
 	/**
 	 * Adds asynchronously resolved opening relationships to both the draft and its
 	 * baseline, preserving other edits. Repeated additions deduplicate selections.
@@ -70,20 +99,9 @@ export const useShowFormState = (initialValues: ShowFormValues) => {
 		addOpeningRelationships,
 		fields,
 		setFields,
-		// Compare tag titles: source metadata is retained for import, not dirty state.
 		hasUnsavedChanges: hasFormChanges(
-			{
-				...fields,
-				special_id: String(fields.special_id ?? ""),
-				tracklist: tracklistSnapshot(fields.tracklist),
-				tags: fields.tags.map(({ title }) => title),
-			},
-			{
-				...baseline.current,
-				special_id: String(baseline.current.special_id ?? ""),
-				tracklist: tracklistSnapshot(baseline.current.tracklist),
-				tags: baseline.current.tags.map(({ title }) => title),
-			},
+			comparableFields(fields),
+			comparableFields(baseline.current),
 		),
 	};
 };

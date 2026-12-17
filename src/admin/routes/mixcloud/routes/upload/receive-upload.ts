@@ -8,6 +8,7 @@ import { parseFile } from "music-metadata";
 import sharp from "sharp";
 import { isMatching, P } from "ts-pattern";
 
+import { isDatabaseId } from "../../../../../utils/index.js";
 import { isShowTracklistEntry } from "../../../../../utils/show-tracklist.js";
 
 const maxMP3Bytes = 4_000_000_000;
@@ -171,8 +172,7 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 		fields.special_id === undefined ? undefined : Number(fields.special_id);
 	if (
 		fields.special_id !== undefined &&
-		(!/^[1-9]\d*$/.test(fields.special_id) ||
-			!isMatching(P.number.int().between(1, 2_147_483_647), special_id))
+		(!/^[1-9]\d*$/.test(fields.special_id) || !isDatabaseId(special_id))
 	)
 		return reject("invalid_special");
 	let djs: unknown;

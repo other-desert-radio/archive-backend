@@ -4,6 +4,7 @@ import type {
 	RefreshMixcloudResponse,
 	ReviewMixcloudImportRequest,
 } from "../../admin/routes/mixcloud-imports/index.js";
+import type { RefreshShowMixcloudResponse } from "../../admin/routes/shows/index.js";
 import { apiFetch } from "./api-fetch.js";
 import type { ShowsAdminRow } from "./shows.js";
 
@@ -129,4 +130,37 @@ export const reviewMixcloudImport = async (
 			),
 		);
 	return await response.json();
+};
+
+export const refreshShowMixcloud = async (
+	id: number,
+	signal?: AbortSignal,
+): Promise<RefreshShowMixcloudResponse> => {
+	const response = await apiFetch("/api/admin/shows/refresh-mixcloud", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ id }),
+		...(signal === undefined ? {} : { signal }),
+	});
+	if (!response.ok) {
+		throw new Error("Unable to refresh linked Mixcloud show");
+	}
+	return await response.json();
+};
+
+export const loadMixcloudImportForReview = async (
+	id: number,
+	signal: AbortSignal,
+): Promise<MixcloudImportAdminRow> => {
+	const response = await apiFetch(`/api/admin/mixcloud-imports?id=${id}`, {
+		signal,
+	});
+	if (!response.ok) {
+		throw new Error("Unable to load Mixcloud review");
+	}
+	const [row]: MixcloudImportAdminRow[] = await response.json();
+	if (!row?.data_changed || row.show_id === undefined) {
+		throw new Error("Mixcloud changes are no longer available for review");
+	}
+	return row;
 };

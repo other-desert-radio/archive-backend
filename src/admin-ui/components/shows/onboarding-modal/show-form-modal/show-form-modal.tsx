@@ -44,11 +44,14 @@ export type ShowFormOptions = {
 };
 type Props = ShowFormOptions & {
 	initialValues: ShowFormValues;
+	reviewedValues?: ShowFormValues;
 	unresolvedTagIds?: number[];
 	title: string;
 	idPrefix: string;
 	submitLabel?: string;
 	submittingLabel?: string;
+	isCovered?: boolean;
+	subheading?: ReactNode;
 } & (
 		| {
 				onUploaded: (upload: UploadedShowConfirmation) => void;
@@ -56,7 +59,10 @@ type Props = ShowFormOptions & {
 		  }
 		| {
 				onUploaded?: never;
-				onSubmit: (request: CreateShowForm) => Promise<void>;
+				onSubmit: (
+					request: CreateShowForm,
+					generatedTitle: string,
+				) => Promise<"saved" | "preview">;
 		  }
 	);
 
@@ -64,11 +70,14 @@ type Props = ShowFormOptions & {
 export const ShowFormModal = ({
 	onUploaded,
 	initialValues,
+	reviewedValues,
 	unresolvedTagIds = [],
 	title: modalTitle,
 	idPrefix,
 	submitLabel,
 	submittingLabel,
+	isCovered,
+	subheading,
 	djs,
 	isDJsLoading,
 	djsError,
@@ -77,11 +86,12 @@ export const ShowFormModal = ({
 	onSubmit,
 }: Props) => {
 	const { addOpeningRelationships, fields, setFields, hasUnsavedChanges } =
-		useShowFormState(initialValues);
+		useShowFormState(initialValues, reviewedValues);
 	const specialOptions = useSpecialOptions();
 	const [isTracklistOpen, setTracklistOpen] = useState(false);
 	const tracklistOpener = useRef<HTMLButtonElement>(null);
 	const uploaded = useRef<UploadedShowConfirmation | undefined>(undefined);
+	const closeAfterSubmit = useRef(true);
 	const [mixcloudConnected, setMixcloudConnected] = useState(false);
 	const {
 		image,
@@ -110,7 +120,8 @@ export const ShowFormModal = ({
 	const setDescription = (description: string) => {
 		setFields((current) => {
 			const { description: _description, ...rest } = current;
-			return description === "" && initialValues.description === undefined
+			return description === "" &&
+				(reviewedValues ?? initialValues).description === undefined
 				? rest
 				: { ...current, description };
 		});
@@ -123,9 +134,20 @@ export const ShowFormModal = ({
 	useEffect(() => {
 		onRetryDJs();
 	}, [onRetryDJs]);
+	useEffect(() => {
+		if (reviewedValues !== undefined) {
+			setPendingTagIds([]);
+			loadTagOptions();
+		}
+	}, [reviewedValues, loadTagOptions]);
 	// Resolve missing opening tags without resetting metadata or any typed draft.
 	useEffect(() => {
-		if (pendingTagIds.length === 0 || isTagsLoading || tagsError !== undefined)
+		if (
+			reviewedValues !== undefined ||
+			pendingTagIds.length === 0 ||
+			isTagsLoading ||
+			tagsError !== undefined
+		)
 			return;
 		const resolved = tagOptions.filter((tag) => pendingTagIds.includes(tag.id));
 		if (resolved.length === 0) return;
@@ -135,6 +157,7 @@ export const ShowFormModal = ({
 			current.filter((id) => !resolved.some((tag) => tag.id === id)),
 		);
 	}, [
+		reviewedValues,
 		pendingTagIds,
 		tagOptions,
 		isTagsLoading,
@@ -190,7 +213,9 @@ export const ShowFormModal = ({
 			throw new Error("Assigned tags must finish loading before saving.");
 		if (isDJsLoading || djsError !== undefined)
 			throw new Error("DJs must finish loading before submitting.");
-		await onSubmit(buildShowFormRequest(fields));
+		closeAfterSubmit.current =
+			(await onSubmit(buildShowFormRequest(fields), generatedTitle)) ===
+			"saved";
 	};
 	const tracklistField = (
 		<>
@@ -443,18 +468,22 @@ export const ShowFormModal = ({
 					image !== undefined ||
 					mixcloudTitleOverride !== undefined
 				}
-				isCovered={imageCandidate !== undefined || isTracklistOpen}
+				isCovered={isCovered || imageCandidate !== undefined || isTracklistOpen}
 				title={modalTitle}
 				subheading={
 					isNewShow ? (
 						<MixcloudConnectionBanner onConnected={setMixcloudConnected} />
-					) : undefined
+					) : (
+						subheading
+					)
 				}
 				onClose={onClose}
 				onSubmit={submit}
 				onSubmitted={() => {
 					if (uploaded.current && onUploaded) onUploaded(uploaded.current);
-					else onClose();
+					else if (closeAfterSubmit.current) {
+						onClose();
+					}
 				}}
 				cancelLabel="Cancel"
 				isSubmitDisabled={

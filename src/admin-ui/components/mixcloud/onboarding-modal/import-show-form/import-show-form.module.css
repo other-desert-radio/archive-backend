@@ -44,41 +44,11 @@
 	border-color: #999;
 }
 
-.exclusion {
-	grid-column: 1 / -1;
-	display: flex;
-	align-items: flex-start;
-	gap: 12px;
-	cursor: pointer;
-}
-.exclusion input {
-	appearance: none;
-	display: grid;
-	place-content: center;
-	width: 18px;
-	height: 18px;
-	padding: 0;
-	border: 1px solid #000;
-	border-radius: 0;
-	background: #fff;
-	cursor: pointer;
-	flex: 0 0 auto;
-	margin-top: 4px;
-}
 .exclusionHelp {
 	color: #555;
 	display: block;
 	font-size: var(--modal-helper-size);
 	margin-top: 4px;
-}
-
-.exclusion input:checked::after {
-	content: "";
-	width: 9px;
-	height: 5px;
-	border-left: 2px solid #000;
-	border-bottom: 2px solid #000;
-	transform: translateY(-1px) rotate(-45deg);
 }
 
 .importFields {
@@ -96,4 +66,9 @@
 	filter: grayscale(1);
 	opacity: 0.5;
 	pointer-events: none;
+}
+
+.aliasAction {
+	grid-column: 1 / -1;
+	justify-self: start;
 }

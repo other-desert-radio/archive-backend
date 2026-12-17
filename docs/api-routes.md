@@ -417,6 +417,41 @@ writes, preserving the import timestamp. Concurrent requests serialize to one
 creation. Unexpected failures roll back every write and return generic `500`.
 The optional ID is request context, not a Show column.
 
+`POST /api/admin/shows/refresh-mixcloud` accepts `{id}` for an archive show. It
+resolves the Mixcloud key from the linked import row and performs one individual
+read. It returns `{status:"unlinked"}` without an import link,
+`{status:"unavailable"}` when the linkage is ambiguous or the read fails, or
+`{status:"linked",importId,dataChanged,alias,tags,description?,tracklist?}`. The
+available details are stored on the import snapshot and may flag the row for
+review. The response is private and uses `Cache-Control: no-store`.
+`GET /api/admin/mixcloud-imports?id=<importId>` limits the existing import list
+response to one row for the review dialog.
+
+`POST /api/admin/shows/confirm-mixcloud-edit` accepts the archive draft, the
+linked import ID, the remote values seen in preview, and the selected changes.
+The server resolves the provider key and acting editor's connection. A changed
+selected value returns `{status:"conflict",current,fields}` for reconfirmation
+before an archive write. Changing an unavailable field requires explicit
+confirmation. A committed archive save returns `{status:"saved",mixcloud}` with
+a separate confirmed, unconfirmed, or failed Mixcloud outcome. The provider edit
+starts after the archive commits. A timeout or unexpected response triggers
+readback because Mixcloud may already have applied the edit. The edit log
+records the provider status and response shape without saving the response body
+or credentials.
+
+`POST /api/admin/shows/retry-mixcloud-edit` accepts `{token}` from a failed
+confirmation. The signed token expires after 15 minutes and binds the acting
+editor, linked cloudcast, committed show row version, and confirmed payload.
+Retry checks which values are already visible before sending any remaining
+fields. It returns `{status:"confirmed"}`, `{status:"failed"}`,
+`{status:"unconfirmed"}`, or `{status:"stale"}` when the token expires or the
+archive revision, linkage, or selected remote values changed. Invalid tokens and
+tokens issued to another editor return `400`. The editor dialog offers Retry for
+failed edits. For unconfirmed edits it sends `{token,checkOnly:true}` to compare
+the submitted fields with one fresh read and report expected and returned
+values. The check sends no provider edit and saves no archive draft. It can
+reconcile confirmed fields in the import snapshot.
+
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and
 transactional persistence. Editing replaces all editable metadata, DJ links, and

@@ -488,3 +488,375 @@ test("upload description reverting clears dirty state", async ({ page }) => {
 	await expect(page.getByRole("alertdialog")).toBeHidden();
 	await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("opens Mixcloud review over the editor and merges the saved review into the draft", async ({
+	page,
+	request,
+	show,
+	dj,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: {
+				status: "linked",
+				dataChanged: true,
+				importId: 987,
+				alias: "Mixcloud alias",
+				tags: [],
+			},
+		}),
+	);
+	await page.route("**/api/admin/mixcloud-imports?id=987", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: 987,
+					show_id: show.id,
+					show_name: show.title,
+					key: "/odr/test/",
+					name: "Mixcloud alias",
+					date_source: "title",
+					derived_date: show.date,
+					duration: show.duration,
+					url: show.url,
+					image_small: show.mixcloud_image_small,
+					image_large: show.mixcloud_image_large,
+					decoded_djs: [dj.title],
+					remote_description: "Remote description",
+					remote_tracklist: [{ chapter: "Intro", start_time: 0 }],
+					data_changed: true,
+					excluded_from_import: false,
+					djs: [],
+					dj_names: [],
+					tags: [],
+				},
+			],
+		}),
+	);
+
+	await page.route("**/api/admin/mixcloud-imports/review", async (route) => {
+		const { show: reviewed } = route.request().postDataJSON();
+		const response = await request.post("/api/admin/modify-show", {
+			data: { ...reviewed, id: show.id },
+		});
+		expect(response.ok(), await response.text()).toBe(true);
+		await route.fulfill({ json: { id: 987, show: await response.json() } });
+	});
+
+	await openShowEditor(page, show.id);
+	const title = page.locator("#edit-show-title");
+	await title.fill("Unsaved title");
+	await page.getByRole("button", { name: "Review Mixcloud changes" }).click();
+	const review = page.getByRole("dialog", { name: "Review changed data" });
+	await expect(
+		review.getByRole("textbox", { name: "title", exact: true }),
+	).toHaveValue(show.title);
+	await expect(
+		review.getByText("Mixcloud alias", { exact: true }),
+	).toBeVisible();
+	await review.getByRole("button", { name: "Mixcloud data details" }).click();
+	await expect(
+		review.getByText("Remote description", { exact: true }),
+	).toBeVisible();
+	await expect(review.getByText(/Intro/)).toBeVisible();
+	await review.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(title).toHaveValue("Unsaved title");
+	await expect(
+		page.getByRole("button", { name: "Review Mixcloud changes" }),
+	).toBeFocused();
+
+	await title.fill(show.title);
+	const description = page.locator("#edit-show-description");
+	await description.fill("Unsaved description");
+	const duration = page.locator("#edit-show-duration");
+	await duration.fill("2:00:00");
+	await page.getByRole("button", { name: "Review Mixcloud changes" }).click();
+	await review.getByRole("button", { name: "Use Mixcloud title" }).click();
+	await review
+		.getByRole("button", { name: "Save changes", exact: true })
+		.click();
+	await expect(review).toBeHidden();
+	await expect(title).toBeFocused();
+	await expect(title).toHaveValue("Mixcloud alias");
+	await expect(description).toHaveValue("Unsaved description");
+	await expect(duration).toHaveValue("2:00:00");
+
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(preview.getByRole("heading", { name: "Tags" })).toHaveCount(0);
+	await preview
+		.getByRole("checkbox", { name: "Don't post changes to mixcloud" })
+		.check();
+	await preview.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(preview).toBeHidden();
+	expect(await loadShow(request, show.id)).toMatchObject({
+		title: "Mixcloud alias",
+		description: "<p>Unsaved description</p>",
+		duration: 7200,
+		tags: [],
+	});
+});
+
+test("previews a description edit, restores the draft, and saves archive only", async ({
+	page,
+	request,
+	show,
+}) => {
+	let reads = 0;
+	let outbound = 0;
+	await page.route("**/api/admin/shows/confirm-mixcloud-edit", (route) => {
+		outbound += 1;
+		return route.abort();
+	});
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) => {
+		reads += 1;
+		return route.fulfill({
+			json: {
+				status: "linked",
+				dataChanged: false,
+				importId: 987,
+				alias: "Mixcloud alias",
+				tags: ["Remote tag"],
+			},
+		});
+	});
+	await openShowEditor(page, show.id);
+	const description = page.locator("#edit-show-description");
+	await description.fill("New description");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(
+		preview.getByText("Current mixcloud title", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByText("Mixcloud alias", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue(new RegExp(show.title));
+	await expect(
+		preview.getByText("New description", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByText("Current Mixcloud value unavailable.", { exact: true }),
+	).toBeVisible();
+	await expect(preview.getByRole("heading", { name: "Tags" })).toHaveCount(0);
+	await expect(preview.getByRole("heading", { name: "Tracklist" })).toHaveCount(
+		0,
+	);
+	expect(await loadShow(request, show.id)).toEqual(show);
+
+	await preview.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(description).toHaveValue("New description");
+	await expect(
+		page.getByRole("button", { name: "Save", exact: true }),
+	).toBeFocused();
+	await page.locator("#edit-show-title").fill("Archive title");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue(/Archive title/);
+	await preview
+		.getByRole("textbox", { name: "New mixcloud title" })
+		.fill("Different alias");
+	const skipMixcloud = preview.getByRole("checkbox", {
+		name: "Don't post changes to mixcloud",
+	});
+	await expect(skipMixcloud).not.toBeChecked();
+	await skipMixcloud.check();
+	await preview.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(preview).toHaveCount(0);
+	expect(await loadShow(request, show.id)).toMatchObject({
+		title: "Archive title",
+		description: "<p>New description</p>",
+	});
+	expect(reads).toBe(1);
+	expect(outbound).toBe(0);
+});
+
+test("previews complete tag and tracklist replacements", async ({
+	page,
+	show,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: {
+				status: "linked",
+				dataChanged: false,
+				importId: 987,
+				alias: "Mixcloud alias",
+				tags: [show.title],
+				tracklist: [],
+			},
+		}),
+	);
+	const form = await openShowEditor(page, show.id);
+	await page.locator("#edit-show-tags").fill("New tag");
+	await form
+		.getByRole("button", { name: "Add tracklist", exact: true })
+		.click();
+	const editor = page.getByRole("dialog", { name: "Add tracklist" });
+	const first = editor.getByRole("group", { name: "Tracklist row 1" });
+	await first.getByLabel("type", { exact: true }).selectOption("chapter");
+	await first.getByLabel("chapter", { exact: true }).fill("Intro");
+	await first.getByLabel("timestamp").fill("0:00");
+	await editor
+		.getByRole("button", { name: "+ Add track", exact: true })
+		.click();
+	const second = editor.getByRole("group", { name: "Tracklist row 2" });
+	await second.getByLabel("artist", { exact: true }).fill("Artist");
+	await second.getByLabel("song", { exact: true }).fill("Song");
+	await editor.getByRole("button", { name: "Save", exact: true }).click();
+	await form.getByRole("button", { name: "Save", exact: true }).click();
+
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(preview.getByRole("region", { name: "Tags" })).toContainText(
+		show.title,
+	);
+	await expect(preview.getByRole("region", { name: "Tags" })).toContainText(
+		"New tag",
+	);
+	const rows = preview
+		.getByRole("table", { name: "Tracklist" })
+		.getByRole("row");
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(0)).toContainText(/Intro.*0:00/);
+	await expect(rows.nth(1)).toContainText(/Song.*Artist/);
+});
+
+test("reconfirms changed Mixcloud values and hides Retry when readback is unconfirmed", async ({
+	page,
+	show,
+}) => {
+	await page.route("**/api/admin/shows/refresh-mixcloud", (route) =>
+		route.fulfill({
+			json: {
+				status: "linked",
+				importId: 987,
+				dataChanged: false,
+				alias: "Opening alias",
+				tags: [],
+			},
+		}),
+	);
+	const attempts: unknown[] = [];
+	await page.route("**/api/admin/shows/confirm-mixcloud-edit", (route) => {
+		attempts.push(route.request().postDataJSON());
+		return route.fulfill({
+			json:
+				attempts.length === 1
+					? {
+							status: "conflict",
+							current: { title: "New remote alias", tags: [] },
+							fields: ["title"],
+						}
+					: {
+							status: "saved",
+							mixcloud: {
+								status: "failed",
+								url: "https://www.mixcloud.com/odr/show/",
+								retryToken: "signed-retry-token",
+							},
+						},
+		});
+	});
+	const retries: unknown[] = [];
+	await page.route("**/api/admin/shows/retry-mixcloud-edit", (route) => {
+		retries.push(route.request().postDataJSON());
+		return route.fulfill({
+			json:
+				retries.length === 2
+					? {
+							status: "unconfirmed",
+							fields: [
+								{
+									field: "title",
+									confirmed: false,
+									expected: "Requested alias",
+									actual: "New remote alias",
+								},
+							],
+						}
+					: { status: retries.length === 3 ? "confirmed" : "unconfirmed" },
+		});
+	});
+
+	await openShowEditor(page, show.id);
+	await page.locator("#edit-show-title").fill("New archive title");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const preview = page.getByRole("dialog", {
+		name: "Preview Mixcloud changes",
+	});
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue(/New archive title/);
+	await expect(
+		preview.getByRole("checkbox", { name: "Don't post changes to mixcloud" }),
+	).not.toBeChecked();
+	await preview
+		.getByRole("textbox", { name: "New mixcloud title" })
+		.fill("Requested alias");
+	const confirm = preview.getByRole("button", {
+		name: "Save",
+		exact: true,
+	});
+	await confirm.click();
+	await expect(preview.getByRole("alert")).toContainText("Mixcloud changed");
+	await expect(
+		preview.getByText("New remote alias", { exact: true }),
+	).toBeVisible();
+	await expect(
+		preview.getByRole("textbox", { name: "New mixcloud title" }),
+	).toHaveValue("Requested alias");
+	await confirm.click();
+	const result = page.getByRole("dialog", { name: "Archive saved" });
+	await expect(result.getByRole("status")).toContainText(
+		"Couldn’t save changes to Mixcloud.",
+	);
+	await expect(
+		result.getByRole("link", { name: "Open show on Mixcloud" }),
+	).toHaveAttribute("href", "https://www.mixcloud.com/odr/show/");
+	expect(attempts).toMatchObject([
+		{
+			draft: { title: "New archive title" },
+			observed: { title: "Opening alias" },
+			changes: { title: "Requested alias" },
+		},
+		{
+			draft: { title: "New archive title" },
+			observed: { title: "New remote alias" },
+			changes: { title: "Requested alias" },
+		},
+	]);
+	const retry = result.getByRole("button", { name: "Retry", exact: true });
+	await retry.click();
+	await expect(result.getByRole("status")).toContainText(
+		"The Mixcloud changes haven’t been confirmed yet.",
+	);
+	await expect(retry).toHaveCount(0);
+	await expect(
+		result.getByRole("link", { name: "Open show on Mixcloud" }),
+	).toBeVisible();
+	const check = result.getByRole("button", { name: "Check Mixcloud again" });
+	await check.click();
+	await expect(result.getByText("Expected: Requested alias")).toBeVisible();
+	await expect(
+		result.getByText("Mixcloud returned: New remote alias"),
+	).toBeVisible();
+	await check.click();
+	await expect(result.getByRole("status")).toHaveText(
+		"Mixcloud changes confirmed.",
+	);
+	expect(retries).toEqual([
+		{ token: "signed-retry-token" },
+		{ token: "signed-retry-token", checkOnly: true },
+		{ token: "signed-retry-token", checkOnly: true },
+	]);
+	expect(attempts).toHaveLength(2);
+});

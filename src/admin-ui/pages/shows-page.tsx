@@ -364,6 +364,7 @@ export const ShowsPage = () => {
 					onRetryDJs={refreshDJs}
 					onClose={() => setEditingShow(undefined)}
 					onSubmit={handleModifyShow}
+					onReviewed={refreshShows}
 				/>
 			)}
 		</>

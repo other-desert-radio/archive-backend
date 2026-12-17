@@ -215,8 +215,14 @@ upgrade.
 Open `/` and sign in with email/password. Admins manage accounts and roles from
 Users; editors manage all archive resources. Newly assigned/reset passwords must
 be replaced on first sign-in. Account owners can change their password using the
-current password. Public signup and email-based recovery are absent; another
-admin performs resets. Basic Auth credentials no longer grant access.
+current password. Public signup and email-based recovery are unavailable. Basic
+Auth credentials no longer grant access.
+
+If you lose administrator access, run `scripts/create-admin --reset-password`
+from an interactive host terminal with the same database and Better Auth
+environment as the API. Enter the existing administrator’s email and a temporary
+password at the hidden prompts. The reset revokes that account’s sessions and
+requires a password change on the next sign-in.
 
 Set `BETTER_AUTH_URL` to the browser's canonical application URL; HTTPS enables
 secure cookies. Better Auth shares the API server and its `PORT`; when using a

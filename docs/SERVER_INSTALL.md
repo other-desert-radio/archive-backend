@@ -174,7 +174,8 @@ if one already exists.
 Once HTTPS is configured, open `https://YOUR_PUBLIC_HOST/` and sign in. Use
 **Users** to create additional accounts or perform password resets. See
 [administrator and login behavior](DEVELOPMENT.md#initial-administrator-and-browser-login)
-for role and session details.
+for role and session details, including CLI recovery with
+`scripts/create-admin --reset-password`.
 
 ## 6. Archive publication setup
 

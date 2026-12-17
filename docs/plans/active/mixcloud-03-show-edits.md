@@ -5,14 +5,26 @@
    notice that opens the existing Data Changed review and preserves the edit
    draft.
 2. Save opens a Mixcloud preview of the fields being sent. Title is editable.
-   Back returns to the draft. Outbound scope is title, tags, description, and
-   tracklist.
+   **Cancel** returns to the draft. Outbound scope is title, tags, description,
+   and tracklist.
 3. Confirmation commits the archive edit and attempts Mixcloud. On failure,
    report that the archive saved and show the failed URL with Retry. Retry
    targets the same archive revision without saving it again. A newer revision
    supersedes an older retry.
 4. After success, reconcile the confirmed outbound fields with the linked import
    snapshot and preserve existing review flags.
+
+## Chunk progress
+
+- Chunk 1 implements the linked-show refresh, import detail baselines, and Edit
+  Show review entry point.
+- Chunk 2 implements the outbound preview and archive-only save.
+- Chunk 3a implements confirmation, conflict review, and separate archive and
+  Mixcloud outcomes. Review of the chunk is pending.
+- Chunk 3b adds same-revision retry in the save outcome dialog.
+- Chunk 4 verifies outbound writes with readback and updates the confirmed
+  import snapshot fields. Review of the chunk is pending.
+- Chunk 5 remains the manual clear testing checkpoint.
 
 ## Preview and conflict behavior
 
@@ -23,10 +35,10 @@
   behavior is to ask the editor to resolve overlapping changes before replacing
   those fields. Send only changed fields, with complete lists when sending tags
   or tracklist.
-- Prefill the existing Mixcloud alias and offer the generated title as a
-  suggestion when relevant. The title confirmed in the preview always wins on
-  Mixcloud. For example, saving `Night Shift Vol. 2` in the archive and
-  confirming `ODR After Hours #12` in the preview leaves each title as entered.
+- Display the current Mixcloud title and autofill **New mixcloud title** from
+  the archive draft. **Save** sends the selected changes and the new title if it
+  differs from the current one. **Don't post changes to mixcloud** makes
+  **Save** archive-only.
 
 Verify a linked show with and without remote changes, a show without a Mixcloud
 link, failure and retry, and successful save followed by refresh.
@@ -46,19 +58,17 @@ Test each clear separately through Edit Show:
 3. Remove the entire tracklist. Verify a provider encoding that explicitly
    replaces the section list with an empty list, including tracks and chapters.
 
-The PR 2 client currently rejects all three explicit clears locally. As part of
-this chunk, wire each candidate encoding through the client for the designated
-test show so the UI test reaches Mixcloud. An empty tag or tracklist array emits
-zero indexed multipart fields with the current encoder, which Mixcloud can
-interpret as omission. Keep omitted fields as “leave unchanged.”
+The editor verified both clears on Mixcloud. An empty `description` removes the
+description, and an empty `tags-0-tag` removes the last tag. Tracklist removal
+still needs an explicit encoding before testing. Omitted fields leave the remote
+values unchanged.
 
 For each case, check that the preview shows the intended clear, the archive save
 succeeds, and Mixcloud readback confirms the field is empty before updating the
 import snapshot. If the API omits the field, record that it could not confirm
 the clear and check the Mixcloud website separately. Record the working
-encodings and add focused coverage for each supported clear. Keep any unverified
-clear unavailable in the normal outbound flow and preserve the archive-only save
-option.
+encodings and add focused coverage for each supported clear. Tracklist removal
+is available through the archive-only save option.
 
 ## Single-show review and snapshot
 
@@ -102,11 +112,10 @@ unrelated remote edits. Keep failed retries scoped to the open dialog.
   already compares the submitted source with the locked row in
   `review-mixcloud-import.ts`. Maintain its stale-source protection when
   extending it.
-- Use the last fetched remote title as the alias prefill and show the generated
-  suggestion when title inputs change. Example: changing the archive title from
-  `Night Shift` to `Night Shift Vol. 2` while confirming `ODR After Hours #12`
-  leaves the two titles distinct. A description-only edit preserves the alias.
-  Changing a DJ from the DJ editor sends no write.
+- Keep the two titles independent. Example: changing the archive title from
+  `Night Shift` to `Night Shift Vol. 2` while entering `ODR After Hours #12` as
+  the new Mixcloud title leaves the two titles as entered. Changing a DJ from
+  the DJ editor sends no write.
 - Example conflict: Mixcloud gained a tag since the last snapshot and the editor
   changes the tracklist. Show the review notice and preserve the remote tags. If
   both sides changed the tracklist, require explicit resolution before replacing

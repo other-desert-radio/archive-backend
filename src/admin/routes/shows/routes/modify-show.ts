@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { isMatching } from "ts-pattern";
 import { clientDescription } from "../../../logging.js";
 import type { TypedDatabase } from "../../types.js";
-import { normalizeCreateShowRequest } from "../normalize-create-show-request.js";
+import { normalizeModifyShowRequest } from "../normalize-create-show-request.js";
 import { saveShow } from "../save-show.js";
 import type { ModifyShowRoute } from "../types.js";
 import { ModifyShowRequestPattern } from "../types.js";
@@ -23,18 +23,7 @@ export const modifyShowHandler =
 		}
 		const id = request.body.id;
 		try {
-			const normalized = normalizeCreateShowRequest(request.body);
-			if (request.body.tracklist !== undefined) {
-				normalized.tracklist = request.body.tracklist.map((entry) =>
-					entry.chapter !== undefined
-						? { chapter: entry.chapter.trim(), start_time: entry.start_time }
-						: {
-								artist: entry.artist.trim(),
-								song: entry.song.trim(),
-								start_time: entry.start_time,
-							},
-				);
-			}
+			const normalized = normalizeModifyShowRequest(request.body);
 			const modified = await saveShow(database, normalized, id);
 			if (modified === undefined) {
 				request.log.warn(

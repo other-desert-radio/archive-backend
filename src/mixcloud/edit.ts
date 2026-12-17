@@ -4,13 +4,13 @@ import { isShowTracklistEntry } from "../utils/show-tracklist.js";
 import { CloudcastKeyPattern } from "./cloudcast.js";
 
 export type MixcloudEdit = {
-	title?: string;
-	description?: string;
-	tags?: readonly string[];
-	tracklist?: readonly ShowTracklistEntry[];
+	title?: string | undefined;
+	description?: string | undefined;
+	tags?: readonly string[] | undefined;
+	tracklist?: readonly ShowTracklistEntry[] | undefined;
 };
 
-export type MixcloudEditResult =
+export type MixcloudEditResult = (
 	| { success: true; key: string; providerStatus: number }
 	| {
 			success: false;
@@ -24,7 +24,24 @@ export type MixcloudEditResult =
 				| "unexpected_response";
 			providerStatus?: number | undefined;
 			retryAfter?: string | undefined;
-	  };
+	  }
+) & { response?: MixcloudEditResponse };
+
+type MixcloudEditResponse = {
+	contentType:
+		| "application/json"
+		| "text/html"
+		| "text/plain"
+		| "other"
+		| "missing";
+	validJson: boolean;
+	hasResult: boolean;
+	topLevelSuccess?: boolean;
+	resultSuccess?: boolean;
+	hasResultKey: boolean;
+	resultKeyMatches: boolean;
+	hasError: boolean;
+};
 
 export const editMixcloudCloudcast = async (
 	accessToken: string,
@@ -58,14 +75,18 @@ export const editMixcloudCloudcast = async (
 		return { success: false, reason: "invalid_input" };
 	}
 
-	// shortcut: reject clears until their encoding is confirmed on a designated cloudcast.
-	if (description === "" || tags?.length === 0 || tracklist?.length === 0) {
+	// shortcut: reject tracklist clears until their encoding is confirmed on a designated cloudcast.
+	if (tracklist?.length === 0) {
 		return { success: false, reason: "unsupported_clear" };
 	}
 
 	const body = new FormData();
 	if (title !== undefined) body.set("name", title);
 	if (description !== undefined) body.set("description", description);
+	// An empty tag field sends an explicit replacement instead of omitting tags.
+	if (tags?.length === 0) {
+		body.set("tags-0-tag", "");
+	}
 	tags?.forEach((tag, index) => {
 		body.set(`tags-${index}-tag`, tag);
 	});
@@ -107,7 +128,36 @@ export const editMixcloudCloudcast = async (
 			? String(data.error.retry_after)
 			: undefined;
 
-		return match({
+		const contentType = response.headers
+			.get("content-type")
+			?.split(";", 1)[0]
+			?.trim()
+			.toLowerCase();
+		const diagnostics: MixcloudEditResponse = {
+			contentType: isMatching(
+				P.union("application/json", "text/html", "text/plain"),
+				contentType,
+			)
+				? contentType
+				: contentType === undefined
+					? "missing"
+					: "other",
+			validJson: data !== undefined,
+			hasResult: isMatching({ result: P.nonNullable }, data),
+			...(isMatching({ success: P.boolean }, data)
+				? { topLevelSuccess: data.success }
+				: {}),
+			...(isMatching({ result: { success: P.boolean } }, data)
+				? { resultSuccess: data.result.success }
+				: {}),
+			hasResultKey: isMatching({ result: { key: P.string } }, data),
+			resultKeyMatches: isMatching({ result: { key } }, data),
+			hasError:
+				isMatching({ error: P.nonNullable }, data) ||
+				isMatching({ result: { error: P.nonNullable } }, data),
+		};
+
+		const outcome = match({
 			providerStatus,
 			hasRetry: retryHeader !== null || retry !== undefined,
 			ok: response.ok,
@@ -155,6 +205,7 @@ export const editMixcloudCloudcast = async (
 				reason: "unexpected_response",
 				providerStatus,
 			}));
+		return { ...outcome, response: diagnostics };
 	} catch (error) {
 		if (isMatching({ name: "TimeoutError" }, error)) {
 			return { success: false, reason: "timeout", providerStatus };

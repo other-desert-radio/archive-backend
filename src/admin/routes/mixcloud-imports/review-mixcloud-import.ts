@@ -23,6 +23,8 @@ export const reviewMixcloudImport = async (
 			show_id: row.show_id,
 			url: row.url ?? undefined,
 			name: row.name ?? undefined,
+			remote_description: row.remote_description ?? undefined,
+			remote_tracklist: row.remote_tracklist ?? undefined,
 			created_time: row.created_time?.toISOString(),
 			duration: row.duration ?? undefined,
 			image_small: row.image_small ?? undefined,

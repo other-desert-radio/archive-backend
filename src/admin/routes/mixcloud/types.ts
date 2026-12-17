@@ -7,6 +7,7 @@ import type {
 	MixcloudIdentity,
 	MixcloudStore,
 } from "../../../mixcloud/index.js";
+import { isDatabaseId } from "../../../utils/index.js";
 import { isShowTracklistEntry } from "../../../utils/show-tracklist.js";
 import type { AdminShowsJSON } from "../shows/types.js";
 import type { AdminApiReply, ErrorResponse, TypedDatabase } from "../types.js";
@@ -84,9 +85,7 @@ export type UploadMixcloudRoute = {
 /** Only editorial fields may be supplied when saving an uploaded show. */
 export const ReviewedUploadFieldsPattern = {
 	tracklist: P.optional(P.array(P.when(isShowTracklistEntry))),
-	special_id: P.optional(
-		P.union(P.number.int().between(1, 2_147_483_647), null),
-	),
+	special_id: P.optional(P.union(P.when(isDatabaseId), null)),
 	title: P.string,
 	description: P.string.maxLength(1000),
 	date: P.string,
