@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TagDeleteImpact } from "../../../../admin/routes/tags/index.js";
-import { loadTagDeleteImpact, removeTag } from "../../../loaders/remove-tag.js";
+import {
+	loadTagDeleteImpact,
+	removeTag,
+	type TagDeletionResult,
+} from "../../../loaders/remove-tag.js";
 import type { TagsAdminRow } from "../../../loaders/tags.js";
 import { MessageModal } from "../../shared/modal/index.js";
 import styles from "./delete-tag-modal.module.css";
@@ -18,16 +22,27 @@ const assignmentLabels = {
 
 /** Loads affected resources before allowing permanent tag deletion. */
 export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
-	// TODO: Retain typed 409 details and retry deadline; only call onDeleted after success.
-	// TODO: Retry sends retryToken; Delete anyway sends action: "delete_anyway".
-	// TODO: Reuse MessageModal additionalActions; lock actions and dismissal while pending.
-	// TODO: Mark linked Shows with the existing Mixcloud link arrow ↗.
 	const [impact, setImpact] = useState<TagDeleteImpact>();
+	const [followup, setFollowup] =
+		useState<Extract<TagDeletionResult, { status: "needs_attention" }>>();
+	const [retrySeconds, setRetrySeconds] = useState(0);
 	const [loadError, setLoadError] = useState<string>();
 	const [deleteError, setDeleteError] = useState<string>();
 	const loadVersion = useRef(0);
 	const [pending, setPending] = useState(false);
 	const submitting = useRef(false);
+	useEffect(() => {
+		if (!followup || followup.retryAt <= Date.now()) return;
+		const timer = window.setInterval(() => {
+			const seconds = Math.max(
+				0,
+				Math.ceil((followup.retryAt - Date.now()) / 1000),
+			);
+			setRetrySeconds(seconds);
+			if (seconds === 0) window.clearInterval(timer);
+		}, 1000);
+		return () => window.clearInterval(timer);
+	}, [followup]);
 	const refreshImpact = useCallback(() => {
 		const version = ++loadVersion.current;
 		setImpact(undefined);
@@ -54,14 +69,29 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 	const dismiss = () => {
 		if (!submitting.current) onClose();
 	};
-	const confirm = async () => {
+	const confirm = async (action: "sync" | "delete_anyway" = "sync") => {
 		if (submitting.current || impact === undefined) return;
+		if (action === "sync" && followup && followup.retryAt > Date.now()) return;
 		submitting.current = true;
 		setPending(true);
 		setDeleteError(undefined);
 		try {
-			await removeTag({ id: tag.id });
-			onDeleted(tag.id);
+			const result = await removeTag(
+				action === "delete_anyway"
+					? { id: tag.id, action }
+					: {
+							id: tag.id,
+							...(followup ? { retryToken: followup.retryToken } : {}),
+						},
+			);
+			if (result.status === "deleted") {
+				onDeleted(result.id);
+			} else {
+				setFollowup(result);
+				setRetrySeconds(
+					Math.max(0, Math.ceil((result.retryAt - Date.now()) / 1000)),
+				);
+			}
 		} catch (error) {
 			setDeleteError(
 				error instanceof Error
@@ -82,12 +112,30 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 			restoreFocus
 			onDismiss={dismiss}
 			secondaryAction={{ label: "Cancel", onClick: dismiss, disabled: pending }}
+			additionalActions={
+				followup
+					? [
+							{
+								label: "Delete anyway",
+								onClick: () => {
+									void confirm("delete_anyway");
+								},
+								disabled: pending,
+								destructive: true,
+							},
+						]
+					: []
+			}
+			actionLayout={followup ? "stacked" : "row"}
 			primaryAction={{
-				label: pending ? "Deleting…" : "Delete",
+				label: pending ? "Deleting…" : followup ? "Retry" : "Delete",
 				onClick: () => {
 					void confirm();
 				},
-				disabled: pending || impact === undefined,
+				disabled:
+					pending ||
+					impact === undefined ||
+					(followup !== undefined && retrySeconds > 0),
 				destructive: true,
 			}}
 		>
@@ -113,6 +161,19 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 								{impact.shows.map((show) => (
 									<li key={show.id}>
 										{show.title} (#{show.id})
+										{show.mixcloud_key !== undefined && (
+											<>
+												{" "}
+												<a
+													href={`https://www.mixcloud.com${show.mixcloud_key}`}
+													target="_blank"
+													rel="noreferrer"
+													aria-label={`Open ${show.title} on Mixcloud`}
+												>
+													↗
+												</a>
+											</>
+										)}
 									</li>
 								))}
 							</ul>
@@ -132,13 +193,60 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 							</ul>
 						)}
 					</section>
-					<p className={styles.note}>Assignments may change before deletion.</p>
+					<p className={styles.note}>
+						Assignments may change before deletion. Linked Shows (↗) also
+						receive a Mixcloud edit. Completed remote changes remain visible if
+						archive deletion fails.
+					</p>
 				</div>
 			)}
+			{followup && (
+				<section
+					className={styles.impact}
+					aria-label="Mixcloud updates needing attention"
+				>
+					<p role="alert">
+						The archive tag is still present. Successful Mixcloud changes are
+						already visible.
+					</p>
+					<p>
+						Retry the remaining Shows, or delete the archive tag anyway without
+						another Mixcloud request.
+					</p>
+					<ul>
+						{followup.failures.map((failure) => (
+							<li key={failure.showId}>
+								<a href={failure.url} target="_blank" rel="noreferrer">
+									{failure.url} ↗
+								</a>
+							</li>
+						))}
+					</ul>
+					{retrySeconds > 0 && (
+						<p role="status">
+							Mixcloud rate limit: Retry available in {retrySeconds}s.
+						</p>
+					)}
+				</section>
+			)}
 			{deleteError && (
-				<p role="alert" className={styles.error}>
-					{deleteError}
-				</p>
+				<div className={styles.error}>
+					<p role="alert">{deleteError}</p>
+					{followup && (
+						<button
+							type="button"
+							disabled={pending}
+							onClick={() => {
+								setFollowup(undefined);
+								setRetrySeconds(0);
+								setDeleteError(undefined);
+								refreshImpact();
+							}}
+						>
+							Reload impact
+						</button>
+					)}
+				</div>
 			)}
 		</MessageModal>
 	);
