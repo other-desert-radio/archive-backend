@@ -16,8 +16,8 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunks 1 and 2 reviewed. Chunk 3a (one Show's server-side sync) structure
-  approved and scaffolding added; awaiting scaffolding review.
+- Chunks 1 and 2 reviewed. Chunk 3a (one Show's server-side sync) implementation
+  complete; awaiting implementation review.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
@@ -29,9 +29,14 @@ the last tag.
 - Focused operation and provider-edit checks: 20 passed. Typecheck and scoped
   formatting/lint passed. No live provider requests were made.
 - Chunk 3a defines named inputs and reuses the remote operation's result plus
-  `stale` for changed or ambiguous linkage. Its stub has no live callers.
-- Next: implement chunk 3a after scaffolding approval. Remaining reviews cover
-  bulk orchestration, endpoint wiring, and the admin dialog.
+  `stale` for changed or ambiguous linkage. It has no live callers.
+- Chunk 3a passed its real disposable-database check (21 assertions), covering
+  linkage, confirmed/failed/unconfirmed updates, preserved newer snapshots,
+  propagated errors, and retained archive assignments. Mixcloud was simulated.
+- Mixcloud updates are best effort; failures remain per Show, with local
+  deletion available through the later Delete anyway action.
+- Next: review chunk 3a. Remaining reviews cover bulk orchestration, endpoint
+  wiring, and the admin dialog.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 

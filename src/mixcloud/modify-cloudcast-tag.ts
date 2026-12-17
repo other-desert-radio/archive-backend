@@ -11,7 +11,7 @@ export type CloudcastTagChange = {
 
 export type ModifyCloudcastTagParams = {
 	/** Mixcloud API methods used to read and edit the cloudcast. */
-	operation: Pick<MixcloudClient, "getCloudcast" | "editCloudcast">;
+	client: Pick<MixcloudClient, "getCloudcast" | "editCloudcast">;
 	token: string;
 	cloudcastKey: string;
 	change: CloudcastTagChange;
@@ -33,13 +33,13 @@ const tagNames = (tags: MixcloudCloudcastDetails["tags"]) =>
  * Read errors propagate; database reconciliation belongs to the caller.
  */
 export const modifyCloudcastTag = async ({
-	operation,
+	client,
 	token,
 	cloudcastKey,
 	change,
 }: ModifyCloudcastTagParams): Promise<ModifyCloudcastTagResult> => {
 	// TODO: Add rename when its matching and partial-failure behavior are defined.
-	const before = await operation.getCloudcast(cloudcastKey, token);
+	const before = await client.getCloudcast(cloudcastKey, token);
 	const { tag } = change;
 	const matchesTarget = (remote: MixcloudCloudcastDetails["tags"][number]) => {
 		if (tag.mixcloud_key !== undefined) {
@@ -51,7 +51,7 @@ export const modifyCloudcastTag = async ({
 	if (remaining.length === before.tags.length) {
 		return { status: "confirmed", cloudcast: before };
 	}
-	const outcome = await operation.editCloudcast(token, cloudcastKey, {
+	const outcome = await client.editCloudcast(token, cloudcastKey, {
 		tags: remaining.map(({ name }) => name),
 	});
 	if (isMatching({ success: false }, outcome)) {
@@ -64,7 +64,7 @@ export const modifyCloudcastTag = async ({
 			return { status: "failed", outcome };
 		}
 	}
-	const readback = await operation.getCloudcast(cloudcastKey, token);
+	const readback = await client.getCloudcast(cloudcastKey, token);
 	const targetAbsent = !readback.tags.some(matchesTarget);
 	const remainingTagsMatch = isDeepStrictEqual(
 		tagNames(readback.tags),

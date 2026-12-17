@@ -48,7 +48,7 @@ const setup = (
 		},
 	) =>
 		modifyCloudcastTag({
-			operation: { getCloudcast, editCloudcast },
+			client: { getCloudcast, editCloudcast },
 			token,
 			cloudcastKey: key,
 			change: { operation: "delete", tag },
