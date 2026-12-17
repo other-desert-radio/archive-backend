@@ -18,6 +18,9 @@
 .note {
 	font-size: 12px;
 }
+.mixcloudLink {
+	text-decoration: none;
+}
 .error {
 	color: #b00020;
 	white-space: pre-wrap;

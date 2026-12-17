@@ -2,7 +2,7 @@ import { isMatching } from "ts-pattern";
 import {
 	ModifyTagFullEditRequestPattern,
 	type ModifyTagRequest,
-} from "../../../../../admin/routes/tags/index.js";
+} from "../../../../../admin/routes/tags/types.js";
 import { isHttpUrl } from "../../../../../utils/index.js";
 
 export type TagFormValues = {
