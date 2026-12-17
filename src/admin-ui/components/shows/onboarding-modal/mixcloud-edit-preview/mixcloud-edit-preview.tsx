@@ -225,11 +225,9 @@ export const MixcloudEditPreview = ({
 							{confirmed ? (
 								<p>Confirmed</p>
 							) : (
-								<>
-									<p>Expected: {formatFieldValue(expected)}</p>
-									<p>Mixcloud returned: {formatFieldValue(actual)}</p>
-								</>
+								<p>Expected: {formatFieldValue(expected)}</p>
 							)}
+							<p>Mixcloud returned: {formatFieldValue(actual)}</p>
 						</section>
 					))}
 				{result.mixcloud.status !== "confirmed" && (
