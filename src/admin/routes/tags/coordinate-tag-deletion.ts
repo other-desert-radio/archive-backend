@@ -62,7 +62,15 @@ export const coordinateTagDeletion = async ({
 	action,
 	confirmed = [],
 }: CoordinateTagDeletionParams): Promise<CoordinateTagDeletionResult> => {
+	logger.info(
+		{ tagId, action, priorConfirmed: confirmed.length },
+		`[Tag Deletion] started -- tag: ${tagId}`,
+	);
 	if (!isDatabaseId(tagId)) {
+		logger.warn(
+			{ tagId },
+			`[Tag Deletion] rejected -- tag ID out of range -- tag: ${tagId}`,
+		);
 		return { status: "not_found" };
 	}
 	// delete even if the mixcloud syncing failed
@@ -72,6 +80,17 @@ export const coordinateTagDeletion = async ({
 			.where("id", "=", tagId)
 			.returning("id")
 			.executeTakeFirst();
+		if (removed) {
+			logger.info(
+				{ tagId },
+				`[Tag Deletion] deleted locally without Mixcloud requests -- tag: ${tagId}`,
+			);
+		} else {
+			logger.warn(
+				{ tagId },
+				`[Tag Deletion] tag not found for local deletion -- tag: ${tagId}`,
+			);
+		}
 		return removed
 			? { status: "deleted", id: removed.id }
 			: { status: "not_found" };
@@ -84,16 +103,27 @@ export const coordinateTagDeletion = async ({
 		.where("id", "=", tagId)
 		.executeTakeFirst();
 	if (!tag) {
+		logger.warn({ tagId }, `[Tag Deletion] tag not found -- tag: ${tagId}`);
 		return { status: "not_found" };
 	}
 	const impact = await loadTagDeleteImpact(database, tagId);
 	if (!impact) {
 		logger.warn(
 			{ tagId },
-			"[Tag Deletion] impact could not be loaded; deletion could not continue",
+			`[Tag Deletion] impact could not be loaded; deletion could not continue -- tag: ${tagId}`,
 		);
 		return { status: "not_found" };
 	}
+	logger.info(
+		{
+			tagId,
+			shows: impact.shows.length,
+			linkedShows: impact.shows.filter(
+				(show) => show.mixcloud_key !== undefined,
+			).length,
+		},
+		`[Tag Deletion] targets resolved -- tag: ${tagId}`,
+	);
 	const successes = new Map(
 		confirmed.map((target) => [target.showId, target.cloudcastKey]),
 	);
@@ -111,10 +141,26 @@ export const coordinateTagDeletion = async ({
 	for (const show of impact.shows) {
 		const cloudcastKey = show.mixcloud_key;
 		if (cloudcastKey === undefined || successes.get(show.id) === cloudcastKey) {
+			logger.debug(
+				{
+					tagId,
+					showId: show.id,
+					reason: cloudcastKey === undefined ? "unlinked" : "already_confirmed",
+				},
+				`[Tag Deletion] Show sync skipped -- tag: ${tagId}, Show: ${show.id}`,
+			);
 			continue;
 		}
 		successes.delete(show.id);
 		if (rateLimited || !client || !token) {
+			logger.debug(
+				{
+					tagId,
+					showId: show.id,
+					reason: rateLimited ? "pending" : "unavailable",
+				},
+				`[Tag Deletion] Show sync deferred -- tag: ${tagId}, Show: ${show.id}`,
+			);
 			failures.set(
 				show.id,
 				failureFor(show, rateLimited ? "pending" : "unavailable"),
@@ -122,6 +168,10 @@ export const coordinateTagDeletion = async ({
 			continue;
 		}
 		try {
+			logger.debug(
+				{ tagId, showId: show.id },
+				`[Tag Deletion] Show sync started -- tag: ${tagId}, Show: ${show.id}`,
+			);
 			const result = await syncShowTagDeletion({
 				database,
 				client,
@@ -136,6 +186,10 @@ export const coordinateTagDeletion = async ({
 				},
 			});
 			if (isMatching({ status: "confirmed" }, result)) {
+				logger.info(
+					{ tagId, showId: show.id },
+					`[Tag Deletion] Show sync confirmed -- tag: ${tagId}, Show: ${show.id}`,
+				);
 				successes.set(show.id, cloudcastKey);
 				continue;
 			}
@@ -154,103 +208,155 @@ export const coordinateTagDeletion = async ({
 				)
 				.otherwise(({ status }) => failureFor(show, status));
 			failures.set(show.id, failure);
+			logger.warn(
+				{
+					tagId,
+					showId: show.id,
+					reason: failure.reason,
+					retryAfter: failure.retryAfter,
+				},
+				`[Tag Deletion] Show sync needs attention -- tag: ${tagId}, Show: ${show.id}`,
+			);
 		} catch (error) {
 			if (
 				error instanceof MixcloudClientError &&
 				isMatching({ providerStatus: 429 }, error)
 			) {
 				rateLimited = true;
+				logger.warn(
+					{ tagId, showId: show.id, providerStatus: 429 },
+					`[Tag Deletion] rate limited during read; stopping provider requests -- tag: ${tagId}, Show: ${show.id}`,
+				);
 				failures.set(show.id, failureFor(show, "rate_limited"));
 				continue;
 			}
 			// Provider errors may include private details; never return them to the editor.
 			logger.warn(
 				{
+					tagId,
 					showId: show.id,
 					errorName: error instanceof Error ? error.name : "Unknown",
 				},
-				"[Tag Deletion] Show sync failed",
+				`[Tag Deletion] Show sync failed -- tag: ${tagId}, Show: ${show.id}`,
 			);
 			failures.set(show.id, failureFor(show, "failed"));
 		}
 	}
-	return database.transaction().execute(async (transaction) => {
-		const currentTag = await transaction
-			.selectFrom("tags")
-			.select(["id", "title", "mixcloud_key"])
-			.where("id", "=", tagId)
-			.forUpdate()
-			.executeTakeFirst();
-		if (!currentTag) {
-			return { status: "not_found" };
-		}
-		if (
-			currentTag.title !== tag.title ||
-			currentTag.mixcloud_key !== tag.mixcloud_key
-		) {
-			throw new Error("Tag identity changed during deletion; retry");
-		}
-		// Parent locks prevent new assignments or imports while existing links are rechecked.
-		const shows = await transaction
-			.selectFrom("shows")
-			.innerJoin("show_tags", "show_tags.show_id", "shows.id")
-			.select("shows.id")
-			.where("show_tags.tag_id", "=", tagId)
-			.orderBy("shows.id")
-			.forUpdate("shows")
-			.execute();
-		if (shows.length > 0) {
-			await transaction
-				.selectFrom("mixcloud_import")
-				.select("id")
-				.where(
-					"show_id",
-					"in",
-					shows.map(({ id }) => id),
-				)
-				.orderBy("id")
+	logger.debug(
+		{ tagId },
+		`[Tag Deletion] rechecking current assignments -- tag: ${tagId}`,
+	);
+	const result = await database
+		.transaction()
+		.execute(async (transaction): Promise<CoordinateTagDeletionResult> => {
+			const currentTag = await transaction
+				.selectFrom("tags")
+				.select(["id", "title", "mixcloud_key"])
+				.where("id", "=", tagId)
 				.forUpdate()
+				.executeTakeFirst();
+			if (!currentTag) {
+				logger.warn(
+					{ tagId },
+					`[Tag Deletion] tag disappeared before assignment recheck -- tag: ${tagId}`,
+				);
+				return { status: "not_found" };
+			}
+			if (
+				currentTag.title !== tag.title ||
+				currentTag.mixcloud_key !== tag.mixcloud_key
+			) {
+				logger.warn(
+					{ tagId },
+					`[Tag Deletion] tag identity changed; retry required -- tag: ${tagId}`,
+				);
+				throw new Error("Tag identity changed during deletion; retry");
+			}
+			// Parent locks prevent new assignments or imports while existing links are rechecked.
+			const shows = await transaction
+				.selectFrom("shows")
+				.innerJoin("show_tags", "show_tags.show_id", "shows.id")
+				.select("shows.id")
+				.where("show_tags.tag_id", "=", tagId)
+				.orderBy("shows.id")
+				.forUpdate("shows")
 				.execute();
-		}
-		const current = await loadTagDeleteImpact(transaction, tagId);
-		if (!current) {
-			logger.warn(
-				{ tagId },
-				"[Tag Deletion] impact could not be rechecked; deletion could not continue",
-			);
-			return { status: "not_found" };
-		}
-		const currentConfirmed: ConfirmedTagDeletionTarget[] = [];
-		const currentFailures: TagDeletionFailure[] = [];
-		for (const show of current.shows) {
-			if (show.mixcloud_key === undefined) {
-				continue;
+			if (shows.length > 0) {
+				await transaction
+					.selectFrom("mixcloud_import")
+					.select("id")
+					.where(
+						"show_id",
+						"in",
+						shows.map(({ id }) => id),
+					)
+					.orderBy("id")
+					.forUpdate()
+					.execute();
 			}
-			if (successes.get(show.id) === show.mixcloud_key) {
-				currentConfirmed.push({
-					showId: show.id,
-					cloudcastKey: show.mixcloud_key,
-				});
-			} else {
-				const previousKey = impact.shows.find(
-					({ id }) => id === show.id,
-				)?.mixcloud_key;
-				const failure =
-					previousKey === show.mixcloud_key ? failures.get(show.id) : undefined;
-				currentFailures.push(failure ?? failureFor(show, "pending"));
+			const current = await loadTagDeleteImpact(transaction, tagId);
+			if (!current) {
+				logger.warn(
+					{ tagId },
+					`[Tag Deletion] impact could not be rechecked; deletion could not continue -- tag: ${tagId}`,
+				);
+				return { status: "not_found" };
 			}
-		}
-		if (currentFailures.length > 0) {
-			return {
-				status: "needs_attention",
-				confirmed: currentConfirmed,
-				failures: currentFailures,
-			};
-		}
-		await transaction
-			.deleteFrom("tags")
-			.where("id", "=", tagId)
-			.executeTakeFirst();
-		return { status: "deleted", id: tagId };
-	});
+			const currentConfirmed: ConfirmedTagDeletionTarget[] = [];
+			const currentFailures: TagDeletionFailure[] = [];
+			for (const show of current.shows) {
+				if (show.mixcloud_key === undefined) {
+					continue;
+				}
+				if (successes.get(show.id) === show.mixcloud_key) {
+					currentConfirmed.push({
+						showId: show.id,
+						cloudcastKey: show.mixcloud_key,
+					});
+				} else {
+					const previousKey = impact.shows.find(
+						({ id }) => id === show.id,
+					)?.mixcloud_key;
+					const failure =
+						previousKey === show.mixcloud_key
+							? failures.get(show.id)
+							: undefined;
+					if (!failure) {
+						logger.info(
+							{ tagId, showId: show.id },
+							`[Tag Deletion] new or changed target requires sync -- tag: ${tagId}, Show: ${show.id}`,
+						);
+					}
+					currentFailures.push(failure ?? failureFor(show, "pending"));
+				}
+			}
+			if (currentFailures.length > 0) {
+				return {
+					status: "needs_attention",
+					confirmed: currentConfirmed,
+					failures: currentFailures,
+				};
+			}
+			await transaction
+				.deleteFrom("tags")
+				.where("id", "=", tagId)
+				.executeTakeFirst();
+			return { status: "deleted", id: tagId };
+		});
+	if (isMatching({ status: "deleted" }, result)) {
+		logger.info(
+			{ tagId },
+			`[Tag Deletion] deleted after assignment recheck -- tag: ${tagId}`,
+		);
+	} else if (isMatching({ status: "needs_attention" }, result)) {
+		logger.warn(
+			{
+				tagId,
+				confirmed: result.confirmed.length,
+				remaining: result.failures.length,
+			},
+			`[Tag Deletion] archive tag retained; remote sync needs attention -- tag: ${tagId}`,
+		);
+	}
+	return result;
 };
