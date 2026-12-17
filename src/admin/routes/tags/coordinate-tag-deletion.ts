@@ -62,14 +62,15 @@ export const coordinateTagDeletion = async ({
 	action,
 	confirmed = [],
 }: CoordinateTagDeletionParams): Promise<CoordinateTagDeletionResult> => {
+	const logContext = { tagId };
 	logger.info(
 		{ tagId, action, priorConfirmed: confirmed.length },
 		`[Tag Deletion] started -- tag: ${tagId}`,
 	);
 	if (!isDatabaseId(tagId)) {
 		logger.warn(
-			{ tagId },
-			`[Tag Deletion] rejected -- tag ID out of range -- tag: ${tagId}`,
+			logContext,
+			`[Tag Deletion] rejected -- tag ID out of range -- tag: ${logContext.tagId}`,
 		);
 		return { status: "not_found" };
 	}

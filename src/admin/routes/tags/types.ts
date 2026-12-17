@@ -2,6 +2,7 @@ import { P } from "ts-pattern";
 import type { TagsJSON } from "../../../json-transformers/index.js";
 import type { ValidateTagsResult } from "../../../utils/validate-tags.js";
 import type { AdminApiReply } from "../types.js";
+import type { TagDeletionFailure } from "./coordinate-tag-deletion.js";
 import type { CreatedTag } from "./tag-service.js";
 
 export const RemoveTagRequestPattern = {
@@ -9,6 +10,34 @@ export const RemoveTagRequestPattern = {
 } as const;
 export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
 export type RemoveTagResponse = { id: number };
+
+/** Planned contract; the live handler retains RemoveTagRequestPattern until wiring. */
+export const CoordinatedRemoveTagRequestPattern = P.union(
+	{
+		id: P.number.int().between(1, Number.MAX_SAFE_INTEGER),
+		action: P.optional(undefined),
+		retryToken: P.optional(P.string.minLength(1)),
+	},
+	{
+		id: P.number.int().between(1, Number.MAX_SAFE_INTEGER),
+		action: "delete_anyway",
+		retryToken: P.optional(undefined),
+	},
+);
+export type CoordinatedRemoveTagRequest = P.infer<
+	typeof CoordinatedRemoveTagRequestPattern
+>;
+export type TagDeletionNeedsAttentionResponse = {
+	error: string;
+	failures: TagDeletionFailure[];
+	retryToken: string;
+};
+export type CoordinatedRemoveTagRoute = {
+	Body: CoordinatedRemoveTagRequest;
+	Reply: AdminApiReply<RemoveTagResponse> & {
+		409: TagDeletionNeedsAttentionResponse;
+	};
+};
 export type TagDeleteImpact = {
 	tag: { id: number; title: string };
 	shows: {

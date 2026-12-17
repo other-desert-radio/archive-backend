@@ -119,6 +119,17 @@ const remove = (
 	});
 
 describe("Tag deletion API", () => {
+	test.todo(
+		"returns 409 with safe failures and a signed retry token on partial sync",
+	);
+	test.todo(
+		"retry validates owner, tag identity and expiry before reusing successes",
+	);
+	test.todo("rejects invalid or conflicting retry and Delete anyway requests");
+	test.todo("Delete anyway skips credential loading and remote requests");
+	test.todo(
+		"loads the acting editor's credentials and prevents caching responses",
+	);
 	test.each([
 		{
 			name: "linked import",

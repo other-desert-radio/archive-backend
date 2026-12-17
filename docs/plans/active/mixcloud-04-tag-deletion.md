@@ -16,8 +16,8 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunks 1, 2, and 3a reviewed. Chunk 3b (bulk coordinator) implemented;
-  awaiting implementation review.
+- Chunks 1, 2, 3a, and 3b reviewed. Endpoint wiring structure approved;
+  contracts and retry-token scaffolding added, awaiting scaffolding review.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
@@ -45,8 +45,13 @@ the last tag.
   Provider calls were simulated; no live cloudcasts were changed.
 - Retry successes must be server-verified and bound to the tag identity by the
   later endpoint wiring. Browser claims of success must never be trusted.
-- Next: review chunk 3b, then propose endpoint contracts and wiring. The admin
-  dialog follows endpoint review.
+- Endpoint scaffold defines a separate, inactive coordinated request/route
+  contract so the existing live handler does not accept unfinished options.
+  Implementation will replace the old contract rather than keep both.
+- Retry-token stubs throw and have no live callers. Planned 409 responses carry
+  safe failures and a retry token; success remains 200 with `{id}`.
+- Next: implement endpoint wiring after scaffolding approval. The admin dialog
+  follows endpoint review.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 
