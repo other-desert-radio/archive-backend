@@ -673,7 +673,7 @@ test("previews complete tag and tracklist replacements", async ({
 	await expect(rows.nth(1)).toContainText(/Song.*Artist/);
 });
 
-test("reconfirms changed Mixcloud values and retries only the remote edit", async ({
+test("reconfirms changed Mixcloud values and hides Retry when readback is unconfirmed", async ({
 	page,
 	show,
 }) => {
@@ -713,7 +713,7 @@ test("reconfirms changed Mixcloud values and retries only the remote edit", asyn
 	await page.route("**/api/admin/shows/retry-mixcloud-edit", (route) => {
 		retries.push(route.request().postDataJSON());
 		return route.fulfill({
-			json: { status: retries.length === 1 ? "unconfirmed" : "confirmed" },
+			json: { status: "unconfirmed" },
 		});
 	});
 
@@ -766,18 +766,13 @@ test("reconfirms changed Mixcloud values and retries only the remote edit", asyn
 	]);
 	const retry = result.getByRole("button", { name: "Retry", exact: true });
 	await retry.click();
-	await expect(retry).toBeEnabled();
 	await expect(result.getByRole("status")).toContainText(
 		"The Mixcloud changes haven’t been confirmed yet.",
 	);
-	await retry.click();
-	await expect(result.getByRole("status")).toHaveText(
-		"Mixcloud changes confirmed.",
-	);
 	await expect(retry).toHaveCount(0);
-	expect(retries).toEqual([
-		{ token: "signed-retry-token" },
-		{ token: "signed-retry-token" },
-	]);
+	await expect(
+		result.getByRole("link", { name: "Open show on Mixcloud" }),
+	).toBeVisible();
+	expect(retries).toEqual([{ token: "signed-retry-token" }]);
 	expect(attempts).toHaveLength(2);
 });

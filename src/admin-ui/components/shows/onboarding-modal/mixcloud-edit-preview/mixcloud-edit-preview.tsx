@@ -143,7 +143,7 @@ export const MixcloudEditPreview = ({
 	};
 	if (result) {
 		const retryToken =
-			result.mixcloud.status !== "confirmed" && !retryStale
+			result.mixcloud.status === "failed" && !retryStale
 				? result.mixcloud.retryToken
 				: undefined;
 		return (

@@ -446,7 +446,8 @@ Retry checks which values are already visible before sending any remaining
 fields. It returns `{status:"confirmed"}`, `{status:"failed"}`,
 `{status:"unconfirmed"}`, or `{status:"stale"}` when the token expires or the
 archive revision, linkage, or selected remote values changed. Invalid tokens and
-tokens issued to another editor return `400`.
+tokens issued to another editor return `400`. The editor dialog offers Retry for
+failed edits and hides it when readback is unconfirmed.
 
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and
