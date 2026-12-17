@@ -2,7 +2,24 @@ import { describe, expect, test } from "bun:test";
 import Fastify from "fastify";
 import { adminRoutes } from "../../src/admin/admin.js";
 
-const setup = async (role: string | null = "admin", fail = false) => {
+const setup = async (
+	role: string | null = "admin",
+	fail = false,
+	shows = [
+		{
+			id: 5,
+			title: "Z",
+			mixcloud_url: null,
+			mixcloud_key: null as string | null,
+		},
+		{
+			id: 4,
+			title: "Z",
+			mixcloud_url: null,
+			mixcloud_key: null as string | null,
+		},
+	],
+) => {
 	let removed = false;
 	const database = {
 		selectFrom: (table: string) => {
@@ -10,6 +27,14 @@ const setup = async (role: string | null = "admin", fail = false) => {
 			let id = 0;
 			const query = {
 				select: () => query,
+				leftJoin: (table: string, left: string, right: string) => {
+					expect([table, left, right]).toEqual([
+						"mixcloud_import",
+						"mixcloud_import.show_id",
+						"shows.id",
+					]);
+					return query;
+				},
 				innerJoin: (joined: string) => {
 					if (joined === "show_djs") inherited = true;
 					return query;
@@ -35,10 +60,11 @@ const setup = async (role: string | null = "admin", fail = false) => {
 							{ id: 2, title: "B" },
 							{ id: 3, title: "C" },
 						];
-					return [
-						{ id: 5, title: "Z" },
-						{ id: 4, title: "Z" },
-					];
+					return shows.map(({ id, title, mixcloud_key }) => ({
+						id,
+						title,
+						mixcloud_key,
+					}));
 				},
 			};
 			return query;
@@ -93,9 +119,45 @@ const remove = (
 	});
 
 describe("Tag deletion API", () => {
-	test.todo("preview includes the linked import's Mixcloud key");
-	test.todo("preview retains unlinked Shows without a Mixcloud key");
-	test.todo("a Show with a Mixcloud URL but no import row remains unlinked");
+	test.each([
+		{
+			name: "linked import",
+			key: "/odr/show/",
+			url: "https://mixcloud.com/odr/show/",
+		},
+		{ name: "unlinked Show", key: null, url: null },
+		{
+			name: "Show with a URL but no import row",
+			key: null,
+			url: "https://mixcloud.com/odr/show/",
+		},
+	])("preview identifies $name", async ({ key, url }) => {
+		const { app, isRemoved } = await setup("admin", false, [
+			{ id: 4, title: "Z", mixcloud_key: key, mixcloud_url: url },
+		]);
+		try {
+			const response = await preview(app);
+			expect(response.statusCode).toBe(200);
+			expect(response.json().shows).toEqual([
+				{ id: 4, title: "Z", ...(key === null ? {} : { mixcloud_key: key }) },
+			]);
+			expect(isRemoved()).toBe(false);
+		} finally {
+			await app.close();
+		}
+	});
+	test("preview rejects multiple cloudcasts linked to the same Show", async () => {
+		const { app, isRemoved } = await setup("admin", false, [
+			{ id: 4, title: "Z", mixcloud_key: "/odr/one/", mixcloud_url: null },
+			{ id: 4, title: "Z", mixcloud_key: "/odr/two/", mixcloud_url: null },
+		]);
+		try {
+			expect((await preview(app)).statusCode).toBe(500);
+			expect(isRemoved()).toBe(false);
+		} finally {
+			await app.close();
+		}
+	});
 	test("preview deduplicates direct/inherited DJs and sorts title ties by ID", async () => {
 		const { app, isRemoved } = await setup();
 		try {

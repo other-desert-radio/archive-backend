@@ -638,11 +638,14 @@ review status. No migration is needed.
 ## Tag hard deletion
 
 `GET /api/admin/tags/:id/delete-impact` returns an object with
-`tag: { id, title }`, `shows: [{ id, title }]`, and
+`tag: { id, title }`, `shows: [{ id, title, mixcloud_key? }]`, and
 `djs: [{ id, title, assignment }]`. DJ `assignment` is `direct`, `inherited`, or
 `both`; inherited assignments come through linked Shows. Lists are deduplicated
 and sorted by title, then ID. Unassigned tags return empty lists. The preview is
-advisory; assignments can change before confirmation.
+advisory; assignments can change before confirmation. Show `mixcloud_key` comes
+from the linked `mixcloud_import` row and is omitted for unlinked Shows, even
+when a Show has a Mixcloud URL. Multiple import rows linked to the same affected
+Show cause a generic `500` rather than selecting an ambiguous remote target.
 
 `POST /api/admin/remove-tag` accepts JSON `{ id }` and returns `200 { id }`. It
 permanently deletes the tag in one atomic statement. Existing foreign-key

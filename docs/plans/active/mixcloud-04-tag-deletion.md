@@ -16,11 +16,13 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunk 1 structure approved; scaffolding added, awaiting review.
+- Chunk 1 structure and scaffolding approved; implementation complete, awaiting
+  review.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
-- Query linkage and focused test bodies remain unimplemented; live deletion
-  behavior is unchanged. Next: review scaffolding before implementing chunk 1.
+- Impact query now reports linked import keys, omits unlinked keys, and rejects
+  ambiguous multiple imports for one Show. Local deletion is unchanged.
+- Next: review chunk 1 before proposing chunk 2 structure.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 

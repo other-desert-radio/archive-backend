@@ -33,13 +33,17 @@ export const loadTagDeleteImpact = async (
 		.where("id", "=", id)
 		.executeTakeFirst();
 	if (tag === undefined) return undefined;
-	// TODO: Read linkage from mixcloud_import.show_id in this chunk.
 	// TODO: Use shows.mixcloud_key once the planned Show-key migration lands.
 	const [shows, direct, inherited] = await Promise.all([
 		database
 			.selectFrom("show_tags")
 			.innerJoin("shows", "shows.id", "show_tags.show_id")
-			.select(["shows.id", "shows.title"])
+			.leftJoin("mixcloud_import", "mixcloud_import.show_id", "shows.id")
+			.select([
+				"shows.id",
+				"shows.title",
+				"mixcloud_import.key as mixcloud_key",
+			])
 			.where("show_tags.tag_id", "=", id)
 			.distinct()
 			.execute(),
@@ -59,6 +63,17 @@ export const loadTagDeleteImpact = async (
 			.distinct()
 			.execute(),
 	]);
+	const affectedShows = new Map<number, TagDeleteImpact["shows"][number]>();
+	for (const show of shows) {
+		if (affectedShows.has(show.id)) {
+			throw new Error("Multiple Mixcloud imports linked to one Show");
+		}
+		affectedShows.set(show.id, {
+			id: show.id,
+			title: show.title,
+			...(show.mixcloud_key == null ? {} : { mixcloud_key: show.mixcloud_key }),
+		});
+	}
 	const djs = new Map<number, TagDeleteImpact["djs"][number]>();
 	for (const dj of direct) djs.set(dj.id, { ...dj, assignment: "direct" });
 	for (const dj of inherited)
@@ -72,7 +87,7 @@ export const loadTagDeleteImpact = async (
 	) => left.title.localeCompare(right.title) || left.id - right.id;
 	return {
 		tag,
-		shows: shows.sort(compare),
+		shows: [...affectedShows.values()].sort(compare),
 		djs: [...djs.values()].sort(compare),
 	};
 };
