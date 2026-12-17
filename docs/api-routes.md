@@ -39,10 +39,9 @@ shared boundary rather than duplicating permission checks.
 ### Mixcloud connection routes
 
 Mixcloud uploads, edits, and identity lookup authenticate with bearer headers.
-Cloudcast reads for upload review, linked-show refresh, and edit reconciliation,
-and paginated import refresh use the acting user's bearer token when connected.
-Public reads can run anonymously when the acting user has no connection. Import
-pagination accepts only the HTTPS Mixcloud API origin and rejects redirects.
+Cloudcast reads for upload review and edit reconciliation use the acting user's
+bearer token when connected. Bulk import refresh and linked-show refresh read
+public Mixcloud data anonymously.
 
 Admins and editors use their own archive session for these routes. No route
 accepts a user or session ID from the browser. Responses use

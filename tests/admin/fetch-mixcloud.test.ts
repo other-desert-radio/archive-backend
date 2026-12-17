@@ -115,24 +115,16 @@ test("combines all pages while preserving source records and applying per-page s
 	const fetcher = (async (url, options) => {
 		urls.push(String(url));
 		expect(options?.signal).toBeInstanceOf(AbortSignal);
-		expect(options?.redirect).toBe("error");
-		expect(new Headers(options?.headers).get("authorization")).toBe(
-			"Bearer test-token",
-		);
 		return Response.json(
 			urls.length === 1
 				? {
 						data: [records[0]],
-						paging: {
-							next: "https://api.mixcloud.com/next?access_token=echoed-token",
-						},
+						paging: { next: "https://api.mixcloud.com/next" },
 					}
 				: { data: [records[1]] },
 		);
 	}) as typeof fetch;
-	expect(await fetchMixcloud(fetcher, undefined, {}, "test-token")).toEqual({
-		data: records,
-	});
+	expect(await fetchMixcloud(fetcher)).toEqual({ data: records });
 	expect(urls).toEqual([
 		"https://api.mixcloud.com/otherdesertradio/cloudcasts/?limit=100&offset=0",
 		"https://api.mixcloud.com/next",
@@ -300,18 +292,3 @@ for (const created_time of [
 		).toEqual({ data: [record] });
 	});
 }
-
-test("never forwards a bearer token to an off-origin pagination URL", async () => {
-	let calls = 0;
-	const fetcher = (async () => {
-		calls++;
-		return Response.json({
-			data: [],
-			paging: { next: "https://example.org/next" },
-		});
-	}) as typeof fetch;
-	await expect(
-		fetchMixcloud(fetcher, undefined, {}, "test-token"),
-	).rejects.toThrow("Invalid Mixcloud pagination origin");
-	expect(calls).toBe(1);
-});

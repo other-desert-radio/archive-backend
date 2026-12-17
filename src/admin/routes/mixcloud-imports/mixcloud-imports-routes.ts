@@ -1,5 +1,4 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { MixcloudRouteDependencies } from "../mixcloud/index.js";
 import type { TypedDatabase } from "../types.js";
 import { excludeMixcloudImportHandler } from "./routes/exclude-mixcloud-import.js";
 import { getMixcloudImportStatusHandler } from "./routes/get-mixcloud-import-status.js";
@@ -16,11 +15,7 @@ import type {
 
 /** Registers authenticated Mixcloud import list and refresh API routes. */
 export const mixcloudImportRoutes =
-	(
-		database: TypedDatabase,
-		mixcloud?: MixcloudRouteDependencies["integration"],
-		auth?: MixcloudRouteDependencies["auth"],
-	): FastifyPluginAsync =>
+	(database: TypedDatabase): FastifyPluginAsync =>
 	async (app) => {
 		app.post<ReviewMixcloudImportRoute>(
 			"/mixcloud-imports/review",
@@ -32,7 +27,7 @@ export const mixcloudImportRoutes =
 		);
 		app.post<RefreshMixcloudRoute>(
 			"/refresh-mixcloud",
-			refreshMixcloudHandler(database, mixcloud, auth),
+			refreshMixcloudHandler(database),
 		);
 		app.get<GetMixcloudImportStatusRoute>(
 			"/mixcloud-import/status",
