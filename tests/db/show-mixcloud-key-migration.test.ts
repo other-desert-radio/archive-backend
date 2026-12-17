@@ -19,7 +19,8 @@ test.skipIf(!databaseUrl)(
 				}),
 			}),
 		});
-		const legacyUrl = "http://Mixcloud.com/ODR/first-show?utm_source=legacy";
+		const legacyUrl =
+			"http://Mixcloud.com/ODR/ml%C3%B6-first-show?utm_source=legacy";
 		const newUrl = "https://www.mixcloud.com/odr/second-show/#player";
 		const read = () =>
 			sql<{ url: string; mixcloud_key: string }>`SELECT * FROM shows`.execute(
@@ -37,7 +38,7 @@ test.skipIf(!databaseUrl)(
 			await sql`DELETE FROM shows WHERE url IS NULL`.execute(db);
 			await db.transaction().execute(up);
 			expect((await read()).rows).toEqual([
-				{ url: legacyUrl, mixcloud_key: "/ODR/first-show/" },
+				{ url: legacyUrl, mixcloud_key: "/ODR/ml%C3%B6-first-show/" },
 			]);
 
 			await sql`UPDATE shows SET url = ${newUrl}`.execute(db);

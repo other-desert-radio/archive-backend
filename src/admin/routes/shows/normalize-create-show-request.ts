@@ -33,7 +33,7 @@ const parseCalendarDate = (value: string): Date | undefined => {
 
 // Match the cloudcast URL accepted by the generated shows.mixcloud_key column.
 const mixcloudShowUrl =
-	/^https?:\/\/(?:www\.)?mixcloud\.com\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?(?:[?#]\S*)?$/i;
+	/^https?:\/\/(?:www\.)?mixcloud\.com\/[A-Za-z0-9_-]+\/(?:[A-Za-z0-9_-]|%[89A-F][0-9A-F])+\/?(?:[?#]\S*)?$/i;
 
 /** Normalizes and semantically validates editable Show fields for creation or replacement. */
 export const normalizeCreateShowRequest = (

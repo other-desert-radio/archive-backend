@@ -17,7 +17,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 		GENERATED ALWAYS AS (
 			substring(
 				btrim(url) FROM
-				$url$(?i)^https?://(?:www[.])?mixcloud[.]com(/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)/?(?:[?#][^[:space:]]*)?$$url$
+				$url$(?i)^https?://(?:www[.])?mixcloud[.]com(/[A-Za-z0-9_-]+/(?:[A-Za-z0-9_-]|%[89A-F][0-9A-F])+)/?(?:[?#][^[:space:]]*)?$$url$
 			) || '/'
 		) STORED NOT NULL
 	`.execute(db);
