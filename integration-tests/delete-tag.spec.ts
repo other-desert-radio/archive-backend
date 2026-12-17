@@ -24,10 +24,6 @@ const row = (page: import("@playwright/test").Page) =>
 const dialog = (page: import("@playwright/test").Page) =>
 	page.getByRole("alertdialog", { name: "Delete Tag?" });
 
-// TODO: Cover linked ↗ indicators while retaining both Show and DJ impact lists.
-// TODO: Cover partial failures, retry-token submission, and Delete anyway's local-only payload.
-// TODO: Cover rate-limit delays, pending locks, cancellation, and focus restoration.
-// TODO: Inspect desktop, 390px, and 320px layouts with long failed URLs.
 test.beforeEach(async ({ page }) => {
 	await page.route("**/api/admin/tags", (route) =>
 		route.fulfill({ json: tags }),
@@ -215,3 +211,237 @@ for (const width of [390, 320])
 		).toBe(true);
 		await modal.getByRole("button", { name: "Cancel" }).click();
 	});
+
+const partial = {
+	error: "Some Mixcloud updates need attention.",
+	retryToken: "signed-retry-token",
+	failures: [
+		{
+			showId: 2,
+			title: "Failed Show",
+			url: "https://www.mixcloud.com/odr/failed/",
+			reason: "failed",
+		},
+	],
+};
+test("linked indicators reuse the up-right arrow and unlinked Shows stay plain", async ({
+	page,
+}) => {
+	await page.route("**/api/admin/tags/7/delete-impact", (route) =>
+		route.fulfill({
+			json: {
+				...impact,
+				shows: [
+					{ id: 1, title: "Linked Show", mixcloud_key: "/odr/linked/" },
+					{ id: 2, title: "Unlinked Show" },
+				],
+			},
+		}),
+	);
+	await row(page).getByRole("button", { name: "Delete", exact: true }).click();
+	const link = dialog(page).getByRole("link", {
+		name: "Open Linked Show on Mixcloud",
+	});
+	await expect(link).toHaveText("↗");
+	await expect(link).toHaveAttribute(
+		"href",
+		"https://www.mixcloud.com/odr/linked/",
+	);
+	await expect(
+		dialog(page)
+			.getByRole("region", { name: "Affected Shows" })
+			.getByRole("link"),
+	).toHaveCount(1);
+	await expect(
+		dialog(page).getByRole("region", { name: "Affected DJs" }),
+	).toContainText("Combined DJ");
+});
+test("partial failure retries with the token and retains the archive until success", async ({
+	page,
+}) => {
+	const payloads: unknown[] = [];
+	await page.route("**/api/admin/remove-tag", (route) => {
+		payloads.push(route.request().postDataJSON());
+		return payloads.length === 1
+			? route.fulfill({ status: 409, json: partial })
+			: route.fulfill({ json: { id: 7 } });
+	});
+	await row(page).getByRole("button", { name: "Delete", exact: true }).click();
+	await dialog(page)
+		.getByRole("button", { name: "Delete", exact: true })
+		.click();
+	await expect(dialog(page)).toContainText(
+		"Successful Mixcloud changes are already visible",
+	);
+	const failures = dialog(page).getByRole("region", {
+		name: "Mixcloud updates needing attention",
+	});
+	await expect(failures.getByRole("link")).toHaveCount(1);
+	await expect(failures.getByRole("link")).toHaveAttribute(
+		"href",
+		partial.failures[0].url,
+	);
+	await dialog(page)
+		.getByRole("button", { name: "Retry", exact: true })
+		.click();
+	await expect(dialog(page)).toBeHidden();
+	expect(payloads).toEqual([
+		{ id: 7 },
+		{ id: 7, retryToken: partial.retryToken },
+	]);
+});
+test("rate limiting disables Retry but keeps Delete anyway available and locks pending actions", async ({
+	page,
+}) => {
+	const payloads: unknown[] = [];
+	let release: (() => void) | undefined;
+	await page.route("**/api/admin/remove-tag", async (route) => {
+		payloads.push(route.request().postDataJSON());
+		if (payloads.length === 1)
+			return route.fulfill({
+				status: 409,
+				json: {
+					...partial,
+					failures: [
+						{
+							...partial.failures[0],
+							reason: "rate_limited",
+							retryAfter: "60",
+						},
+					],
+				},
+			});
+		await new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		return route.fulfill({ json: { id: 7 } });
+	});
+	await row(page).getByRole("button", { name: "Delete", exact: true }).click();
+	await dialog(page)
+		.getByRole("button", { name: "Delete", exact: true })
+		.click();
+	await expect(
+		dialog(page).getByRole("button", { name: "Retry", exact: true }),
+	).toBeDisabled();
+	await expect(dialog(page)).toContainText("Mixcloud rate limit");
+	await dialog(page).getByRole("button", { name: "Delete anyway" }).click();
+	await expect(
+		dialog(page).getByRole("button", { name: "Cancel" }),
+	).toBeDisabled();
+	await expect(
+		dialog(page).getByRole("button", { name: "Delete anyway" }),
+	).toBeDisabled();
+	await page.keyboard.press("Escape");
+	await expect(dialog(page)).toBeVisible();
+	await expect.poll(() => release !== undefined).toBe(true);
+	expect(payloads).toEqual([{ id: 7 }, { id: 7, action: "delete_anyway" }]);
+	release?.();
+	await expect(dialog(page)).toBeHidden();
+});
+test("Retry re-enables after the provider delay", async ({ page }) => {
+	await page.clock.install();
+	await page.route("**/api/admin/remove-tag", (route) =>
+		route.fulfill({
+			status: 409,
+			json: {
+				...partial,
+				failures: [
+					{ ...partial.failures[0], reason: "rate_limited", retryAfter: "2" },
+				],
+			},
+		}),
+	);
+	await row(page).getByRole("button", { name: "Delete", exact: true }).click();
+	await dialog(page)
+		.getByRole("button", { name: "Delete", exact: true })
+		.click();
+	const retry = dialog(page).getByRole("button", {
+		name: "Retry",
+		exact: true,
+	});
+	await expect(retry).toBeDisabled();
+	await page.clock.fastForward(3000);
+	await expect(retry).toBeEnabled();
+});
+test("expired retry can reload impact and start a fresh attempt", async ({
+	page,
+}) => {
+	const payloads: unknown[] = [];
+	await page.route("**/api/admin/remove-tag", (route) => {
+		payloads.push(route.request().postDataJSON());
+		if (payloads.length === 1)
+			return route.fulfill({ status: 409, json: partial });
+		if (payloads.length === 2)
+			return route.fulfill({
+				status: 400,
+				json: {
+					error:
+						"Invalid or expired tag deletion retry. Reload the impact and try again.",
+				},
+			});
+		return route.fulfill({ json: { id: 7 } });
+	});
+	await row(page).getByRole("button", { name: "Delete", exact: true }).click();
+	await dialog(page)
+		.getByRole("button", { name: "Delete", exact: true })
+		.click();
+	await dialog(page)
+		.getByRole("button", { name: "Retry", exact: true })
+		.click();
+	await dialog(page).getByRole("button", { name: "Reload impact" }).click();
+	await dialog(page)
+		.getByRole("button", { name: "Delete", exact: true })
+		.click();
+	await expect(dialog(page)).toBeHidden();
+	expect(payloads).toEqual([
+		{ id: 7 },
+		{ id: 7, retryToken: partial.retryToken },
+		{ id: 7 },
+	]);
+});
+for (const width of [1280, 390, 320]) {
+	test(`partial-failure controls and URLs remain reachable at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.route("**/api/admin/remove-tag", (route) =>
+			route.fulfill({
+				status: 409,
+				json: {
+					...partial,
+					failures: [
+						{
+							...partial.failures[0],
+							url: `https://www.mixcloud.com/odr/${"long-show-".repeat(20)}/`,
+						},
+					],
+				},
+			}),
+		);
+		await row(page)
+			.getByRole("button", { name: "Delete", exact: true })
+			.click();
+		await dialog(page)
+			.getByRole("button", { name: "Delete", exact: true })
+			.click();
+		await expect(
+			dialog(page).getByRole("button", { name: "Delete anyway" }),
+		).toBeVisible();
+		expect(
+			await dialog(page).evaluate(
+				(element) => element.scrollWidth <= element.clientWidth,
+			),
+		).toBe(true);
+		await dialog(page)
+			.getByRole("button", { name: "Delete anyway" })
+			.scrollIntoViewIfNeeded();
+		await expect(
+			dialog(page).getByRole("button", { name: "Delete anyway" }),
+		).toBeInViewport();
+		await page.screenshot({ path: `/tmp/tag-deletion-partial-${width}.png` });
+		await dialog(page).getByRole("button", { name: "Cancel" }).click();
+		await expect(
+			row(page).getByRole("button", { name: "Delete", exact: true }),
+		).toBeFocused();
+	});
+}
