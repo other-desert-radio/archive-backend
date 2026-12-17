@@ -12,6 +12,46 @@ retry those shows. Recheck affected assignments before local deletion.
 Verify mixed success and failure, deletion anyway, unlinked shows, and removing
 the last tag.
 
+## Review checkpoints
+
+### Current checkpoint
+
+- Chunk 1 structure approved; scaffolding added, awaiting review.
+- The Show impact contract has an optional `mixcloud_key`, omitted when
+  unlinked, following the repository's JSON absence convention.
+- Query linkage and focused test bodies remain unimplemented; live deletion
+  behavior is unchanged. Next: review scaffolding before implementing chunk 1.
+- TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
+  continues to resolve provider identity through linked import rows.
+
+### Workflow
+
+Build this PR in chunks. For each chunk, propose the smallest file tree and
+describe what each file does. Wait for structure approval and a request for
+scaffolding before adding scaffolding. Keep stubs off live routes. Wait for
+scaffolding approval before implementing that chunk. Show the diff and focused
+checks, then stop for review before starting the next chunk.
+
+1. **Infrastructure.** Start with the impact query, its response type, and
+   focused coverage for linked and unlinked Shows. Use the existing
+   `mixcloud_import.show_id` association to identify linked Shows. A Show can
+   have a Mixcloud URL and no import row. Keep the existing local deletion
+   working at this checkpoint.
+2. **One Mixcloud update.** Use the existing client to read a cloudcast's tags,
+   remove the matching tag, and confirm the replacement. Show this operation and
+   its checks independently of bulk deletion.
+3. **Bulk deletion.** Wire the operation into the existing delete route. Resolve
+   targets on the server, report per-show outcomes, retry remaining failures,
+   and recheck assignments before committing the archive deletion.
+4. **Admin UI.** Extend the existing dialog with linked-show indicators and
+   failure actions. After the automated checks, hand off the linked/unlinked,
+   partial failure, Retry, and Delete anyway cases for the editor's test.
+
+The required `shows.mixcloud_key` migration is deferred. This PR targets Shows
+through their linked import rows and uses `mixcloud_import.key` as the provider
+identity. Build each checkpoint around the existing code and give later chunks
+their own file and contract proposals.
+
 ## Handoff
 
 Use `loadTagDeleteImpact` and the existing Delete Tag modal. Resolve linked

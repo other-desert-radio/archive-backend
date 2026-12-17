@@ -11,7 +11,12 @@ export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
 export type RemoveTagResponse = { id: number };
 export type TagDeleteImpact = {
 	tag: { id: number; title: string };
-	shows: { id: number; title: string }[];
+	shows: {
+		id: number;
+		title: string;
+		/** Linked import's cloudcast key; omitted for unlinked Shows. */
+		mixcloud_key?: string;
+	}[];
 	djs: {
 		id: number;
 		title: string;

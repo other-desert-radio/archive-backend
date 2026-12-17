@@ -33,6 +33,8 @@ export const loadTagDeleteImpact = async (
 		.where("id", "=", id)
 		.executeTakeFirst();
 	if (tag === undefined) return undefined;
+	// TODO: Read linkage from mixcloud_import.show_id in this chunk.
+	// TODO: Use shows.mixcloud_key once the planned Show-key migration lands.
 	const [shows, direct, inherited] = await Promise.all([
 		database
 			.selectFrom("show_tags")
