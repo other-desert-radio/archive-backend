@@ -128,7 +128,13 @@ accepts a user or session ID from the browser. Responses use
   plus JSON `{result:{success:true,key:"/account/slug/"}}` with no top-level or
   nested error. Upload lifecycle logs include byte count, rejection reasons,
   detected codec/sample rate, cleanup, final status, and elapsed milliseconds.
-  Request logs provide correlation IDs. Audio bytes, request metadata values,
+  The upload start records the declared request length when available. Artwork
+  receipt and validation are logged separately. Mixcloud HTTP status is retained
+  even if its response body cannot be read. Archive HTTP 413 responses and
+  interrupted request bodies have their own events. Follow the request ID in
+  `docker compose logs -f api`. If the browser receives HTTP 413 and there is no
+  matching incoming request, check the production ingress logs for a rejection
+  before the request reached the API. Audio contents, request metadata values,
   token-bearing URLs, and temporary paths are omitted.
 
 - `GET /api/admin/mixcloud/uploads/pending` returns all uploads with no linked
