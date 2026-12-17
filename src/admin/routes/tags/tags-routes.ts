@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
+import type { MixcloudRouteDependencies } from "../mixcloud/types.js";
 import type { TypedDatabase } from "../types.js";
 import { createTagHandler } from "./routes/create-tag.js";
 import { createTagsHandler } from "./routes/create-tags.js";
@@ -19,7 +20,11 @@ import type {
 
 /** Registers authenticated Tags API routes. */
 export const tagRoutes =
-	(database: TypedDatabase): FastifyPluginAsync =>
+	(
+		database: TypedDatabase,
+		mixcloud?: MixcloudRouteDependencies["integration"],
+		auth?: MixcloudRouteDependencies["auth"],
+	): FastifyPluginAsync =>
 	async (app) => {
 		app.get<ListTagsRoute>("/tags", listTagsHandler(database));
 
@@ -39,5 +44,8 @@ export const tagRoutes =
 			"/tags/:id/delete-impact",
 			getTagDeleteImpactHandler(database),
 		);
-		app.post<RemoveTagRoute>("/remove-tag", removeTagHandler(database));
+		app.post<RemoveTagRoute>(
+			"/remove-tag",
+			removeTagHandler(database, mixcloud, auth),
+		);
 	};

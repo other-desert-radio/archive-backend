@@ -18,6 +18,12 @@ export {
 	readMixcloudSourceUrl,
 } from "./config.js";
 export type { MixcloudEdit, MixcloudEditResult } from "./edit.js";
+export {
+	type CloudcastTagChange,
+	type ModifyCloudcastTagParams,
+	type ModifyCloudcastTagResult,
+	modifyCloudcastTag,
+} from "./modify-cloudcast-tag.js";
 export { createMixcloudStore, type MixcloudStore } from "./store.js";
 export {
 	type MixcloudUpload,
