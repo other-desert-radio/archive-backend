@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test";
+import { expect, mock, spyOn, test } from "bun:test";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import Fastify from "fastify";
@@ -6,12 +6,16 @@ import { Kysely, PostgresDialect, sql } from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 import { Pool } from "pg";
 import { isMatching } from "ts-pattern";
+import { adminRoutes } from "../../src/admin/admin.js";
 import {
 	type CoordinateTagDeletionParams,
 	coordinateTagDeletion,
 } from "../../src/admin/routes/tags/coordinate-tag-deletion.js";
+import { readTagDeletionRetry } from "../../src/admin/routes/tags/tag-deletion-retry-token.js";
 import type { Database } from "../../src/db/types.js";
 import {
+	createMixcloudClient,
+	createMixcloudStore,
 	MixcloudClientError,
 	type MixcloudCloudcastDetails,
 	type MixcloudEditResult,
@@ -166,6 +170,86 @@ test.skipIf(!databaseUrl)(
 					},
 				};
 			};
+
+			// Exercise the existing authenticated endpoint with real assignments and signed retries.
+			{
+				const f = await fixture();
+				const a = await f.addShow("A endpoint success");
+				const b = await f.addShow("B endpoint failure");
+				f.failures.set(b.key, {
+					success: false,
+					reason: "authorization_denied",
+				});
+				const secret = "tag-route-test-signing-secret";
+				const client = {
+					...createMixcloudClient({
+						clientId: "test",
+						clientSecret: "test",
+						redirectUri: "https://example.test/callback",
+						tokenEncryptionKey: Buffer.alloc(32),
+					}),
+					getCloudcast: f.getCloudcast,
+					editCloudcast: f.editCloudcast,
+				};
+				const store = createMixcloudStore(
+					database,
+					Buffer.alloc(32).toString("base64"),
+				);
+				const credentials = spyOn(store, "getAccessToken").mockResolvedValue(
+					"test-token",
+				);
+				const app = Fastify();
+				try {
+					await app.register(
+						adminRoutes(
+							{
+								options: { secret },
+								api: {
+									getSession: async () => ({
+										user: { id: "editor", role: "editor" },
+									}),
+								},
+							} as never,
+							database,
+							undefined,
+							{ client, store },
+						),
+					);
+					const remove = (payload: object) =>
+						app.inject({
+							method: "POST",
+							url: "/api/admin/remove-tag",
+							payload,
+						});
+					const partial = await remove({ id: f.tagId });
+					expect(partial.statusCode).toBe(409);
+					expect(partial.headers["cache-control"]).toBe("no-store");
+					const body = partial.json();
+					expect(
+						readTagDeletionRetry({ token: body.retryToken, secret })?.confirmed,
+					).toEqual([{ showId: a.id, cloudcastKey: a.key }]);
+					expect(credentials).toHaveBeenCalledWith("editor");
+					f.getCloudcast.mockClear();
+					f.editCloudcast.mockClear();
+					f.failures.clear();
+					const retried = await remove({
+						id: f.tagId,
+						retryToken: body.retryToken,
+					});
+					expect(retried.statusCode).toBe(200);
+					expect(retried.json()).toEqual({ id: f.tagId });
+					expect(
+						f.getCloudcast.mock.calls.some((call) => call[0] === a.key),
+					).toBe(false);
+					expect(f.editCloudcast.mock.calls.map((call) => call[1])).toEqual([
+						b.key,
+					]);
+					expect(await f.exists()).toBe(false);
+				} finally {
+					credentials.mockRestore();
+					await app.close();
+				}
+			}
 
 			// Linked targets sync; URL-only Shows and DJ assignments are removed locally.
 			{

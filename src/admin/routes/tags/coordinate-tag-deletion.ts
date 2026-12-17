@@ -31,13 +31,16 @@ export type TagDeletionFailure = {
 
 export type CoordinateTagDeletionParams = {
 	database: TypedDatabase;
-	client?: SyncShowTagDeletionParams["client"];
-	token?: string;
+	client?: SyncShowTagDeletionParams["client"] | undefined;
+	token?: string | undefined;
 	logger: FastifyBaseLogger;
 	tagId: number;
 	action: "sync" | "delete_anyway";
 	/** Server-verified successes bound to this tag's identity; never raw browser input. */
-	confirmed?: readonly ConfirmedTagDeletionTarget[];
+	confirmed?: readonly ConfirmedTagDeletionTarget[] | undefined;
+	confirmedForTag?:
+		| { title: string; mixcloud_key?: string | undefined }
+		| undefined;
 };
 
 export type CoordinateTagDeletionResult =
@@ -45,6 +48,7 @@ export type CoordinateTagDeletionResult =
 	| { status: "not_found" }
 	| {
 			status: "needs_attention";
+			tag: { id: number; title: string; mixcloud_key?: string };
 			confirmed: ConfirmedTagDeletionTarget[];
 			failures: TagDeletionFailure[];
 	  };
@@ -61,6 +65,7 @@ export const coordinateTagDeletion = async ({
 	tagId,
 	action,
 	confirmed = [],
+	confirmedForTag,
 }: CoordinateTagDeletionParams): Promise<CoordinateTagDeletionResult> => {
 	const logContext = { tagId };
 	logger.info(
@@ -125,8 +130,15 @@ export const coordinateTagDeletion = async ({
 		},
 		`[Tag Deletion] targets resolved -- tag: ${tagId}`,
 	);
+	const sameRetryTag =
+		confirmedForTag === undefined ||
+		(confirmedForTag.title === tag.title &&
+			confirmedForTag.mixcloud_key === (tag.mixcloud_key ?? undefined));
 	const successes = new Map(
-		confirmed.map((target) => [target.showId, target.cloudcastKey]),
+		(sameRetryTag ? confirmed : []).map((target) => [
+			target.showId,
+			target.cloudcastKey,
+		]),
 	);
 	const failures = new Map<number, TagDeletionFailure>();
 	const failureFor = (
@@ -334,6 +346,13 @@ export const coordinateTagDeletion = async ({
 			if (currentFailures.length > 0) {
 				return {
 					status: "needs_attention",
+					tag: {
+						id: tag.id,
+						title: tag.title,
+						...(tag.mixcloud_key === null
+							? {}
+							: { mixcloud_key: tag.mixcloud_key }),
+					},
 					confirmed: currentConfirmed,
 					failures: currentFailures,
 				};

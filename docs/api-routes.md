@@ -647,15 +647,39 @@ from the linked `mixcloud_import` row and is omitted for unlinked Shows, even
 when a Show has a Mixcloud URL. Multiple import rows linked to the same affected
 Show cause a generic `500` rather than selecting an ambiguous remote target.
 
-`POST /api/admin/remove-tag` accepts JSON `{ id }` and returns `200 { id }`. It
-permanently deletes the tag in one atomic statement. Existing foreign-key
-cascades remove all direct DJ and Show tag assignments present at deletion time;
-Shows, DJs, their mutual links, and other tags remain intact. No migration is
-needed. Both routes require an admin or editor session, validate positive
-safe-integer IDs, return `400` for invalid input and `404` for unknown tags, and
-log failures before returning generic `500` errors. The Tags UI loads the
-preview before enabling confirmation; successful deletion removes the row while
-retaining search and sort.
+`POST /api/admin/remove-tag` accepts `{id}`, `{id,retryToken}`, or
+`{id,action:"delete_anyway"}`. It resolves affected Shows on the server and
+attempts Mixcloud edits sequentially using the acting editor's connection.
+Unlinked Shows require no provider request. Each edit reads current tags,
+removes the matching remote identity (or normalized name when no identity is
+stored), preserves unrelated tags, and verifies readback. Confirmed edits use
+the existing import-snapshot reconciliation rules. Rate limits stop subsequent
+provider requests in that attempt.
+
+Success returns `200 {id}` after deleting the archive tag. Foreign-key cascades
+remove all current direct DJ and Show tag assignments; Shows, DJs, and other
+tags remain. Normal deletion rechecks assignments and linkage under database
+locks. Newly required targets remain pending instead of being silently skipped.
+
+Partial failure retains the archive tag and returns
+`409 {error,failures,retryToken}`. Each failure has `showId`, `title`, `url`,
+`reason`, and optional `retryAfter`. Reasons are `failed`, `unconfirmed`,
+`stale`, `pending`, `unavailable`, or `rate_limited`. Successful remote edits
+are already visible even while the archive tag remains. The signed retry token
+expires after 15 minutes and binds confirmed Show IDs/cloudcast keys to the
+acting user and tag identity. Retry resolves current targets, skips unchanged
+confirmed links, and attempts remaining or new targets. Changed tag identity,
+expired or invalid tokens, and conflicting request options return `400`; start a
+fresh attempt after reloading the impact. Delete anyway skips credential loading
+and all provider requests and removes the tag and all current assignments
+locally.
+
+Both routes require an admin/editor session, validate positive safe-integer IDs,
+and return `404` for unknown tags and generic `500` errors for unexpected local
+failures. Deletion responses use `Cache-Control: no-store`; tokens and provider
+credentials are never logged. No migration is needed. The current Tags UI loads
+the preview before confirmation and treats partial failure as a deletion error;
+the dedicated Retry/Delete anyway controls are a separate UI checkpoint.
 
 ## Mixcloud import list
 

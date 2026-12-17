@@ -12,6 +12,7 @@ export type {
 	RemoveTagResponse,
 	ResolveMixcloudTagsResponse,
 	TagDeleteImpact,
+	TagDeletionNeedsAttentionResponse,
 	ValidateTagsRequest,
 } from "./types.js";
 export {

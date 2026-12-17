@@ -1,6 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import Fastify from "fastify";
 import { adminRoutes } from "../../src/admin/admin.js";
+import type { MixcloudIntegration } from "../../src/admin/routes/mixcloud/types.js";
+import {
+	readTagDeletionRetry,
+	signTagDeletionRetry,
+} from "../../src/admin/routes/tags/tag-deletion-retry-token.js";
+
+const secret = "tag-deletion-test-secret";
 
 const setup = async (
 	role: string | null = "admin",
@@ -19,14 +26,24 @@ const setup = async (
 			mixcloud_key: null as string | null,
 		},
 	],
+	integration?: MixcloudIntegration,
 ) => {
 	let removed = false;
 	const database = {
+		transaction: () => ({
+			execute: async (
+				work: (transaction: unknown) => Promise<unknown>,
+			): Promise<unknown> => work(database),
+		}),
 		selectFrom: (table: string) => {
 			let inherited = false;
+			let includesKey = false;
 			let id = 0;
 			const query = {
-				select: () => query,
+				select: (columns: string[]) => {
+					includesKey = columns.includes("mixcloud_key");
+					return query;
+				},
 				leftJoin: (table: string, left: string, right: string) => {
 					expect([table, left, right]).toEqual([
 						"mixcloud_import",
@@ -44,9 +61,18 @@ const setup = async (
 					return query;
 				},
 				distinct: () => query,
+				orderBy: () => query,
+				limit: () => query,
+				forUpdate: () => query,
 				executeTakeFirst: async () => {
 					if (fail) throw new Error("private database details");
-					return id === 1 && !removed ? { id: 1, title: "Dance" } : undefined;
+					return id === 1 && !removed
+						? {
+								id: 1,
+								title: "Dance",
+								...(includesKey ? { mixcloud_key: null } : {}),
+							}
+						: undefined;
 				},
 				execute: async () => {
 					if (fail) throw new Error("private database details");
@@ -93,6 +119,7 @@ const setup = async (
 	await app.register(
 		adminRoutes(
 			{
+				options: { secret },
 				api: {
 					getSession: async () =>
 						role === null ? null : { user: { id: "user", role } },
@@ -100,6 +127,7 @@ const setup = async (
 			} as never,
 			database,
 			{ username: "", password: "" },
+			integration,
 		),
 	);
 	return { app, isRemoved: () => removed };
@@ -119,17 +147,147 @@ const remove = (
 	});
 
 describe("Tag deletion API", () => {
-	test.todo(
-		"returns 409 with safe failures and a signed retry token on partial sync",
-	);
-	test.todo(
-		"retry validates owner, tag identity and expiry before reusing successes",
-	);
-	test.todo("rejects invalid or conflicting retry and Delete anyway requests");
-	test.todo("Delete anyway skips credential loading and remote requests");
-	test.todo(
-		"loads the acting editor's credentials and prevents caching responses",
-	);
+	test("returns 409 with safe failures, signed retry state, and no-store", async () => {
+		const { app, isRemoved } = await setup("editor", false, [
+			{
+				id: 4,
+				title: "Linked",
+				mixcloud_key: "/odr/show/",
+				mixcloud_url: null,
+			},
+		]);
+		try {
+			const response = await remove(app);
+			expect(response.statusCode).toBe(409);
+			expect(response.headers["cache-control"]).toBe("no-store");
+			const body = response.json();
+			expect(body.failures).toEqual([
+				{
+					showId: 4,
+					title: "Linked",
+					url: "https://www.mixcloud.com/odr/show/",
+					reason: "unavailable",
+				},
+			]);
+			expect(
+				readTagDeletionRetry({ token: body.retryToken, secret }),
+			).toMatchObject({
+				userId: "user",
+				tag: { id: 1, title: "Dance" },
+				confirmed: [],
+			});
+			expect(isRemoved()).toBe(false);
+			expect(
+				(await remove(app, { id: 1, retryToken: body.retryToken })).statusCode,
+			).toBe(409);
+		} finally {
+			await app.close();
+		}
+	});
+	test("rejects retries with wrong owner, identity, tag ID, expiry or signature", async () => {
+		const { app, isRemoved } = await setup();
+		try {
+			for (const state of [
+				{ userId: "other", tag: { id: 1, title: "Dance" }, confirmed: [] },
+				{ userId: "user", tag: { id: 2, title: "Dance" }, confirmed: [] },
+				{ userId: "user", tag: { id: 1, title: "Changed" }, confirmed: [] },
+				{
+					userId: "user",
+					tag: { id: 1, title: "Dance", mixcloud_key: "/genres/changed/" },
+					confirmed: [],
+				},
+			]) {
+				const retryToken = signTagDeletionRetry({ state, secret });
+				expect((await remove(app, { id: 1, retryToken })).statusCode).toBe(400);
+			}
+			const state = {
+				userId: "user",
+				tag: { id: 1, title: "Dance" },
+				confirmed: [],
+			};
+			const now = Date.now;
+			let expired: string;
+			try {
+				Date.now = () => now() - 16 * 60_000;
+				expired = signTagDeletionRetry({ state, secret });
+			} finally {
+				Date.now = now;
+			}
+			expect(
+				(await remove(app, { id: 1, retryToken: expired })).statusCode,
+			).toBe(400);
+			expect(
+				(await remove(app, { id: 1, retryToken: "tampered" })).statusCode,
+			).toBe(400);
+			expect(isRemoved()).toBe(false);
+		} finally {
+			await app.close();
+		}
+	});
+	test("rejects conflicting and malformed retry/Delete anyway options", async () => {
+		const { app, isRemoved } = await setup();
+		try {
+			for (const payload of [
+				{ id: 1, action: "other" },
+				{ id: 1, retryToken: "" },
+				{ id: 1, retryToken: 42 },
+				{ id: 1, action: "delete_anyway", retryToken: "token" },
+			]) {
+				expect((await remove(app, payload)).statusCode).toBe(400);
+			}
+			expect(isRemoved()).toBe(false);
+		} finally {
+			await app.close();
+		}
+	});
+	test("Delete anyway skips credential loading and remote requests", async () => {
+		const getAccessToken = mock(async () => {
+			throw new Error("must not load credentials");
+		});
+		const { app, isRemoved } = await setup("editor", false, [], {
+			store: { getAccessToken },
+			client: {},
+		} as unknown as MixcloudIntegration);
+		try {
+			const response = await remove(app, { id: 1, action: "delete_anyway" });
+			expect(response.statusCode).toBe(200);
+			expect(response.json()).toEqual({ id: 1 });
+			expect(response.headers["cache-control"]).toBe("no-store");
+			expect(getAccessToken).not.toHaveBeenCalled();
+			expect(isRemoved()).toBe(true);
+		} finally {
+			await app.close();
+		}
+	});
+	test("loads acting editor credentials and reports storage failure safely", async () => {
+		const getAccessToken = mock(async () => {
+			throw new Error("private credential details");
+		});
+		const { app } = await setup(
+			"editor",
+			false,
+			[
+				{
+					id: 4,
+					title: "Linked",
+					mixcloud_key: "/odr/show/",
+					mixcloud_url: null,
+				},
+			],
+			{
+				store: { getAccessToken },
+				client: {},
+			} as unknown as MixcloudIntegration,
+		);
+		try {
+			const response = await remove(app);
+			expect(response.statusCode).toBe(409);
+			expect(getAccessToken).toHaveBeenCalledWith("user");
+			expect(response.body).not.toContain("private credential details");
+		} finally {
+			await app.close();
+		}
+	});
 	test.each([
 		{
 			name: "linked import",

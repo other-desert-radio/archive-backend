@@ -20,7 +20,7 @@ export const getTagDeleteImpactHandler =
 		const id = Number(rawId);
 		if (
 			!/^[0-9]+$/.test(rawId) ||
-			!isMatching(RemoveTagRequestPattern, { id })
+			!isMatching(RemoveTagRequestPattern)({ id })
 		) {
 			request.log.warn("[Tag Deletion Preview] rejected -- invalid ID");
 			return reply.code(400).send({ error: "Validation error" });

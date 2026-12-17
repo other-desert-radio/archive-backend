@@ -5,14 +5,7 @@ import type { AdminApiReply } from "../types.js";
 import type { TagDeletionFailure } from "./coordinate-tag-deletion.js";
 import type { CreatedTag } from "./tag-service.js";
 
-export const RemoveTagRequestPattern = {
-	id: P.number.int().between(1, Number.MAX_SAFE_INTEGER),
-} as const;
-export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
-export type RemoveTagResponse = { id: number };
-
-/** Planned contract; the live handler retains RemoveTagRequestPattern until wiring. */
-export const CoordinatedRemoveTagRequestPattern = P.union(
+export const RemoveTagRequestPattern = P.union(
 	{
 		id: P.number.int().between(1, Number.MAX_SAFE_INTEGER),
 		action: P.optional(undefined),
@@ -24,16 +17,15 @@ export const CoordinatedRemoveTagRequestPattern = P.union(
 		retryToken: P.optional(undefined),
 	},
 );
-export type CoordinatedRemoveTagRequest = P.infer<
-	typeof CoordinatedRemoveTagRequestPattern
->;
+export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
+export type RemoveTagResponse = { id: number };
 export type TagDeletionNeedsAttentionResponse = {
 	error: string;
 	failures: TagDeletionFailure[];
 	retryToken: string;
 };
-export type CoordinatedRemoveTagRoute = {
-	Body: CoordinatedRemoveTagRequest;
+export type RemoveTagRoute = {
+	Body: RemoveTagRequest;
 	Reply: AdminApiReply<RemoveTagResponse> & {
 		409: TagDeletionNeedsAttentionResponse;
 	};
@@ -150,9 +142,4 @@ export type ModifyTagRoute = {
 export type GetTagDeleteImpactRoute = {
 	Params: { id: string };
 	Reply: AdminApiReply<TagDeleteImpact>;
-};
-
-export type RemoveTagRoute = {
-	Body: RemoveTagRequest;
-	Reply: AdminApiReply<RemoveTagResponse>;
 };

@@ -16,8 +16,8 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunks 1, 2, 3a, and 3b reviewed. Endpoint wiring structure approved;
-  contracts and retry-token scaffolding added, awaiting scaffolding review.
+- Chunks 1, 2, 3a, and 3b reviewed. Endpoint wiring implemented after
+  scaffolding approval; awaiting implementation review.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
@@ -45,13 +45,17 @@ the last tag.
   Provider calls were simulated; no live cloudcasts were changed.
 - Retry successes must be server-verified and bound to the tag identity by the
   later endpoint wiring. Browser claims of success must never be trusted.
-- Endpoint scaffold defines a separate, inactive coordinated request/route
-  contract so the existing live handler does not accept unfinished options.
-  Implementation will replace the old contract rather than keep both.
-- Retry-token stubs throw and have no live callers. Planned 409 responses carry
-  safe failures and a retry token; success remains 200 with `{id}`.
-- Next: implement endpoint wiring after scaffolding approval. The admin dialog
-  follows endpoint review.
+- Existing `/remove-tag` now uses the coordinator and acting editor credentials.
+  Normal success remains 200 `{id}`; partial sync returns 409 with safe failures
+  and a signed retry token. Delete anyway skips credential and provider access.
+- Retry tokens bind user, tag identity and confirmed targets for 15 minutes.
+  Signature, owner, expiry and identity are checked before reusing successes;
+  coordinator identity checking also protects the handoff from concurrent edits.
+- Focused route/token/loader checks passed (27 tests). Real disposable-database
+  endpoint/bulk/single-Show checks passed (69 assertions); Mixcloud was
+  simulated.
+- Next: review endpoint implementation, then propose the admin dialog structure.
+  Editor acceptance remains outstanding.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 
