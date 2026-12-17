@@ -59,6 +59,10 @@ export const CloudcastPattern = {
 export type MixcloudPictures = P.infer<typeof PicturesPattern>;
 export type MixcloudCloudcast = P.infer<typeof CloudcastPattern>;
 
+// Matches /username/slug/: both parts are nonempty and allow ASCII letters, digits,
+// underscores and hyphens; the slug also allows percent-encoded bytes %80–%FF
+// (without validating UTF-8). Pass: /dj/show-1/, /dj/caf%C3%A9/.
+// Fail: /dj//, /dj/show (missing trailing slash), /dj/a%20b/, /dj/café/.
 export const CloudcastKeyPattern = P.string.regex(
 	/^\/[A-Za-z0-9_-]+\/(?:[A-Za-z0-9_-]|%[89A-Fa-f][0-9A-Fa-f])+\/$/,
 );
