@@ -1,7 +1,7 @@
 import { openAsBlob } from "node:fs";
 import { isMatching, P } from "ts-pattern";
-
 import type { ShowTracklistEntry } from "../db/types.js";
+import { CloudcastKeyPattern } from "./cloudcast.js";
 
 export type MixcloudUpload = {
 	tracklist?: ShowTracklistEntry[];
@@ -95,7 +95,7 @@ export const uploadToMixcloud = async (
 				{
 					result: {
 						success: true,
-						key: P.string.regex(/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/),
+						key: CloudcastKeyPattern,
 					},
 				},
 				result,

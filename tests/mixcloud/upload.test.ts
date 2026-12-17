@@ -11,6 +11,14 @@ const upload = {
 	path: new URL("../admin/fixtures/silence.mp3", import.meta.url).pathname,
 };
 
+test("confirms percent-encoded non-ASCII provider slugs", async () => {
+	const key = "/otherdesertradio/axaxaxas-ml%C3%B6-31/";
+	const result = await uploadToMixcloud("private-token", upload, async () =>
+		Response.json({ result: { success: true, key } }),
+	);
+	expect(result).toMatchObject({ success: true, statusCode: 200, key });
+});
+
 test("sends disk-backed multipart audio and names, without date or artwork", async () => {
 	const result = await uploadToMixcloud(
 		"private-token",
@@ -97,6 +105,9 @@ for (const { status, body, expected } of [
 		"https://evil.test/show/",
 		"//evil.test/",
 		"/odr/../",
+		"/odr/show%2Fother/",
+		"/odr/%2e%2e/",
+		"/odr/show%ZZ/",
 		"/odr/show/?secret=x",
 	].map((key) => ({
 		status: 200,

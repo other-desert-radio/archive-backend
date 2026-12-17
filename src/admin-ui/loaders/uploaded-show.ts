@@ -5,7 +5,10 @@ import type {
 	UploadedShowReview,
 } from "../../admin/routes/mixcloud/index.js";
 import { ReviewedUploadFieldsPattern } from "../../admin/routes/mixcloud/types.js";
-import { UploadedCloudcastPattern } from "../../mixcloud/cloudcast.js";
+import {
+	CloudcastKeyPattern,
+	UploadedCloudcastPattern,
+} from "../../mixcloud/cloudcast.js";
 import { isShowTracklistEntry } from "../../utils/show-tracklist.js";
 import { apiFetch } from "./api-fetch.js";
 import { describeMutationFailure } from "./mutation-error.js";
@@ -41,7 +44,7 @@ export const loadPendingUploads = async (
 				uploadId: P.number.int().positive(),
 				title: P.string,
 				date: P.string,
-				key: P.string.regex(/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/),
+				key: CloudcastKeyPattern,
 				url: P.string.startsWith("https://www.mixcloud.com/"),
 			}),
 			body,

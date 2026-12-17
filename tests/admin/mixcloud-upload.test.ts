@@ -417,10 +417,20 @@ test("rejects invalid or missing DJs without uploading", async () => {
 	}
 });
 test("distinguishes a pending-record failure after successful provider upload", async () => {
-	insertPending.mockRejectedValueOnce(new Error("database offline"));
+	insertPending.mockRejectedValueOnce(
+		Object.assign(new Error("database offline test-token"), { code: "08006" }),
+	);
 	const provider = spyOn(integration.client, "upload");
 	try {
-		expect(await send({}, audio, "show.mp3", undefined, cover)).toBe(500);
+		const logs: string[] = [];
+		expect(
+			await send({}, audio, "show.mp3", undefined, cover, false, logs),
+		).toBe(500);
+		const output = logs.join("");
+		expect(output).toContain('"errorCode":"08006"');
+		expect(output).toContain('"stage":"record_pending"');
+		expect(output).toContain('"limitBytes":4000000000');
+		expect(output).not.toContain("test-token");
 		expect(provider).toHaveBeenCalledTimes(1);
 	} finally {
 		provider.mockRestore();

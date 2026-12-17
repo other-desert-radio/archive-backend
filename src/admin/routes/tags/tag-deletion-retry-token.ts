@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isMatching, P } from "ts-pattern";
+import { CloudcastKeyPattern } from "../../../mixcloud/cloudcast.js";
 import { isDatabaseId } from "../../../utils/index.js";
 
 const RetryStatePattern = {
@@ -11,7 +12,7 @@ const RetryStatePattern = {
 	},
 	confirmed: P.array({
 		showId: P.when(isDatabaseId),
-		cloudcastKey: P.string.regex(/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/),
+		cloudcastKey: CloudcastKeyPattern,
 	}),
 	expiresAt: P.number.int(),
 } as const;

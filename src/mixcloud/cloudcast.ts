@@ -60,7 +60,7 @@ export type MixcloudPictures = P.infer<typeof PicturesPattern>;
 export type MixcloudCloudcast = P.infer<typeof CloudcastPattern>;
 
 export const CloudcastKeyPattern = P.string.regex(
-	/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/,
+	/^\/[A-Za-z0-9_-]+\/(?:[A-Za-z0-9_-]|%[89A-Fa-f][0-9A-Fa-f])+\/$/,
 );
 
 const SectionPattern = P.intersection(

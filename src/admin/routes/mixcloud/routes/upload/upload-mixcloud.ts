@@ -63,6 +63,9 @@ export const uploadMixcloudHandler =
 			if (!upload) status = 400;
 			else {
 				stage = "validate_selection";
+				request.log.info(
+					"[Mixcloud Upload] validating DJ and Special selection",
+				);
 				const djs =
 					upload.draft.djs.length === 0
 						? []
@@ -162,7 +165,14 @@ export const uploadMixcloudHandler =
 			} else {
 				status = 500;
 				request.log.error(
-					{ stage },
+					{
+						stage,
+						requestBytes,
+						errorCode: isMatching({ code: P.string }, error)
+							? error.code
+							: undefined,
+						errorType: error instanceof Error ? error.name : typeof error,
+					},
 					`[Mixcloud Upload] failed -- stage: ${stage}`,
 				);
 			}

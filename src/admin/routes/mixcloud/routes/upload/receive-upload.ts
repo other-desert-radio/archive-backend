@@ -103,7 +103,10 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 				valid = false;
 				continue;
 			}
-			request.log.info("[Mixcloud Upload] streaming MP3 to temporary storage");
+			request.log.info(
+				{ mimeType: part.mimetype, limitBytes: maxMP3Bytes },
+				`[Mixcloud Upload] streaming MP3 to temporary storage -- limit: ${maxMP3Bytes} bytes, MIME: ${part.mimetype}`,
+			);
 			// Backpressure keeps large uploads off the heap; never trust a client filename as a path.
 			await pipeline(
 				part.file,
