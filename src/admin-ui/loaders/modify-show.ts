@@ -53,12 +53,13 @@ export const confirmShowMixcloudEdit = async (
 
 export const retryShowMixcloudEdit = async (
 	token: string,
+	checkOnly = false,
 	fetcher: typeof fetch = apiFetch,
 ): Promise<RetryShowMixcloudEditResponse> => {
 	const response = await fetcher("/api/admin/shows/retry-mixcloud-edit", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ token }),
+		body: JSON.stringify({ token, ...(checkOnly ? { checkOnly: true } : {}) }),
 	});
 	if (!response.ok) {
 		throw new Error(

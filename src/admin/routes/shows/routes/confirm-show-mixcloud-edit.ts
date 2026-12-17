@@ -148,13 +148,13 @@ export const confirmShowMixcloudEditHandler =
 				observed,
 				edit,
 			};
-			const status = await sendConfirmedMixcloudEdit(
+			const { status } = await sendConfirmedMixcloudEdit(
 				database,
 				confirmed,
 				integration?.client,
 				token,
 				request.log,
-			).catch(() => "failed" as const);
+			).catch(() => ({ status: "failed" as const }));
 
 			request.log.info({ showId, status }, "[Show Mixcloud Edit] finished");
 			return reply.code(200).send({

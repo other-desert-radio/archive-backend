@@ -447,7 +447,10 @@ fields. It returns `{status:"confirmed"}`, `{status:"failed"}`,
 `{status:"unconfirmed"}`, or `{status:"stale"}` when the token expires or the
 archive revision, linkage, or selected remote values changed. Invalid tokens and
 tokens issued to another editor return `400`. The editor dialog offers Retry for
-failed edits and hides it when readback is unconfirmed.
+failed edits. For unconfirmed edits it sends `{token,checkOnly:true}` to compare
+the submitted fields with one fresh read and report expected and returned
+values. The check sends no provider edit and saves no archive draft. It can
+reconcile confirmed fields in the import snapshot.
 
 `POST /api/admin/modify-show` accepts the same JSON fields as Show creation plus
 required positive safe-integer `id`. Creation and editing share validation and

@@ -4,6 +4,7 @@ import type {
 	MixcloudObservedFields,
 	ModifyShowRequest,
 	RefreshShowMixcloudResponse,
+	RetryShowMixcloudEditResponse,
 } from "../../../../../admin/routes/shows/index.js";
 import type { ShowTracklistEntry } from "../../../../../db/types.js";
 import { safeHtmlToPlainText } from "../../../../../utils/index.js";
@@ -14,6 +15,7 @@ import {
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import checkboxStyles from "../../../shared/modal/checkbox.module.css";
 import { FormModal, LabeledFormControl } from "../../../shared/modal/index.js";
+import { formatTracklistEntry } from "../../tracklist-editor-modal/tracklist-utils.js";
 import { TracklistPreview } from "../../tracklist-preview/index.js";
 import styles from "./mixcloud-edit-preview.module.css";
 
@@ -53,6 +55,24 @@ const sameTracklist = (
 		);
 	});
 
+type FieldCheck = NonNullable<RetryShowMixcloudEditResponse["fields"]>[number];
+
+const formatFieldValue = (value: FieldCheck["actual"]) => {
+	if (value === undefined) {
+		return "Unavailable";
+	}
+	if (typeof value === "string") {
+		return value || "Empty";
+	}
+	return (
+		value
+			.map((entry) =>
+				typeof entry === "string" ? entry : formatTracklistEntry(entry),
+			)
+			.join("\n") || "Empty"
+	);
+};
+
 const unavailable = "Current Mixcloud value unavailable.";
 const clearUnavailable =
 	"Clearing this field is available for archive saves only.";
@@ -86,6 +106,7 @@ export const MixcloudEditPreview = ({
 	const [result, setResult] =
 		useState<Extract<ConfirmShowMixcloudEditResponse, { status: "saved" }>>();
 	const [retryStale, setRetryStale] = useState(false);
+	const [fieldChecks, setFieldChecks] = useState<FieldCheck[]>([]);
 	const [acceptUnavailable, setAcceptUnavailable] = useState(false);
 	const [skipMixcloud, setSkipMixcloud] = useState(false);
 	const archiveOnlySaved = useRef(false);
@@ -143,9 +164,10 @@ export const MixcloudEditPreview = ({
 	};
 	if (result) {
 		const retryToken =
-			result.mixcloud.status === "failed" && !retryStale
+			result.mixcloud.status !== "confirmed" && !retryStale
 				? result.mixcloud.retryToken
 				: undefined;
+		const checkOnly = result.mixcloud.status === "unconfirmed";
 		return (
 			<FormModal
 				key={`mixcloud-edit-result-${result.mixcloud.status}-${retryStale}`}
@@ -154,14 +176,15 @@ export const MixcloudEditPreview = ({
 				cancelLabel="Close"
 				hideActions={retryToken === undefined}
 				allowUnchangedSubmit
-				submitLabel="Retry"
-				submittingLabel="Retrying…"
+				submitLabel={checkOnly ? "Check Mixcloud again" : "Retry"}
+				submittingLabel={checkOnly ? "Checking…" : "Retrying…"}
 				onClose={onSaved}
 				onSubmit={async () => {
 					if (!retryToken) {
 						return;
 					}
-					const retry = await retryShowMixcloudEdit(retryToken);
+					const retry = await retryShowMixcloudEdit(retryToken, checkOnly);
+					setFieldChecks(retry.fields ?? []);
 					if (retry.status === "confirmed") {
 						setResult({ status: "saved", mixcloud: { status: "confirmed" } });
 					} else if (retry.status === "stale") {
@@ -182,11 +205,33 @@ export const MixcloudEditPreview = ({
 					{result.mixcloud.status === "confirmed"
 						? "Mixcloud changes confirmed."
 						: retryStale
-							? "This retry is no longer current. Reopen Edit Show to review the changes."
+							? "This Mixcloud edit is no longer current. Reopen Edit Show to review the changes."
 							: result.mixcloud.status === "unconfirmed"
 								? "The Mixcloud changes haven’t been confirmed yet."
 								: "Couldn’t save changes to Mixcloud."}
 				</p>
+				{checkOnly &&
+					fieldChecks.map(({ field, confirmed, expected, actual }) => (
+						<section className={styles.change} key={field}>
+							<h3>
+								{field === "title"
+									? "Title"
+									: field === "tags"
+										? "Tags"
+										: field === "description"
+											? "Description"
+											: "Tracklist"}
+							</h3>
+							{confirmed ? (
+								<p>Confirmed</p>
+							) : (
+								<>
+									<p>Expected: {formatFieldValue(expected)}</p>
+									<p>Mixcloud returned: {formatFieldValue(actual)}</p>
+								</>
+							)}
+						</section>
+					))}
 				{result.mixcloud.status !== "confirmed" && (
 					<a
 						className={styles.change}

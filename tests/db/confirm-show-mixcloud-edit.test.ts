@@ -292,11 +292,14 @@ test.skipIf(!databaseUrl)(
 			if (typeof token !== "string") {
 				throw new Error("Expected a retry token in the failure response");
 			}
-			const retry = (retryToken = token) =>
+			const retry = (retryToken = token, checkOnly = false) =>
 				app.inject({
 					method: "POST",
 					url: "/shows/retry-mixcloud-edit",
-					payload: { token: retryToken },
+					payload: {
+						token: retryToken,
+						...(checkOnly ? { checkOnly: true } : {}),
+					},
 				});
 			expect((await retry(`${token}x`)).statusCode).toBe(400);
 			actingUserId = "another-editor";
@@ -366,8 +369,28 @@ test.skipIf(!databaseUrl)(
 				...laterBulkEntry,
 				name: "Newer snapshot alias",
 			});
+			expect((await retry(token, true)).json()).toEqual({
+				status: "unconfirmed",
+				fields: [
+					{
+						field: "title",
+						confirmed: true,
+						expected: requestedAlias,
+						actual: requestedAlias,
+					},
+					{
+						field: "description",
+						confirmed: false,
+						expected: "Requested description",
+						actual: "Opening description",
+					},
+				],
+			});
+			expect(writes).toHaveLength(2);
 			remoteDescription = "Requested description";
-			expect((await retry()).json()).toEqual({ status: "confirmed" });
+			expect((await retry(token, true)).json()).toMatchObject({
+				status: "confirmed",
+			});
 			expect(writes).toHaveLength(2);
 			expect(await readImport()).toMatchObject({
 				name: "Newer snapshot alias",

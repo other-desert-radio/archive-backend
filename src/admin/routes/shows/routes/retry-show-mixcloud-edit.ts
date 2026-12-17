@@ -21,7 +21,10 @@ export const retryShowMixcloudEditHandler =
 		const secret = auth.options?.secret;
 		if (
 			!secret ||
-			!isMatching({ token: P.string.minLength(1) }, request.body)
+			!isMatching(
+				{ token: P.string.minLength(1), checkOnly: P.optional(true) },
+				request.body,
+			)
 		) {
 			return reply.code(400).send({ error: "Invalid Mixcloud retry." });
 		}
@@ -36,23 +39,30 @@ export const retryShowMixcloudEditHandler =
 			}
 			request.log.info(
 				{ showId: saved.showId },
-				"[Show Mixcloud Edit] retry started",
+				"[Show Mixcloud Edit] follow-up started",
 			);
-			const token = await integration?.store
-				.getAccessToken(user.id)
-				.catch(() => undefined);
-			const status = await sendConfirmedMixcloudEdit(
+			const checkOnly = request.body.checkOnly === true;
+			const action = checkOnly ? "check" : "retry";
+			const token = checkOnly
+				? undefined
+				: await integration?.store
+						.getAccessToken(user.id)
+						.catch(() => undefined);
+			const result = await sendConfirmedMixcloudEdit(
 				database,
 				saved,
 				integration?.client,
 				token,
 				request.log,
-			).catch(() => "failed" as const);
+				checkOnly,
+			).catch(() => ({
+				status: checkOnly ? ("unconfirmed" as const) : ("failed" as const),
+			}));
 			request.log.info(
-				{ showId: saved.showId, status },
-				"[Show Mixcloud Edit] retry finished",
+				{ showId: saved.showId, status: result.status, action },
+				"[Show Mixcloud Edit] follow-up finished",
 			);
-			return reply.code(200).send({ status });
+			return reply.code(200).send(result);
 		} catch (error) {
 			if (error instanceof AccountError) {
 				return reply.code(400).send({

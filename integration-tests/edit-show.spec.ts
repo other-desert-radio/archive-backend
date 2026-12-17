@@ -713,7 +713,20 @@ test("reconfirms changed Mixcloud values and hides Retry when readback is unconf
 	await page.route("**/api/admin/shows/retry-mixcloud-edit", (route) => {
 		retries.push(route.request().postDataJSON());
 		return route.fulfill({
-			json: { status: "unconfirmed" },
+			json:
+				retries.length === 2
+					? {
+							status: "unconfirmed",
+							fields: [
+								{
+									field: "title",
+									confirmed: false,
+									expected: "Requested alias",
+									actual: "New remote alias",
+								},
+							],
+						}
+					: { status: retries.length === 3 ? "confirmed" : "unconfirmed" },
 		});
 	});
 
@@ -773,6 +786,20 @@ test("reconfirms changed Mixcloud values and hides Retry when readback is unconf
 	await expect(
 		result.getByRole("link", { name: "Open show on Mixcloud" }),
 	).toBeVisible();
-	expect(retries).toEqual([{ token: "signed-retry-token" }]);
+	const check = result.getByRole("button", { name: "Check Mixcloud again" });
+	await check.click();
+	await expect(result.getByText("Expected: Requested alias")).toBeVisible();
+	await expect(
+		result.getByText("Mixcloud returned: New remote alias"),
+	).toBeVisible();
+	await check.click();
+	await expect(result.getByRole("status")).toHaveText(
+		"Mixcloud changes confirmed.",
+	);
+	expect(retries).toEqual([
+		{ token: "signed-retry-token" },
+		{ token: "signed-retry-token", checkOnly: true },
+		{ token: "signed-retry-token", checkOnly: true },
+	]);
 	expect(attempts).toHaveLength(2);
 });

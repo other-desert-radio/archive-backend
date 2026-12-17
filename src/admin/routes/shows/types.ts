@@ -135,8 +135,14 @@ export type ConfirmShowMixcloudEditRoute = {
 
 export type RetryShowMixcloudEditResponse = {
 	status: "confirmed" | "failed" | "unconfirmed" | "stale";
+	fields?: {
+		field: keyof MixcloudObservedFields;
+		confirmed: boolean;
+		expected: NonNullable<MixcloudObservedFields[keyof MixcloudObservedFields]>;
+		actual?: NonNullable<MixcloudObservedFields[keyof MixcloudObservedFields]>;
+	}[];
 };
 export type RetryShowMixcloudEditRoute = {
-	Body: { token: string };
+	Body: { token: string; checkOnly?: true };
 	Reply: AdminApiReply<RetryShowMixcloudEditResponse>;
 };

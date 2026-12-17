@@ -68,7 +68,8 @@ export const sendConfirmedMixcloudEdit = async (
 	client: MixcloudClient | undefined,
 	token: string | undefined,
 	logger: FastifyBaseLogger,
-): Promise<RetryShowMixcloudEditResponse["status"]> =>
+	checkOnly = false,
+): Promise<RetryShowMixcloudEditResponse> =>
 	database.transaction().execute(async (transaction) => {
 		const { showId, importId, key, revision, observed, edit } = confirmed;
 		const links = await transaction
@@ -92,7 +93,7 @@ export const sendConfirmedMixcloudEdit = async (
 			links[0]?.id !== importId ||
 			links[0].key !== key
 		) {
-			return "stale";
+			return { status: "stale" };
 		}
 		const locked = await transaction
 			.selectFrom("shows")
@@ -101,10 +102,10 @@ export const sendConfirmedMixcloudEdit = async (
 			.forUpdate()
 			.executeTakeFirst();
 		if (locked?.revision !== revision) {
-			return "stale";
+			return { status: "stale" };
 		}
 		if (!client) {
-			return "failed";
+			return { status: "failed" };
 		}
 		const baseline = links[0];
 		const stored: MixcloudEdit = {
@@ -124,7 +125,15 @@ export const sendConfirmedMixcloudEdit = async (
 				confirmed.filter((field) => sameValue(field, stored, observed)),
 			);
 
-		const before = await client.getCloudcast(key);
+		const before = await client.getCloudcast(key).catch((error: unknown) => {
+			if (checkOnly) {
+				return undefined;
+			}
+			throw error;
+		});
+		if (!before) {
+			return { status: "unconfirmed" };
+		}
 		const current = readMixcloudFields(before);
 		const requested = editFields.filter((field) => edit[field] !== undefined);
 		const visible = requested.filter((field) =>
@@ -132,8 +141,27 @@ export const sendConfirmedMixcloudEdit = async (
 		);
 		await reconcile(before, visible);
 		const remaining = requested.filter((field) => !visible.includes(field));
+		if (checkOnly) {
+			return {
+				status: remaining.length === 0 ? "confirmed" : "unconfirmed",
+				fields: requested.flatMap((field) => {
+					const expected = edit[field];
+					const actual = current[field];
+					return expected === undefined
+						? []
+						: [
+								{
+									field,
+									confirmed: visible.includes(field),
+									expected,
+									...(actual === undefined ? {} : { actual }),
+								},
+							];
+				}),
+			};
+		}
 		if (remaining.length === 0) {
-			return "confirmed";
+			return { status: "confirmed" };
 		}
 		const unobserved = remaining.filter(
 			(field) => current[field] === undefined && observed[field] !== undefined,
@@ -144,13 +172,13 @@ export const sendConfirmedMixcloudEdit = async (
 					!unobserved.includes(field) && !sameValue(field, observed, current),
 			)
 		) {
-			return "stale";
+			return { status: "stale" };
 		}
 		if (unobserved.length > 0) {
-			return "unconfirmed";
+			return { status: "unconfirmed" };
 		}
 		if (!token) {
-			return "failed";
+			return { status: "failed" };
 		}
 
 		const pending = { ...edit };
@@ -173,16 +201,19 @@ export const sendConfirmedMixcloudEdit = async (
 			outcome.reason !== "unexpected_response" &&
 			outcome.reason !== "timeout"
 		) {
-			return "failed";
+			return { status: "failed" };
 		}
 		const readback = await client.getCloudcast(key).catch(() => undefined);
 		if (!readback) {
-			return "unconfirmed";
+			return { status: "unconfirmed" };
 		}
 		const updated = readMixcloudFields(readback);
 		const verified = remaining.filter((field) =>
 			sameValue(field, edit, updated),
 		);
 		await reconcile(readback, verified);
-		return verified.length === remaining.length ? "confirmed" : "unconfirmed";
+		return {
+			status:
+				verified.length === remaining.length ? "confirmed" : "unconfirmed",
+		};
 	});
