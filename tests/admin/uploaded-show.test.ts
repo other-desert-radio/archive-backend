@@ -142,7 +142,9 @@ test.skipIf(!databaseUrl)(
 					},
 				},
 			),
-			store: {} as MixcloudIntegration["store"],
+			store: {
+				getAccessToken: async () => undefined,
+			} as MixcloudIntegration["store"],
 		};
 		const reviewed = {
 			title: " Reviewed title ",

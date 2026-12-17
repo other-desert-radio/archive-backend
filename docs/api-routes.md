@@ -38,6 +38,11 @@ shared boundary rather than duplicating permission checks.
 
 ### Mixcloud connection routes
 
+Mixcloud uploads, edits, and identity lookup authenticate with bearer headers.
+Cloudcast reads for upload review and edit reconciliation use the acting user's
+bearer token when connected. Bulk import refresh and linked-show refresh read
+public Mixcloud data anonymously.
+
 Admins and editors use their own archive session for these routes. No route
 accepts a user or session ID from the browser. Responses use
 `Cache-Control: no-store`.
@@ -90,14 +95,15 @@ accepts a user or session ID from the browser. Responses use
   and disconnected/rejected connections return 403. Valid audio is sent to
   Mixcloud as `mp3`, `mixcloud_title` as `name`, description as `description`
   when supplied, and tags as `tags-X-tag`, using the separate provider function
-  in `src/mixcloud/upload.ts`. Date is omitted; publication uses Mixcloud's
-  public default. Selected DJs are deduplicated; DJs and the selected Special
-  are checked against the database before uploading. At least one DJ or a
-  Special is required; both are allowed. The Special is archive metadata and is
-  not sent to Mixcloud. Confirmed provider success requires a cloudcast key of
-  the form `/account/slug/`. The route stores that key with the original title,
-  description, date, DJ IDs, optional Special ID, requested tags, provider
-  title, and acting user in `mixcloud_uploads`, then returns 200 with
+  in `src/mixcloud/upload.ts`, which posts to
+  `https://upload-api.mixcloud.com/`. Date is omitted; publication uses
+  Mixcloud's public default. Selected DJs are deduplicated; DJs and the selected
+  Special are checked against the database before uploading. At least one DJ or
+  a Special is required; both are allowed. The Special is archive metadata and
+  is not sent to Mixcloud. Confirmed provider success requires a cloudcast key
+  of the form `/account/slug/`. The route stores that key with the original
+  title, description, date, DJ IDs, optional Special ID, requested tags,
+  provider title, and acting user in `mixcloud_uploads`, then returns 200 with
   `{success:true,uploadId,key,url}`. The browser loader returns this
   confirmation for the later review flow. Recording resolves the Special again
   in the insertion transaction; if it disappeared during upload, the draft is
@@ -157,18 +163,17 @@ accepts a user or session ID from the browser. Responses use
   `400`, missing uploads `404`, already saved/concurrently changed uploads
   `409`, disabled integrations `503`, provider failures `502`, and provider
   timeouts `504`. Database failures return `500`. The provider read has a
-  ten-second default timeout, rejects redirects, needs no OAuth token, and never
-  retries. Warning logs include upload ID, request correlation ID, elapsed
-  milliseconds, endpoint status, and a plain-language cause. A local `503`
-  records `integration_not_configured`. Provider failures distinguish HTTP
-  rejection (including the provider's HTTP status), timeout, network failure,
-  unreadable JSON, invalid metadata, mismatched keys, and error-bearing
-  payloads. For example, a provider `404` logs “Mixcloud API returned HTTP 404”
-  while the endpoint responds `502`. Successful fetches log the requested
-  provider title, original archive title, and validated metadata fields
-  (including the fetched name, tags, duration, dates, show URL, and image URLs).
-  Unexpected response fields, credentials, and raw transport errors are
-  excluded.
+  ten-second default timeout, rejects redirects, and never retries. Warning logs
+  include upload ID, request correlation ID, elapsed milliseconds, endpoint
+  status, and a plain-language cause. A local `503` records
+  `integration_not_configured`. Provider failures distinguish HTTP rejection
+  (including the provider's HTTP status), timeout, network failure, unreadable
+  JSON, invalid metadata, mismatched keys, and error-bearing payloads. For
+  example, a provider `404` logs “Mixcloud API returned HTTP 404” while the
+  endpoint responds `502`. Successful fetches log the requested provider title,
+  original archive title, and validated metadata fields (including the fetched
+  name, tags, duration, dates, show URL, and image URLs). Unexpected response
+  fields, credentials, and raw transport errors are excluded.
 - `POST /api/admin/mixcloud/uploads/:id/save` accepts reviewed
   `{title,description,date,djs,special_id?,tags?}`. Optional tags are an array
   of names; supplied tags replace the archive selection, including an empty

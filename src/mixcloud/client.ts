@@ -27,7 +27,10 @@ const server: oauth.AuthorizationServer = {
 export type MixcloudIdentity = { key: string; displayName: string };
 export type MixcloudClient = {
 	/** Read a single cloudcast using a validated provider key; never uploads media. */
-	getCloudcast: (key: string) => Promise<MixcloudCloudcastDetails>;
+	getCloudcast: (
+		key: string,
+		accessToken?: string,
+	) => Promise<MixcloudCloudcastDetails>;
 	editCloudcast: (
 		accessToken: string,
 		key: string,
@@ -90,7 +93,7 @@ export const createMixcloudClient = (
 	const client: oauth.Client = { client_id: config.clientId };
 
 	return {
-		async getCloudcast(key) {
+		async getCloudcast(key, accessToken) {
 			let providerStatus: number | undefined;
 			try {
 				if (!isMatching(CloudcastKeyPattern, key))
@@ -103,6 +106,9 @@ export const createMixcloudClient = (
 					new URL(key, "https://api.mixcloud.com"),
 					{
 						method: "GET",
+						...(accessToken
+							? { headers: { Authorization: `Bearer ${accessToken}` } }
+							: {}),
 						redirect: "error",
 						signal: AbortSignal.timeout(timeoutMs),
 					},
@@ -269,14 +275,14 @@ export const createMixcloudClient = (
 			}
 		},
 		async getIdentity(accessToken) {
-			// Server token -> HTTPS /me/?access_token=... -> validate account -> identity.
+			// Server token -> HTTPS /me/ -> validate account -> identity.
 			// 401 -> invalid_token; other HTTP/network/payload failures -> identity_failed.
 			try {
 				if (!accessToken.trim()) throw new Error("Missing token");
 				const url = new URL("https://api.mixcloud.com/me/");
-				url.searchParams.set("access_token", accessToken);
 				const response = await fetcher(url, {
 					method: "GET",
+					headers: { Authorization: `Bearer ${accessToken}` },
 					redirect: "error",
 					signal: AbortSignal.timeout(timeoutMs),
 				});

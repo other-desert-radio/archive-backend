@@ -95,7 +95,7 @@ export const confirmShowMixcloudEditHandler =
 					}
 					if (integration && token) {
 						const cloudcast = await integration.client
-							.getCloudcast(link.key)
+							.getCloudcast(link.key, token)
 							.catch(() => undefined);
 						if (!cloudcast) {
 							return { status: "unavailable" } as const;

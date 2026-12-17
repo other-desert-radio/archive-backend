@@ -99,8 +99,10 @@ test("rejects provider errors and malformed token payloads with safe errors", as
 test("identity lookup validates and normalizes the account", async () => {
 	const client = createMixcloudClient(config, {
 		fetcher: async (url, options) => {
-			expect(url.origin + url.pathname).toBe("https://api.mixcloud.com/me/");
-			expect(url.searchParams.get("access_token")).toBe("private-token");
+			expect(url.href).toBe("https://api.mixcloud.com/me/");
+			expect(new Headers(options.headers).get("authorization")).toBe(
+				"Bearer private-token",
+			);
 			expect(options.redirect).toBe("error");
 			return Response.json({
 				key: "/otherdesertradio/",
@@ -192,17 +194,22 @@ const cloudcast = {
 	audio_length: 120,
 };
 
-test("fetches a single uploaded cloudcast at the fixed API origin without credentials", async () => {
-	const client = createMixcloudClient(config, {
-		fetcher: async (url, options) => {
-			expect(url.href).toBe("https://api.mixcloud.com/odr/show/");
-			expect(options).toMatchObject({ method: "GET", redirect: "error" });
-			expect(options.signal).toBeInstanceOf(AbortSignal);
-			return Response.json(cloudcast);
-		},
+for (const token of [undefined, "private-token"]) {
+	test(`fetches a single cloudcast ${token ? "with bearer auth" : "anonymously"}`, async () => {
+		const client = createMixcloudClient(config, {
+			fetcher: async (url, options) => {
+				expect(url.href).toBe("https://api.mixcloud.com/odr/show/");
+				expect(options).toMatchObject({ method: "GET", redirect: "error" });
+				expect(options.signal).toBeInstanceOf(AbortSignal);
+				expect(new Headers(options.headers).get("authorization")).toBe(
+					token ? `Bearer ${token}` : null,
+				);
+				return Response.json(cloudcast);
+			},
+		});
+		expect(await client.getCloudcast(cloudcast.key, token)).toEqual(cloudcast);
 	});
-	expect(await client.getCloudcast(cloudcast.key)).toEqual(cloudcast);
-});
+}
 
 test("rejects unsafe cloudcast keys before fetching", async () => {
 	let calls = 0;

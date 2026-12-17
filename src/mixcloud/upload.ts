@@ -57,12 +57,12 @@ export const uploadToMixcloud = async (
 			await openAsBlob(upload.imagePath, { type: "image/webp" }),
 			"cover.webp",
 		);
-	const url = new URL("https://api.mixcloud.com/upload/");
-	url.searchParams.set("access_token", accessToken);
+	const url = new URL("https://upload-api.mixcloud.com/");
 	let providerStatus: number | undefined;
 	try {
 		const response = await fetcher(url, {
 			method: "POST",
+			headers: { Authorization: `Bearer ${accessToken}` },
 			body,
 			redirect: "error",
 			signal: AbortSignal.timeout(30 * 60 * 1000),
