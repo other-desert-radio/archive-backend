@@ -170,7 +170,7 @@ test("sends an explicit empty description to clear it", async () => {
 	).toMatchObject({ success: true, key });
 });
 
-test("sends a candidate empty tag field when removing the last tag", async () => {
+test("sends an explicit empty tag field when removing the last tag", async () => {
 	const client = createMixcloudClient(config, {
 		fetcher: async (_url, { body }) => {
 			if (!(body instanceof FormData)) {

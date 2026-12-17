@@ -58,10 +58,10 @@ Test each clear separately through Edit Show:
 3. Remove the entire tracklist. Verify a provider encoding that explicitly
    replaces the section list with an empty list, including tracks and chapters.
 
-The editor confirmed that sending an explicit empty description removed it on
-Mixcloud. Last-tag removal sends an empty `tags-0-tag` as a candidate encoding
-for live testing. Tracklist removal still needs an explicit encoding before
-testing. Omitted fields leave the remote values unchanged.
+The editor verified both clears on Mixcloud. An empty `description` removes the
+description, and an empty `tags-0-tag` removes the last tag. Tracklist removal
+still needs an explicit encoding before testing. Omitted fields leave the remote
+values unchanged.
 
 For each case, check that the preview shows the intended clear, the archive save
 succeeds, and Mixcloud readback confirms the field is empty before updating the
