@@ -34,7 +34,7 @@ export const showRoutes =
 
 		app.post<RefreshShowMixcloudRoute>(
 			"/shows/refresh-mixcloud",
-			refreshShowMixcloudHandler(database, mixcloud?.client),
+			refreshShowMixcloudHandler(database, mixcloud, auth),
 		);
 
 		if (auth) {

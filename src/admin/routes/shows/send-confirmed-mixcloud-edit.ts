@@ -125,12 +125,14 @@ export const sendConfirmedMixcloudEdit = async (
 				confirmed.filter((field) => sameValue(field, stored, observed)),
 			);
 
-		const before = await client.getCloudcast(key).catch((error: unknown) => {
-			if (checkOnly) {
-				return undefined;
-			}
-			throw error;
-		});
+		const before = await client
+			.getCloudcast(key, token)
+			.catch((error: unknown) => {
+				if (checkOnly) {
+					return undefined;
+				}
+				throw error;
+			});
 		if (!before) {
 			return { status: "unconfirmed" };
 		}
@@ -203,7 +205,9 @@ export const sendConfirmedMixcloudEdit = async (
 		) {
 			return { status: "failed" };
 		}
-		const readback = await client.getCloudcast(key).catch(() => undefined);
+		const readback = await client
+			.getCloudcast(key, token)
+			.catch(() => undefined);
 		if (!readback) {
 			return { status: "unconfirmed" };
 		}

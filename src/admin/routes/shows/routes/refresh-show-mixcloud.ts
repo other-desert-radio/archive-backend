@@ -1,13 +1,18 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isMatching, P } from "ts-pattern";
-import type { MixcloudClient } from "../../../../mixcloud/index.js";
+import { getAccountSession } from "../../../../auth/access.js";
 import { isDatabaseId } from "../../../../utils/index.js";
+import type { MixcloudRouteDependencies } from "../../mixcloud/index.js";
 import { persistMixcloudDetails } from "../../mixcloud-imports/persist-mixcloud.js";
 import type { TypedDatabase } from "../../types.js";
 import type { RefreshShowMixcloudRoute } from "../types.js";
 
 export const refreshShowMixcloudHandler =
-	(database: TypedDatabase, mixcloud?: MixcloudClient) =>
+	(
+		database: TypedDatabase,
+		mixcloud?: MixcloudRouteDependencies["integration"],
+		auth?: MixcloudRouteDependencies["auth"],
+	) =>
 	async (
 		request: FastifyRequest<RefreshShowMixcloudRoute>,
 		reply: FastifyReply<RefreshShowMixcloudRoute>,
@@ -20,6 +25,12 @@ export const refreshShowMixcloudHandler =
 		const showId = request.body.id;
 		request.log.info({ showId }, "[Show Mixcloud Refresh] started");
 		try {
+			const accessToken =
+				auth && mixcloud
+					? await mixcloud.store.getAccessToken(
+							(await getAccountSession(auth, request)).user.id,
+						)
+					: undefined;
 			const result = await database
 				.transaction()
 				.execute(async (transaction) => {
@@ -38,8 +49,8 @@ export const refreshShowMixcloudHandler =
 					if (links.length > 1 || !mixcloud) {
 						return { status: "unavailable" } as const;
 					}
-					const cloudcast = await mixcloud
-						.getCloudcast(link.key)
+					const cloudcast = await mixcloud.client
+						.getCloudcast(link.key, accessToken)
 						.catch(() => undefined);
 					if (!cloudcast) {
 						return { status: "unavailable" } as const;

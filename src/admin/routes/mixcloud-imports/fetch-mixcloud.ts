@@ -7,11 +7,24 @@ export const fetchMixcloud = async (
 	fetcher: typeof fetch = fetch,
 	logger?: FastifyBaseLogger,
 	environment: NodeJS.ProcessEnv = process.env,
+	accessToken?: string,
 ): Promise<MixcloudCloudcasts> => {
 	const data: MixcloudCloudcasts["data"] = [];
 	let url: string | undefined = readMixcloudSourceUrl(environment);
 	const visited = new Set<string>();
 	while (url) {
+		const pageUrl = new URL(url);
+		if (
+			pageUrl.origin !== "https://api.mixcloud.com" ||
+			pageUrl.username ||
+			pageUrl.password
+		) {
+			throw new Error("Invalid Mixcloud pagination origin");
+		}
+		if (pageUrl.searchParams.has("access_token")) {
+			pageUrl.searchParams.delete("access_token");
+		}
+		url = pageUrl.href;
 		const pageNumber = visited.size + 1;
 		const startedAt = Date.now();
 		logger?.info(
@@ -21,6 +34,10 @@ export const fetchMixcloud = async (
 		if (visited.has(url)) throw new Error("Repeated Mixcloud pagination URL");
 		visited.add(url);
 		const response = await fetcher(url, {
+			...(accessToken
+				? { headers: { Authorization: `Bearer ${accessToken}` } }
+				: {}),
+			redirect: "error",
 			signal: AbortSignal.timeout(30_000),
 		});
 		logger?.info(
@@ -48,9 +65,9 @@ export const fetchMixcloud = async (
 				page: pageNumber,
 				count: page.data.length,
 				total: data.length,
-				next: url,
+				hasNextPage: url !== undefined,
 			},
-			`[Mixcloud Refresh] page ${pageNumber} validated -- records: ${page.data.length}, total: ${data.length}, next: ${url ?? "none"}`,
+			`[Mixcloud Refresh] page ${pageNumber} validated -- records: ${page.data.length}, total: ${data.length}, has next page: ${url !== undefined}`,
 		);
 	}
 	return { data };

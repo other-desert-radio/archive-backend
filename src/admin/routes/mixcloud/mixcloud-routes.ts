@@ -46,7 +46,7 @@ export const mixcloudRoutes =
 		);
 		app.post<PrepareUploadedShowRoute>(
 			"/mixcloud/uploads/:id/prepare",
-			prepareUploadedShowHandler(database, integration),
+			prepareUploadedShowHandler(database, integration, auth),
 		);
 		app.post<SaveUploadedShowRoute>(
 			"/mixcloud/uploads/:id/save",

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { getAccountSession } from "../../../../../auth/access.js";
 import { MixcloudClientError } from "../../../../../mixcloud/index.js";
 import type {
 	MixcloudRouteDependencies,
@@ -11,6 +12,7 @@ export const prepareUploadedShowHandler =
 	(
 		database: MixcloudRouteDependencies["database"],
 		integration: MixcloudRouteDependencies["integration"],
+		auth: MixcloudRouteDependencies["auth"],
 	) =>
 	async (
 		request: FastifyRequest<PrepareUploadedShowRoute>,
@@ -47,8 +49,11 @@ export const prepareUploadedShowHandler =
 				{ uploadId },
 				"[Mixcloud Review] fetching provider metadata",
 			);
+			const { user } = await getAccountSession(auth, request);
+			const accessToken = await integration.store.getAccessToken(user.id);
 			const cloudcast = await integration.client.getCloudcast(
 				upload.mixcloud_key,
+				accessToken,
 			);
 			request.log.info(
 				{

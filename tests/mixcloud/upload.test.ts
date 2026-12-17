@@ -16,10 +16,10 @@ test("sends disk-backed multipart audio and names, without date or artwork", asy
 		"private-token",
 		upload,
 		async (url, options) => {
-			expect(url.origin + url.pathname).toBe(
-				"https://api.mixcloud.com/upload/",
+			expect(url.href).toBe("https://upload-api.mixcloud.com/");
+			expect(new Headers(options.headers).get("authorization")).toBe(
+				"Bearer private-token",
 			);
-			expect(url.searchParams.get("access_token")).toBe("private-token");
 			expect(options.redirect).toBe("error");
 			expect(options.method).toBe("POST");
 			const body = options.body;

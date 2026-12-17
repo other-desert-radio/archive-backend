@@ -1,15 +1,21 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { getAccountSession } from "../../../../auth/access.js";
 import {
 	decodeMixcloudEntry,
 	MIXCLOUD_PARSER_VERSION,
 } from "../../../../utils/index.js";
+import type { MixcloudRouteDependencies } from "../../mixcloud/index.js";
 import type { TypedDatabase } from "../../types.js";
 import { fetchMixcloud } from "../fetch-mixcloud.js";
 import { persistMixcloud } from "../persist-mixcloud.js";
 import type { RefreshMixcloudRoute } from "../types.js";
 
 export const refreshMixcloudHandler =
-	(database: TypedDatabase) =>
+	(
+		database: TypedDatabase,
+		mixcloud?: MixcloudRouteDependencies["integration"],
+		auth?: MixcloudRouteDependencies["auth"],
+	) =>
 	async (
 		request: FastifyRequest<RefreshMixcloudRoute>,
 		reply: FastifyReply<RefreshMixcloudRoute>,
@@ -20,7 +26,18 @@ export const refreshMixcloudHandler =
 			"[Mixcloud Refresh] started -- /api/admin/refresh-mixcloud",
 		);
 		try {
-			const source = await fetchMixcloud(fetch, request.log);
+			const accessToken =
+				auth && mixcloud
+					? await mixcloud.store.getAccessToken(
+							(await getAccountSession(auth, request)).user.id,
+						)
+					: undefined;
+			const source = await fetchMixcloud(
+				fetch,
+				request.log,
+				process.env,
+				accessToken,
+			);
 			stage = "save";
 
 			const parserResults = new Map(
