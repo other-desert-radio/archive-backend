@@ -53,7 +53,7 @@
 
 .importFields {
 	display: grid;
-	grid-template-columns: subgrid;
+	grid-template-columns: 7rem minmax(0, 1fr);
 	grid-column: 1 / -1;
 	gap: inherit;
 	align-items: center;
@@ -61,6 +61,11 @@
 	margin: 0;
 	padding: 0;
 	border: 0;
+}
+@media (max-width: 450px) {
+	.importFields {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 .importFields[data-excluded="true"] {
 	filter: grayscale(1);
