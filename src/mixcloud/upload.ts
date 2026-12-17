@@ -28,6 +28,7 @@ export const uploadToMixcloud = async (
 	fetcher: (url: URL, options: RequestInit) => Promise<Response> = fetch,
 ): Promise<MixcloudUploadResult> => {
 	if (!accessToken.trim()) throw new Error("Mixcloud access token is required");
+	let providerStatus: number | undefined;
 	const body = new FormData();
 	body.set("name", upload.title);
 	if (upload.description !== undefined)
@@ -59,7 +60,6 @@ export const uploadToMixcloud = async (
 		);
 	const url = new URL("https://api.mixcloud.com/upload/");
 	url.searchParams.set("access_token", accessToken);
-	let providerStatus: number | undefined;
 	try {
 		const response = await fetcher(url, {
 			method: "POST",
