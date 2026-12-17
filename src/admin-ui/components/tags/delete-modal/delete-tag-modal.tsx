@@ -18,6 +18,10 @@ const assignmentLabels = {
 
 /** Loads affected resources before allowing permanent tag deletion. */
 export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
+	// TODO: Retain typed 409 details and retry deadline; only call onDeleted after success.
+	// TODO: Retry sends retryToken; Delete anyway sends action: "delete_anyway".
+	// TODO: Reuse MessageModal additionalActions; lock actions and dismissal while pending.
+	// TODO: Mark linked Shows with the existing Mixcloud link arrow ↗.
 	const [impact, setImpact] = useState<TagDeleteImpact>();
 	const [loadError, setLoadError] = useState<string>();
 	const [deleteError, setDeleteError] = useState<string>();

@@ -16,8 +16,8 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunks 1, 2, 3a, and 3b reviewed. Endpoint wiring implemented after
-  scaffolding approval; awaiting implementation review.
+- Backend chunks and endpoint wiring reviewed. UI structure approved;
+  scaffolding added, awaiting review before implementation.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
@@ -56,8 +56,13 @@ the last tag.
 - Focused route/token/loader checks passed (27 tests). Real disposable-database
   endpoint/bulk/single-Show checks passed (69 assertions); Mixcloud was
   simulated.
-- Next: review endpoint implementation, then propose the admin dialog structure.
-  Editor acceptance remains outstanding.
+- UI scaffold defines deleted/needs-attention results and a response-parser stub
+  with no live callers. Existing loader and dialog behavior remain unchanged.
+- Linked indicators will reuse the existing Mixcloud link arrow ↗. The dialog
+  retains both impact lists, adds failed URLs and Retry/Delete anyway, and
+  respects rate-limit delays while keeping local-only deletion available.
+- Next: implement UI after scaffolding approval, then automated and mandatory
+  desktop/390px/320px visual checks. Editor acceptance remains outstanding.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 

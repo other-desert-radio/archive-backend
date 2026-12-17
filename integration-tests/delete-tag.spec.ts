@@ -23,6 +23,11 @@ const row = (page: import("@playwright/test").Page) =>
 		.filter({ has: page.getByText(tags[0].title, { exact: true }) });
 const dialog = (page: import("@playwright/test").Page) =>
 	page.getByRole("alertdialog", { name: "Delete Tag?" });
+
+// TODO: Cover linked ↗ indicators while retaining both Show and DJ impact lists.
+// TODO: Cover partial failures, retry-token submission, and Delete anyway's local-only payload.
+// TODO: Cover rate-limit delays, pending locks, cancellation, and focus restoration.
+// TODO: Inspect desktop, 390px, and 320px layouts with long failed URLs.
 test.beforeEach(async ({ page }) => {
 	await page.route("**/api/admin/tags", (route) =>
 		route.fulfill({ json: tags }),

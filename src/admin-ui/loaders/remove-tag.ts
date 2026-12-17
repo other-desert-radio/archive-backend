@@ -2,9 +2,21 @@ import type {
 	RemoveTagRequest,
 	RemoveTagResponse,
 	TagDeleteImpact,
+	TagDeletionNeedsAttentionResponse,
 } from "../../admin/routes/tags/index.js";
 import { apiFetch } from "./api-fetch.js";
 import { describeMutationFailure } from "./mutation-error.js";
+
+export type TagDeletionResult =
+	| { status: "deleted"; id: number }
+	| ({ status: "needs_attention" } & TagDeletionNeedsAttentionResponse);
+
+/** Parses success or validated 409 details; other failures retain HTTP/server context. */
+export const readTagDeletionResponse = async (
+	_response: Response,
+): Promise<TagDeletionResult> => {
+	throw new Error("Not implemented: readTagDeletionResponse");
+};
 
 export const loadTagDeleteImpact = async (
 	id: number,
@@ -27,6 +39,7 @@ export const removeTag = async (
 	request: RemoveTagRequest,
 	fetcher: typeof fetch = apiFetch,
 ): Promise<RemoveTagResponse> => {
+	// TODO: Use readTagDeletionResponse and return TagDeletionResult with the dialog update.
 	const response = await fetcher("/api/admin/remove-tag", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
