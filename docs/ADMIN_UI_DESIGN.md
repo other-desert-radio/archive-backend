@@ -328,6 +328,12 @@ the show in ODR's archive”. Description and tracklist are preserved. Errors
 retain the draft; stale source conflicts require reloading the page. Review
 performs no provider writes and offers no historical or field-level diff.
 
+Opening Edit Show checks for pending changes on its linked Mixcloud record. When
+changes are pending, `Review Mixcloud changes` opens the review over the editor.
+Saving the review updates untouched fields in the underlying draft and preserves
+the editor's unsaved field changes. The reviewed Show becomes the baseline for
+the next save.
+
 ### Single-show Mixcloud import form
 
 `ImportShowModal` reuses shared Show title/date, relationship, and duration

@@ -44,6 +44,7 @@ export type ShowFormOptions = {
 };
 type Props = ShowFormOptions & {
 	initialValues: ShowFormValues;
+	reviewedValues?: ShowFormValues;
 	unresolvedTagIds?: number[];
 	title: string;
 	idPrefix: string;
@@ -69,6 +70,7 @@ type Props = ShowFormOptions & {
 export const ShowFormModal = ({
 	onUploaded,
 	initialValues,
+	reviewedValues,
 	unresolvedTagIds = [],
 	title: modalTitle,
 	idPrefix,
@@ -84,7 +86,7 @@ export const ShowFormModal = ({
 	onSubmit,
 }: Props) => {
 	const { addOpeningRelationships, fields, setFields, hasUnsavedChanges } =
-		useShowFormState(initialValues);
+		useShowFormState(initialValues, reviewedValues);
 	const specialOptions = useSpecialOptions();
 	const [isTracklistOpen, setTracklistOpen] = useState(false);
 	const tracklistOpener = useRef<HTMLButtonElement>(null);
@@ -118,7 +120,8 @@ export const ShowFormModal = ({
 	const setDescription = (description: string) => {
 		setFields((current) => {
 			const { description: _description, ...rest } = current;
-			return description === "" && initialValues.description === undefined
+			return description === "" &&
+				(reviewedValues ?? initialValues).description === undefined
 				? rest
 				: { ...current, description };
 		});
@@ -131,9 +134,20 @@ export const ShowFormModal = ({
 	useEffect(() => {
 		onRetryDJs();
 	}, [onRetryDJs]);
+	useEffect(() => {
+		if (reviewedValues !== undefined) {
+			setPendingTagIds([]);
+			loadTagOptions();
+		}
+	}, [reviewedValues, loadTagOptions]);
 	// Resolve missing opening tags without resetting metadata or any typed draft.
 	useEffect(() => {
-		if (pendingTagIds.length === 0 || isTagsLoading || tagsError !== undefined)
+		if (
+			reviewedValues !== undefined ||
+			pendingTagIds.length === 0 ||
+			isTagsLoading ||
+			tagsError !== undefined
+		)
 			return;
 		const resolved = tagOptions.filter((tag) => pendingTagIds.includes(tag.id));
 		if (resolved.length === 0) return;
@@ -143,6 +157,7 @@ export const ShowFormModal = ({
 			current.filter((id) => !resolved.some((tag) => tag.id === id)),
 		);
 	}, [
+		reviewedValues,
 		pendingTagIds,
 		tagOptions,
 		isTagsLoading,

@@ -50,7 +50,7 @@ export type ImportShowFormProps = {
 	/** Returns to an earlier pending Show; omission disables Previous. */
 	onPrevious?: (() => void) | undefined;
 	/** Receives the saved or already-imported Show after successful submission. */
-	onImported: (show: ShowsAdminRow) => void;
+	onImported: (show: ShowsAdminRow, submittedTags: string[]) => void;
 	onExcluded: () => void;
 };
 
@@ -99,7 +99,9 @@ export const ImportShowForm = ({
 	// Retries and effect cleanup invalidate responses from earlier resolution runs.
 	const versionRef = useRef(0);
 	// Bridge the async mutation to the modal's separate committed-success callback.
-	const savedRef = useRef<ShowsAdminRow | undefined>(undefined);
+	const savedRef = useRef<{ show: ShowsAdminRow; tags: string[] } | undefined>(
+		undefined,
+	);
 	const initialize = useCallback(() => {
 		const version = ++versionRef.current;
 		setIsResolving(true);
@@ -235,25 +237,29 @@ export const ImportShowForm = ({
 					const tagRequests = buildImportTagRequests(fields.tags, tagOptions);
 					// These tag writes precede Show creation and can persist if a later write fails.
 					for (const tagRequest of tagRequests) await createTag(tagRequest);
-					if (row.show_id !== undefined) {
-						savedRef.current = (
-							await reviewMixcloudImport({
-								id: row.id,
-								action: "apply",
-								source: mixcloudReviewSource({ ...row, show_id: row.show_id }),
-								show: request,
-							})
-						).show;
-					} else {
-						savedRef.current = await createShow({
-							...request,
-							mixcloud_import_id: row.id,
-						});
-					}
+					const show =
+						row.show_id !== undefined
+							? (
+									await reviewMixcloudImport({
+										id: row.id,
+										action: "apply",
+										source: mixcloudReviewSource({
+											...row,
+											show_id: row.show_id,
+										}),
+										show: request,
+									})
+								).show
+							: await createShow({
+									...request,
+									mixcloud_import_id: row.id,
+								});
+					savedRef.current = { show, tags: request.tags ?? [] };
 				}}
 				onSubmitted={() => {
 					if (excluded) onExcluded();
-					else if (savedRef.current) onImported(savedRef.current);
+					else if (savedRef.current)
+						onImported(savedRef.current.show, savedRef.current.tags);
 				}}
 			>
 				<MixcloudSourceData row={row} />
