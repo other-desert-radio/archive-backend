@@ -75,8 +75,8 @@ export const editMixcloudCloudcast = async (
 		return { success: false, reason: "invalid_input" };
 	}
 
-	// shortcut: reject clears until their encoding is confirmed on a designated cloudcast.
-	if (description === "" || tags?.length === 0 || tracklist?.length === 0) {
+	// shortcut: reject list clears until their encoding is confirmed on a designated cloudcast.
+	if (tags?.length === 0 || tracklist?.length === 0) {
 		return { success: false, reason: "unsupported_clear" };
 	}
 

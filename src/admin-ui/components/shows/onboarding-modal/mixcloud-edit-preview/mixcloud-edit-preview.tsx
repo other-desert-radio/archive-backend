@@ -69,7 +69,9 @@ export const MixcloudEditPreview = ({
 	onArchiveCommitted,
 }: Props) => {
 	// Mixcloud has its own public title, so keep the alias separate from the archive draft.
-	const [alias, setAlias] = useState(generatedTitle || remote.alias);
+	const proposedTitle = generatedTitle || remote.alias;
+	const showTitleFields = proposedTitle.trim() !== remote.alias;
+	const [alias, setAlias] = useState(proposedTitle);
 	const [observed, setObserved] = useState<MixcloudObservedFields>({
 		title: remote.alias,
 		tags: remote.tags,
@@ -104,10 +106,10 @@ export const MixcloudEditPreview = ({
 		(observed.tracklist === undefined ||
 			!sameTracklist(tracklist, observed.tracklist));
 	const changes = {
-		...(alias.trim() === observed.title ? {} : { title: alias.trim() }),
-		...(descriptionChanged && description !== ""
-			? { description: true as const }
+		...(showTitleFields && alias.trim() !== observed.title
+			? { title: alias.trim() }
 			: {}),
+		...(descriptionChanged ? { description: true as const } : {}),
 		...(tagsChanged && tags.length > 0 && tags.length <= 5
 			? { tags: true as const }
 			: {}),
@@ -258,19 +260,23 @@ export const MixcloudEditPreview = ({
 						))}
 				</div>
 			)}
-			<div className={styles.change}>
-				<p>Current mixcloud title</p>
-				<p>{observed.title}</p>
-			</div>
-			<div className={styles.titleField}>
-				<LabeledFormControl
-					label="New mixcloud title"
-					id="mixcloud-preview-alias"
-					name="mixcloud-title"
-					value={alias}
-					onChange={setAlias}
-				/>
-			</div>
+			{showTitleFields && (
+				<>
+					<div className={styles.change}>
+						<p>Current mixcloud title</p>
+						<p>{observed.title}</p>
+					</div>
+					<div className={styles.titleField}>
+						<LabeledFormControl
+							label="New mixcloud title"
+							id="mixcloud-preview-alias"
+							name="mixcloud-title"
+							value={alias}
+							onChange={setAlias}
+						/>
+					</div>
+				</>
+			)}
 			{descriptionChanged && (
 				<section
 					className={styles.change}
@@ -278,7 +284,7 @@ export const MixcloudEditPreview = ({
 				>
 					<h3 id="mixcloud-preview-description">Description</h3>
 					{observed.description === undefined && <p>{unavailable}</p>}
-					<p>{description === "" ? clearUnavailable : description}</p>
+					<p>{description === "" ? "Clear description" : description}</p>
 				</section>
 			)}
 			{tagsChanged && (
