@@ -34,6 +34,21 @@ export const mixcloudRoutes =
 		});
 		app.post<UploadMixcloudRoute>(
 			"/mixcloud/upload",
+			{
+				onResponse: async (request, reply) => {
+					if (reply.statusCode === 413) {
+						request.log.warn(
+							{ elapsedMs: reply.elapsedTime },
+							"[Mixcloud Upload] archive returned HTTP 413",
+						);
+					}
+				},
+				onRequestAbort: async (request) => {
+					request.log.warn(
+						"[Mixcloud Upload] client disconnected before the request body finished",
+					);
+				},
+			},
 			uploadMixcloudHandler(auth, integration, database),
 		);
 		app.get<GetPendingUploadsRoute>(

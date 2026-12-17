@@ -156,7 +156,11 @@ test("does not retry or expose token-bearing network errors", async () => {
 		throw new Error("private-token in URL");
 	});
 	expect(calls).toBe(1);
-	expect(result).toEqual({ success: false, statusCode: 502 });
+	expect(result).toEqual({
+		success: false,
+		statusCode: 502,
+		failureStage: "request",
+	});
 });
 
 test("handles non-JSON responses and provider rate-limit headers", async () => {
@@ -177,7 +181,11 @@ test("maps provider timeout without retrying", async () => {
 	const result = await uploadToMixcloud("private-token", upload, async () => {
 		throw new DOMException("private-token", "TimeoutError");
 	});
-	expect(result).toEqual({ success: false, statusCode: 504 });
+	expect(result).toEqual({
+		success: false,
+		statusCode: 504,
+		failureStage: "request",
+	});
 });
 
 test("uploads ordered tracks and chapters, omitting unknown timestamps", async () => {
@@ -205,4 +213,26 @@ test("uploads ordered tracks and chapters, omitting unknown timestamps", async (
 		},
 	);
 	expect(result.success).toBe(true);
+});
+
+test("retains the provider HTTP status if reading its response body fails", async () => {
+	const result = await uploadToMixcloud(
+		"private-token",
+		upload,
+		async () =>
+			new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.error(new Error("private-token"));
+					},
+				}),
+				{ status: 413 },
+			),
+	);
+	expect(result).toEqual({
+		success: false,
+		statusCode: 502,
+		providerStatus: 413,
+		failureStage: "response_body",
+	});
 });

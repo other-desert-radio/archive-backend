@@ -58,8 +58,11 @@ const send = async (
 	extra?: string,
 	image?: File,
 	imageFirst = false,
+	logs?: string[],
 ) => {
-	const app = Fastify();
+	const app = Fastify({
+		logger: logs ? { stream: { write: (line) => logs.push(line) } } : false,
+	});
 	await app.register(multipart, { limits: { fileSize: 1 } });
 	const session = spyOn(auth.api, "getSession").mockResolvedValue({
 		user: { id: "acting-user", role: "editor", mustChangePassword: false },
@@ -312,7 +315,16 @@ test("enforces image byte limit while streaming and cleans up", async () => {
 		const image = new File([new Uint8Array(10_000_001)], "huge.webp", {
 			type: "image/webp",
 		});
-		expect(await send({}, audio, "show.mp3", undefined, image)).toBe(413);
+		const logs: string[] = [];
+		expect(
+			await send({}, audio, "show.mp3", undefined, image, false, logs),
+		).toBe(413);
+		const output = logs.join("");
+		expect(output).toContain("upload starting");
+		expect(output).toContain("MP3 received");
+		expect(output).toContain("artwork exceeds 10000000 bytes");
+		expect(output).toContain("archive rejected the request -- HTTP 413");
+		expect(output).not.toContain("test-token");
 		expect(provider).not.toHaveBeenCalled();
 	} finally {
 		provider.mockRestore();
@@ -323,9 +335,19 @@ test("cleans up artwork on provider failure", async () => {
 	const provider = spyOn(integration.client, "upload").mockResolvedValue({
 		success: false,
 		statusCode: 502,
+		providerStatus: 413,
+		responseBody: "Request Entity Too Large",
 	});
 	try {
-		expect(await send({}, audio, "show.mp3", undefined, cover)).toBe(502);
+		const logs: string[] = [];
+		expect(
+			await send({}, audio, "show.mp3", undefined, cover, false, logs),
+		).toBe(502);
+		const output = logs.join("");
+		expect(output).toContain("WebP artwork validated");
+		expect(output).toContain("Mixcloud responded -- HTTP 413");
+		expect(output).toContain("Request Entity Too Large");
+		expect(output).not.toContain("archive rejected the request");
 	} finally {
 		provider.mockRestore();
 	}

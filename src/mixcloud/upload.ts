@@ -16,6 +16,7 @@ export type MixcloudUploadResult = (
 	| { success: false; statusCode: 403 | 429 | 502 | 504 }
 ) & {
 	providerStatus?: number;
+	failureStage?: "request" | "response_body";
 	/** Full diagnostic response, with credentials removed before it leaves this module. */
 	responseBody?: string;
 };
@@ -57,6 +58,7 @@ export const uploadToMixcloud = async (
 			"cover.webp",
 		);
 	const url = new URL("https://upload-api.mixcloud.com/");
+	let providerStatus: number | undefined;
 	try {
 		const response = await fetcher(url, {
 			method: "POST",
@@ -65,6 +67,7 @@ export const uploadToMixcloud = async (
 			redirect: "error",
 			signal: AbortSignal.timeout(30 * 60 * 1000),
 		});
+		providerStatus = response.status;
 		const text = await response.text();
 		// Redact token echoes even in non-JSON responses; keep the rest for API exploration.
 		const responseBody = text
@@ -120,6 +123,8 @@ export const uploadToMixcloud = async (
 	} catch (error) {
 		return {
 			success: false,
+			...(providerStatus === undefined ? {} : { providerStatus }),
+			failureStage: providerStatus === undefined ? "request" : "response_body",
 			statusCode: isMatching({ name: "TimeoutError" }, error) ? 504 : 502,
 		};
 	}
