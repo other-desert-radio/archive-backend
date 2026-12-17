@@ -17,7 +17,7 @@ const maxImageBytes = 10_000_000;
 /** Streams untrusted audio to a server-owned path; the caller owns cleanup. */
 export const receiveUpload = async (request: FastifyRequest, path: string) => {
 	const reject = (reason: string): false => {
-		request.log.warn({ reason }, "[Mixcloud Upload] rejected");
+		request.log.warn({ reason }, `[Mixcloud Upload] rejected -- ${reason}`);
 		return false;
 	};
 	if (!request.isMultipart()) return reject("multipart_required");
@@ -35,10 +35,6 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 			fieldSize: 16_384,
 		},
 	})) {
-		request.log.info(
-			{ partType: part.type },
-			"[Mixcloud Upload] multipart part received",
-		);
 		if (seen.has(part.fieldname)) {
 			request.log.warn(
 				{ reason: "duplicate_field" },
@@ -60,6 +56,7 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 					continue;
 				}
 				imagePath = join(dirname(path), "image.webp");
+				request.log.info("[Mixcloud Upload] receiving WebP artwork");
 				let bytes = 0;
 				await pipeline(
 					part.file,
@@ -67,6 +64,12 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 					new Transform({
 						transform(chunk: Buffer, _encoding, callback) {
 							bytes += chunk.length;
+							if (bytes > maxImageBytes) {
+								request.log.warn(
+									{ bytes, limitBytes: maxImageBytes },
+									`[Mixcloud Upload] artwork exceeds ${maxImageBytes} bytes`,
+								);
+							}
 							callback(
 								bytes > maxImageBytes
 									? Object.assign(new Error("Image too large"), {
@@ -82,7 +85,10 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 				);
 				if (bytes === 0 || part.file.truncated)
 					valid = reject("empty_or_truncated_image");
-				request.log.info({ bytes }, "[Mixcloud Upload] image received");
+				request.log.info(
+					{ bytes },
+					`[Mixcloud Upload] artwork received -- ${bytes} bytes`,
+				);
 				continue;
 			}
 			if (
@@ -106,7 +112,7 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 			const { size } = await stat(path);
 			request.log.info(
 				{ bytes: size, truncated: part.file.truncated },
-				"[Mixcloud Upload] MP3 received",
+				`[Mixcloud Upload] MP3 received -- ${size} bytes`,
 			);
 			if (part.file.truncated || size === 0)
 				return reject("empty_or_truncated_audio");
@@ -247,6 +253,7 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 	}
 
 	if (imagePath !== undefined) {
+		request.log.info("[Mixcloud Upload] validating WebP artwork");
 		try {
 			const image = sharp(imagePath, { limitInputPixels: 1200 * 1200 });
 			const metadata = await image.metadata();
@@ -259,6 +266,7 @@ export const receiveUpload = async (request: FastifyRequest, path: string) => {
 				return reject("unsupported_image_dimensions_or_format");
 			// Decode every pixel so a valid header cannot hide a truncated image.
 			await image.stats();
+			request.log.info("[Mixcloud Upload] WebP artwork validated");
 		} catch (error) {
 			if (isMatching({ code: P.string }, error)) throw error;
 			return reject("image_parse_failed");

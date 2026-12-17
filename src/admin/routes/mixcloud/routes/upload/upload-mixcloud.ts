@@ -26,20 +26,43 @@ export const uploadMixcloudHandler =
 	) => {
 		const startedAt = Date.now();
 		let directory: string | undefined;
+		let stage = "connection";
+		const contentLength = Number(request.headers["content-length"]);
+		const requestBytes =
+			Number.isSafeInteger(contentLength) && contentLength >= 0
+				? contentLength
+				: undefined;
+		request.log.info(
+			{ requestBytes },
+			`[Mixcloud Upload] upload starting -- request bytes: ${requestBytes ?? "unknown"}`,
+		);
 		let status: 200 | 400 | 403 | 413 | 429 | 500 | 502 | 503 | 504 = 500;
 		let success = false;
 		let confirmation: UploadedShowConfirmation | undefined;
 		let providerKey: string | undefined;
 		try {
-			if (!integration) return reply.code(503).send({ success: false });
+			if (!integration) {
+				request.log.warn(
+					"[Mixcloud Upload] rejected -- integration is not configured",
+				);
+				return reply.code(503).send({ success: false });
+			}
 			const { user } = await getAccountSession(auth, request);
 			const token = await integration.store.getAccessToken(user.id);
-			if (!token) return reply.code(403).send({ success: false });
-			request.log.info("[Mixcloud Upload] receiving");
+			if (!token) {
+				request.log.warn(
+					"[Mixcloud Upload] rejected -- no connected Mixcloud account",
+				);
+				return reply.code(403).send({ success: false });
+			}
+			stage = "temporary_storage";
+			request.log.info("[Mixcloud Upload] opening temporary storage");
 			directory = await mkdtemp(join(tmpdir(), "archive-mixcloud-upload-"));
+			stage = "receive_media";
 			const upload = await receiveUpload(request, join(directory, "audio.mp3"));
 			if (!upload) status = 400;
 			else {
+				stage = "validate_selection";
 				const djs =
 					upload.draft.djs.length === 0
 						? []
@@ -71,17 +94,28 @@ export const uploadMixcloudHandler =
 						});
 					}
 				}
-				request.log.info("[Mixcloud Upload] uploading to provider");
-				const result = await integration.client.upload(token, upload);
+				stage = "provider_upload";
+				const providerStartedAt = Date.now();
 				request.log.info(
+					{ hasImage: upload.imagePath !== undefined },
+					"[Mixcloud Upload] sending MP3 and optional artwork to Mixcloud",
+				);
+				const result = await integration.client.upload(token, upload);
+				request.log[result.success ? "info" : "warn"](
 					{
+						statusCode: result.statusCode,
+						elapsedMs: Date.now() - providerStartedAt,
+						failureStage: result.failureStage,
 						providerStatus: result.providerStatus,
 						responseBody: result.responseBody,
 					},
-					"[Mixcloud Upload] provider response",
+					result.providerStatus === undefined
+						? `[Mixcloud Upload] no HTTP response from Mixcloud -- status: ${result.statusCode}`
+						: `[Mixcloud Upload] Mixcloud responded -- HTTP ${result.providerStatus}`,
 				);
 				status = result.statusCode;
 				if (result.success) {
+					stage = "record_pending";
 					providerKey = result.key;
 					request.log.info(
 						{ key: providerKey },
@@ -110,17 +144,26 @@ export const uploadMixcloudHandler =
 				return sendFailure(error, request, reply);
 			if (isMatching({ statusCode: 400 }, error)) {
 				status = 400;
+				request.log.warn(
+					{ stage },
+					`[Mixcloud Upload] rejected -- HTTP 400, stage: ${stage}`,
+				);
 			} else if (isMatching({ statusCode: 413 }, error)) {
 				status = 413;
 				request.log.warn(
-					{ reason: "multipart_limit_exceeded" },
-					"[Mixcloud Upload] rejected",
+					{
+						stage,
+						requestBytes,
+						statusCode: 413,
+						reason: "multipart_limit_exceeded",
+					},
+					"[Mixcloud Upload] archive rejected the request -- HTTP 413, multipart limit exceeded",
 				);
 			} else {
 				status = 500;
 				request.log.error(
-					{ stage: providerKey ? "record_pending" : "receive_or_upload" },
-					"[Mixcloud Upload] failed",
+					{ stage },
+					`[Mixcloud Upload] failed -- stage: ${stage}`,
 				);
 			}
 		} finally {
@@ -137,7 +180,7 @@ export const uploadMixcloudHandler =
 		}
 		request.log.info(
 			{ statusCode: status, elapsedMs: Date.now() - startedAt },
-			"[Mixcloud Upload] completed",
+			`[Mixcloud Upload] completed -- HTTP ${status}, elapsed: ${Date.now() - startedAt} ms`,
 		);
 		if (confirmation)
 			return reply.code(200).send({ success: true, ...confirmation });
