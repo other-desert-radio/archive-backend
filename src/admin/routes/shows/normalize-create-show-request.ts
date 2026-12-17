@@ -31,6 +31,10 @@ const parseCalendarDate = (value: string): Date | undefined => {
 		: undefined;
 };
 
+// Match the cloudcast URL accepted by the generated shows.mixcloud_key column.
+const mixcloudShowUrl =
+	/^https?:\/\/(?:www\.)?mixcloud\.com\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?(?:[?#]\S*)?$/i;
+
 /** Normalizes and semantically validates editable Show fields for creation or replacement. */
 export const normalizeCreateShowRequest = (
 	request: CreateShowRequest,
@@ -48,7 +52,7 @@ export const normalizeCreateShowRequest = (
 		!Number.isInteger(request.duration) ||
 		request.duration < 1 ||
 		request.duration > 2_147_483_647 ||
-		!isHttpUrl(url) ||
+		!mixcloudShowUrl.test(url) ||
 		(request.special_id != null && !isDatabaseId(request.special_id)) ||
 		djs.some((id) => !Number.isSafeInteger(id) || id < 1) ||
 		!isHttpUrl(mixcloud_image_small) ||

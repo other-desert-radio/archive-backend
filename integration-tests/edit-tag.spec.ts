@@ -76,7 +76,7 @@ const test = base.extend<{ tag: Tag; linked: { dj: number; show: number } }>({
 				title: `Tag Show ${randomUUID()}`,
 				date: "2026-09-01",
 				duration: 3600,
-				url: "https://example.test/show",
+				url: "https://www.mixcloud.com/odr/show/",
 				djs: [dj.id],
 				tags: [tag.title],
 			},
