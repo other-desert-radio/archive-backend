@@ -110,9 +110,7 @@ export const MixcloudEditPreview = ({
 			? { title: alias.trim() }
 			: {}),
 		...(descriptionChanged ? { description: true as const } : {}),
-		...(tagsChanged && tags.length > 0 && tags.length <= 5
-			? { tags: true as const }
-			: {}),
+		...(tagsChanged && tags.length <= 5 ? { tags: true as const } : {}),
 		...(tracklistChanged && tracklist.length > 0
 			? { tracklist: true as const }
 			: {}),
@@ -284,7 +282,7 @@ export const MixcloudEditPreview = ({
 				>
 					<h3 id="mixcloud-preview-description">Description</h3>
 					{observed.description === undefined && <p>{unavailable}</p>}
-					<p>{description === "" ? "Clear description" : description}</p>
+					<p>{description === "" ? "Remove description" : description}</p>
 				</section>
 			)}
 			{tagsChanged && (
@@ -293,7 +291,7 @@ export const MixcloudEditPreview = ({
 					aria-labelledby="mixcloud-preview-tags"
 				>
 					<h3 id="mixcloud-preview-tags">Tags</h3>
-					<p>{tags.length === 0 ? clearUnavailable : tags.join(", ")}</p>
+					<p>{tags.length === 0 ? "Remove all tags" : tags.join(", ")}</p>
 					{tags.length > 5 && (
 						<p>
 							These tags will be saved in the archive only. Mixcloud accepts up

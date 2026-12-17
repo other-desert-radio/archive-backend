@@ -75,14 +75,18 @@ export const editMixcloudCloudcast = async (
 		return { success: false, reason: "invalid_input" };
 	}
 
-	// shortcut: reject list clears until their encoding is confirmed on a designated cloudcast.
-	if (tags?.length === 0 || tracklist?.length === 0) {
+	// shortcut: reject tracklist clears until their encoding is confirmed on a designated cloudcast.
+	if (tracklist?.length === 0) {
 		return { success: false, reason: "unsupported_clear" };
 	}
 
 	const body = new FormData();
 	if (title !== undefined) body.set("name", title);
 	if (description !== undefined) body.set("description", description);
+	// An empty tag field sends an explicit replacement instead of omitting tags.
+	if (tags?.length === 0) {
+		body.set("tags-0-tag", "");
+	}
 	tags?.forEach((tag, index) => {
 		body.set(`tags-${index}-tag`, tag);
 	});

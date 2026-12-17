@@ -58,19 +58,17 @@ Test each clear separately through Edit Show:
 3. Remove the entire tracklist. Verify a provider encoding that explicitly
    replaces the section list with an empty list, including tracks and chapters.
 
-The client sends an explicit empty description for manual verification. Wire
-candidate encodings for the two list clears on the designated test show before
-testing them. An empty tag or tracklist array currently emits zero indexed
-multipart fields, which Mixcloud can interpret as omission. Keep omitted fields
-as “leave unchanged.”
+The editor confirmed that sending an explicit empty description removed it on
+Mixcloud. Last-tag removal sends an empty `tags-0-tag` as a candidate encoding
+for live testing. Tracklist removal still needs an explicit encoding before
+testing. Omitted fields leave the remote values unchanged.
 
 For each case, check that the preview shows the intended clear, the archive save
 succeeds, and Mixcloud readback confirms the field is empty before updating the
 import snapshot. If the API omits the field, record that it could not confirm
 the clear and check the Mixcloud website separately. Record the working
-encodings and add focused coverage for each supported clear. Keep unverified
-list clears unavailable in the normal outbound flow and preserve the
-archive-only save option.
+encodings and add focused coverage for each supported clear. Tracklist removal
+is available through the archive-only save option.
 
 ## Single-show review and snapshot
 

@@ -49,8 +49,7 @@ export const confirmShowMixcloudEditHandler =
 			if (
 				Object.keys(edit).length === 0 ||
 				(changes.description && edit.description === undefined) ||
-				(edit.tags !== undefined &&
-					(edit.tags.length === 0 || edit.tags.length > 5)) ||
+				(edit.tags !== undefined && edit.tags.length > 5) ||
 				(changes.tracklist && !edit.tracklist?.length)
 			) {
 				return reply
