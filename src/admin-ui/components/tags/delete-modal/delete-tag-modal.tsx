@@ -165,6 +165,7 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 											<>
 												{" "}
 												<a
+													className={styles.mixcloudLink}
 													href={`https://www.mixcloud.com${show.mixcloud_key}`}
 													target="_blank"
 													rel="noreferrer"
