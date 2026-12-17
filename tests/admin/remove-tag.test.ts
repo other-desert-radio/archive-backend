@@ -64,6 +64,10 @@ const setup = async (
 				orderBy: () => query,
 				limit: () => query,
 				forUpdate: () => query,
+				executeTakeFirstOrThrow: async () => {
+					if (fail) throw new Error("private database details");
+					return { id: 1 };
+				},
 				executeTakeFirst: async () => {
 					if (fail) throw new Error("private database details");
 					return id === 1 && !removed

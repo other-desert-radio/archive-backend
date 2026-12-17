@@ -2,7 +2,13 @@ import { expect, mock, spyOn, test } from "bun:test";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import Fastify from "fastify";
-import { Kysely, PostgresDialect, sql } from "kysely";
+import {
+	Kysely,
+	type KyselyPlugin,
+	PostgresDialect,
+	type QueryId,
+	sql,
+} from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 import { Pool } from "pg";
 import { isMatching } from "ts-pattern";
@@ -11,6 +17,7 @@ import {
 	type CoordinateTagDeletionParams,
 	coordinateTagDeletion,
 } from "../../src/admin/routes/tags/coordinate-tag-deletion.js";
+import { tagRoutes } from "../../src/admin/routes/tags/index.js";
 import { readTagDeletionRetry } from "../../src/admin/routes/tags/tag-deletion-retry-token.js";
 import type { Database } from "../../src/db/types.js";
 import {
@@ -459,6 +466,95 @@ test.skipIf(!databaseUrl)(
 					failures: [{ reason: "unconfirmed" }],
 				});
 			}
+
+			// A concurrent modify-tag must wait before taking the tag row, not deadlock on DELETE.
+			{
+				const f = await fixture();
+				await f.addShow("Concurrent update");
+				const marker = `tag_update_${crypto.randomUUID()}`;
+				const writer = new Kysely<Database>({
+					dialect: new PostgresDialect({
+						pool: new Pool({
+							connectionString: databaseUrl,
+							options: `-c search_path=${schema}`,
+							application_name: marker,
+							max: 1,
+						}),
+					}),
+				});
+				const app = Fastify();
+				const lockedQueries = new Set<QueryId>();
+				let update: ReturnType<typeof app.inject> | undefined;
+				let updateBlocked = false;
+				const plugin: KyselyPlugin = {
+					transformQuery: ({ node, queryId }) => {
+						if (
+							node.kind === "SelectQueryNode" &&
+							node.endModifiers?.some(
+								(modifier) => modifier.modifier === "ForUpdate",
+							) &&
+							node.from?.froms.some((table) =>
+								isMatching(
+									{
+										kind: "TableNode",
+										table: { identifier: { name: "tags" } },
+									},
+									table,
+								),
+							)
+						) {
+							lockedQueries.add(queryId);
+						}
+						return node;
+					},
+					transformResult: async ({ result, queryId }) => {
+						if (lockedQueries.delete(queryId)) {
+							update = app.inject({
+								method: "POST",
+								url: "/modify-tag",
+								payload: {
+									id: f.tagId,
+									edit_type: "partial_edit",
+									color: "#000000",
+								},
+							});
+							// Start the HTTP request before polling for the real PostgreSQL lock wait.
+							void update.then(() => {});
+							const deadline = Date.now() + 2000;
+							while (Date.now() < deadline) {
+								const waiting = await sql<{
+									waiting: boolean;
+								}>`SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = ${marker} AND wait_event_type = 'Lock') AS waiting`.execute(
+									database,
+								);
+								if (waiting.rows[0]?.waiting) {
+									updateBlocked = true;
+									break;
+								}
+								await new Promise((resolve) => setTimeout(resolve, 10));
+							}
+						}
+						return result;
+					},
+				};
+				try {
+					await app.register(tagRoutes(writer));
+					const deletion = await f.run({
+						database: database.withPlugin(plugin),
+					});
+					expect(deletion).toEqual({ status: "deleted", id: f.tagId });
+					expect(updateBlocked).toBe(true);
+					expect(update).toBeDefined();
+					const response = await update;
+					expect(response?.statusCode).toBe(404);
+					expect(await f.exists()).toBe(false);
+				} finally {
+					await update;
+					await app.close();
+					await writer.destroy();
+				}
+			}
+
 			// Local database failures surface and preserve the tag.
 			{
 				const f = await fixture();

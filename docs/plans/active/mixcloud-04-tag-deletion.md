@@ -38,9 +38,11 @@ the last tag.
 - Chunk 3b resolves targets, syncs sequentially, and retains per-Show failures.
   Verified successes skip unchanged links on retry; rate limits stop further
   remote requests. No live callers yet.
-- Before normal deletion, locks on the tag, affected Shows, and import rows
-  protect the assignment recheck. New targets return as pending. Delete anyway
-  skips remote I/O; changed tag identity requires a fresh attempt.
+- Before normal deletion, locks on publication state, the tag, affected Shows,
+  and import rows protect the assignment recheck. New targets return as pending.
+  Delete anyway skips remote I/O; changed tag identity requires a fresh attempt.
+- Publication state is locked first to match tag statement triggers. A real
+  concurrent modify-tag regression verifies deletion commits without deadlock.
 - Bulk and single-Show disposable-database checks passed (60 assertions total).
   Provider calls were simulated; no live cloudcasts were changed.
 - Retry successes must be server-verified and bound to the tag identity by the

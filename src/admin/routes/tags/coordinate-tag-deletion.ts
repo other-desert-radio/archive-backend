@@ -262,6 +262,13 @@ export const coordinateTagDeletion = async ({
 	const result = await database
 		.transaction()
 		.execute(async (transaction): Promise<CoordinateTagDeletionResult> => {
+			// Match the tag write trigger's publication-first lock order.
+			await transaction
+				.selectFrom("archive_publication_state")
+				.select("id")
+				.where("id", "=", 1)
+				.forUpdate()
+				.executeTakeFirstOrThrow();
 			const currentTag = await transaction
 				.selectFrom("tags")
 				.select(["id", "title", "mixcloud_key"])
