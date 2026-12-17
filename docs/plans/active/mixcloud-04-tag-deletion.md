@@ -16,8 +16,8 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunks 1 and 2 reviewed. Chunk 3a (one Show's server-side sync) implementation
-  complete; awaiting implementation review.
+- Chunks 1, 2, and 3a reviewed. Chunk 3b (bulk coordinator) structure approved;
+  scaffolding added, awaiting review before implementation.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
@@ -35,8 +35,13 @@ the last tag.
   propagated errors, and retained archive assignments. Mixcloud was simulated.
 - Mixcloud updates are best effort; failures remain per Show, with local
   deletion available through the later Delete anyway action.
-- Next: review chunk 3a. Remaining reviews cover bulk orchestration, endpoint
-  wiring, and the admin dialog.
+- Chunk 3b defines named inputs, verified prior successes, safe per-Show
+  failures, and deleted/not-found/needs-attention results. The stub has no live
+  callers.
+- Retry successes must be server-verified and bound to the tag identity by the
+  later endpoint wiring. Browser claims of success must never be trusted.
+- Next: implement chunk 3b after scaffolding approval. Remaining reviews cover
+  endpoint wiring and the admin dialog.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 
