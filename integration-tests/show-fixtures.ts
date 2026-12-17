@@ -52,7 +52,7 @@ export const test = djTest.extend<{ show: Show }>({
 				title,
 				date: "2024-02-29",
 				duration: 3661,
-				url: "https://example.test/show",
+				url: "https://www.mixcloud.com/odr/show/",
 				mixcloud_image_small: "https://example.test/original-small.jpg",
 				mixcloud_image_large: "https://example.test/original.jpg",
 				djs: [dj.id],

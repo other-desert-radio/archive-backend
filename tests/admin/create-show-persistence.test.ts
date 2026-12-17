@@ -164,7 +164,7 @@ describe("Show creation persistence", () => {
 			duration: 3661,
 			mixcloud_image_small: " https://example.com/small.jpg ",
 			mixcloud_image_large: " https://example.com/art.jpg ",
-			url: "https://example.com/show",
+			url: "https://www.mixcloud.com/odr/show/",
 			djs: [2, 1, 2],
 			tags: ["Ambient", "ambient"],
 		});
@@ -179,7 +179,7 @@ describe("Show creation persistence", () => {
 			image: "https://example.com/art.jpg",
 			mixcloud_image_small: "https://example.com/small.jpg",
 			mixcloud_image_large: "https://example.com/art.jpg",
-			url: "https://example.com/show",
+			url: "https://www.mixcloud.com/odr/show/",
 			djs: [1, 2],
 			tags: [1],
 		});
@@ -205,7 +205,7 @@ describe("Show creation persistence", () => {
 					mixcloud_image_large: "https://example.com/large.jpg",
 					date: "2024-01-01",
 					duration: 1,
-					url: "https://example.com/show",
+					url: "https://www.mixcloud.com/odr/show/",
 					djs: [99],
 				})
 			).statusCode,
@@ -217,7 +217,7 @@ describe("Show creation persistence", () => {
 			mixcloud_image_large: "https://example.com/large.jpg",
 			date: "2024-01-01",
 			duration: 1,
-			url: "https://example.com/show",
+			url: "https://www.mixcloud.com/odr/show/",
 			djs: [1],
 			tags: ["Ambient"],
 		});
@@ -240,7 +240,7 @@ const editPayload = {
 	title: " Changed ",
 	date: "2024-02-29",
 	duration: 3661,
-	url: " https://example.com/changed ",
+	url: " https://www.mixcloud.com/odr/changed/ ",
 	djs: [2, 2],
 };
 const editingDatabase = (failOn?: string) => {
@@ -253,7 +253,7 @@ const editingDatabase = (failOn?: string) => {
 		date: new Date("2024-01-01T00:00:00Z"),
 		duration: 1,
 		image: "https://example.com/original.jpg",
-		url: "https://example.com/original",
+		url: "https://www.mixcloud.com/odr/original/",
 	});
 	fixture.state.tags.push({
 		id: 20,
@@ -311,7 +311,7 @@ describe("Show editing persistence", () => {
 			image: "https://example.com/new.jpg",
 			mixcloud_image_small: "https://example.com/new-small.jpg",
 			mixcloud_image_large: "https://example.com/new.jpg",
-			url: "https://example.com/changed",
+			url: "https://www.mixcloud.com/odr/changed/",
 			djs: [2],
 			tags: [1, 20],
 		});
@@ -493,7 +493,7 @@ test("creation rejects missing or invalid image variants before writing", async 
 		title: "Show",
 		date: "2026-01-01",
 		duration: 60,
-		url: "https://example.test/show",
+		url: "https://www.mixcloud.com/odr/show/",
 		djs: [1],
 		mixcloud_image_small: "https://example.test/small",
 		mixcloud_image_large: "https://example.test/large",
