@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isMatching, P } from "ts-pattern";
+import { CloudcastKeyPattern } from "../../../mixcloud/cloudcast.js";
 import { isDatabaseId } from "../../../utils/index.js";
 import { isShowTracklistEntry } from "../../../utils/show-tracklist.js";
 import { MixcloudObservedFieldsPattern } from "./types.js";
@@ -8,7 +9,7 @@ const RetryPayloadPattern = {
 	userId: P.string.minLength(1),
 	showId: P.when(isDatabaseId),
 	importId: P.when(isDatabaseId),
-	key: P.string.regex(/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/$/),
+	key: CloudcastKeyPattern,
 	revision: P.string.regex(/^\d+$/),
 	expiresAt: P.number.int(),
 	observed: MixcloudObservedFieldsPattern,

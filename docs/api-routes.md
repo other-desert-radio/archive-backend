@@ -132,16 +132,22 @@ accepts a user or session ID from the browser. Responses use
   credential fields and the acting token redacted. Unknown response shapes are
   logged and treated as unconfirmed; success currently requires HTTP success
   plus JSON `{result:{success:true,key:"/account/slug/"}}` with no top-level or
-  nested error. Upload lifecycle logs include byte count, rejection reasons,
-  detected codec/sample rate, cleanup, final status, and elapsed milliseconds.
-  The upload start records the declared request length when available. Artwork
-  receipt and validation are logged separately. Mixcloud HTTP status is retained
-  even if its response body cannot be read. Archive HTTP 413 responses and
-  interrupted request bodies have their own events. Follow the request ID in
-  `docker compose logs -f api`. If the browser receives HTTP 413 and there is no
-  matching incoming request, check the production ingress logs for a rejection
-  before the request reached the API. Audio contents, request metadata values,
-  token-bearing URLs, and temporary paths are omitted.
+  nested error. Slugs accept percent-encoded non-ASCII bytes (for example,
+  `%C3%B6` for `ö`), retaining the provider key unchanged; encoded ASCII path
+  separators and traversal remain rejected. Upload lifecycle logs include byte
+  count, rejection reasons, detected codec/sample rate, cleanup, final status,
+  and elapsed milliseconds. The upload start records the declared request length
+  when available. Artwork receipt and validation are logged separately. Mixcloud
+  HTTP status is retained even if its response body cannot be read. Archive HTTP
+  413 responses and interrupted request bodies have their own events. Follow the
+  request ID in `docker compose logs -f api`. If the browser receives HTTP 413
+  and there is no matching incoming request, check the production ingress logs
+  for a rejection before the request reached the API; see the nginx upload limit
+  guidance in [server installation](SERVER_INSTALL.md). MP3 receipt logs include
+  the MIME type and byte limit; unexpected failures include the stage, error
+  type, and error code when available, without raw error messages or paths.
+  Audio contents, request metadata values, token-bearing URLs, and temporary
+  paths are omitted.
 
 - `GET /api/admin/mixcloud/uploads/pending` returns all uploads with no linked
   archive Show, newest first, as `{uploadId,title,date,key,url}[]`. The date is

@@ -127,6 +127,22 @@ the public HTTPS origin. Compose currently publishes the API and database ports
 on all host interfaces. Restrict database access and direct API access with the
 server firewall or reviewed Compose binding changes.
 
+For nginx, set `client_max_body_size 4100m;` in the existing server or location
+that proxies `/api/admin/mixcloud/upload`, then validate with `nginx -t` and
+reload nginx. This allows the API's 4,000,000,000-byte MP3 limit plus artwork
+and multipart overhead. Check every proxy hop for a smaller limit. This
+repository does not manage the production nginx configuration.
+
+An nginx HTML **413 Request Entity Too Large** with no corresponding API request
+log indicates rejection before the upload handler. Inspect nginx's configured
+access/error logs for the upload URL and
+`client intended to send too large body`; inspect the effective configuration
+with `nginx -T` for `client_max_body_size`. Keep configuration output private
+because it can contain credentials. Application logs cannot record requests
+rejected upstream. Once a request reaches the API, follow its request ID in
+`docker compose logs -f api` through `[Mixcloud Upload]` receipt, validation,
+provider response, and cleanup.
+
 ## 4. Install dependencies, migrate, and start
 
 ```sh
