@@ -16,13 +16,17 @@ the last tag.
 
 ### Current checkpoint
 
-- Chunk 1 structure and scaffolding approved; implementation complete, awaiting
-  review.
+- Chunk 1 reviewed. Chunk 2 structure approved and scaffolding added; awaiting
+  scaffolding review before implementation.
 - The Show impact contract has an optional `mixcloud_key`, omitted when
   unlinked, following the repository's JSON absence convention.
 - Impact query now reports linked import keys, omits unlinked keys, and rejects
   ambiguous multiple imports for one Show. Local deletion is unchanged.
-- Next: review chunk 1 before proposing chunk 2 structure.
+- Chunk 2 uses `modifyCloudcastTag` with a delete-only change contract. Rename
+  remains deferred. The stub is exported but is not called by live routes.
+- Confirmed results return the cloudcast for later snapshot reconciliation;
+  failures preserve provider details, including rate limits.
+- Next: implement the single-cloudcast operation after scaffolding approval.
 - TODO: Use `shows.mixcloud_key` after the future Show-key migration; this PR
   continues to resolve provider identity through linked import rows.
 
