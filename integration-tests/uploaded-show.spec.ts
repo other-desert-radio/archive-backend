@@ -454,6 +454,10 @@ test("metadata and save retries retain edits without another upload", async ({
 		name: "Show Uploaded to Mixcloud",
 		exact: true,
 	});
+	await expect(failure.getByRole("alert")).toHaveCSS(
+		"color",
+		"rgb(118, 118, 118)",
+	);
 	await expect(failure.getByRole("alert")).toHaveText(
 		"Uploaded to Mixcloud, but we were unable to fetch the show.\n\nStatus: HTTP 502 (Bad Gateway)",
 	);

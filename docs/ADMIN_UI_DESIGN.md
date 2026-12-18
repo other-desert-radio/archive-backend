@@ -906,22 +906,22 @@ before retrying.
 Confirmed upload transitions to Show Uploaded to Mixcloud while preparing
 metadata, then a dedicated Review Show modal. Preparation shows the processing
 message in black with a line break before the Pending Uploads guidance, the
-created Mixcloud key as a link, and one error message with HTTP status on
-failure, without generic correction instructions. Reuse the existing onboarding
-shell, title/date fields, description textarea, and DJ picker. Our title,
-description, date, DJs, and tags are editable. Tags use the shared tag picker
-outside MIXCLOUD DATA and apply only to the archive. Mixcloud title, duration,
-show URL, image URLs, and image preview are read-only. Explain that review edits
-affect the archive and closing leaves the Mixcloud upload unsaved in the
-archive. Shows exposes a shared pending uploads button only when its count is
-positive, to the left of grid/table. It reuses the Mixcloud ready-for-import
-button with a red count badge. The list shows each title, date, and provider key
-link in a 960px-wide modal, constrained by the viewport. Details sit on the left
-with horizontal Resume and Remove actions on the right, wrapping on phones.
-Refresh is centered below the list; a top-right X closes the modal and receives
-initial focus so links are not automatically highlighted. Errors use red text
-without extra retry instructions. Remove deletes only the pending database
-record; it leaves Mixcloud unchanged. Resume opens the existing
+created Mixcloud key as a link, and one light gray error message with HTTP
+status on failure, without generic correction instructions. Reuse the existing
+onboarding shell, title/date fields, description textarea, and DJ picker. Our
+title, description, date, DJs, and tags are editable. Tags use the shared tag
+picker outside MIXCLOUD DATA and apply only to the archive. Mixcloud title,
+duration, show URL, image URLs, and image preview are read-only. Explain that
+review edits affect the archive and closing leaves the Mixcloud upload unsaved
+in the archive. Shows exposes a shared pending uploads button only when its
+count is positive, to the left of grid/table. It reuses the Mixcloud
+ready-for-import button with a red count badge. The list shows each title, date,
+and provider key link in a 960px-wide modal, constrained by the viewport.
+Details sit on the left with horizontal Resume and Remove actions on the right,
+wrapping on phones. Refresh is centered below the list; a top-right X closes the
+modal and receives initial focus so links are not automatically highlighted.
+Errors use red text without extra retry instructions. Remove deletes only the
+pending database record; it leaves Mixcloud unchanged. Resume opens the existing
 preparation/review flow without uploading again. Closing or reloading preserves
 pending uploads, including metadata failures. Saving removes the item from the
 queue and updates Shows. The Shows sidebar link displays the pending upload

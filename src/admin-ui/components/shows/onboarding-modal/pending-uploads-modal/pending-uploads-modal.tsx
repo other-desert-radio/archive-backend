@@ -80,8 +80,8 @@ export const PendingUploadsModal = (props: Props) => {
 		);
 	return (
 		<MessageModal
-			title="Pending uploads"
-			message="Uploads that have not been saved to the archive. Resume to load details and review."
+			title="Shows Being Processed"
+			message="Uploads that have not been saved to the archive. Click 'Refetch' once mixcloud is done processing"
 			onDismiss={close}
 			panelClassName={styles.panel}
 			showCloseButton
@@ -122,9 +122,9 @@ export const PendingUploadsModal = (props: Props) => {
 								type="button"
 								disabled={props.isLoading || removingId !== undefined}
 								onClick={() => setSelected(upload)}
-								aria-label={`Resume ${upload.title}`}
+								aria-label={`Refetch ${upload.title}`}
 							>
-								Resume
+								Refetch
 							</button>
 							<button
 								type="button"

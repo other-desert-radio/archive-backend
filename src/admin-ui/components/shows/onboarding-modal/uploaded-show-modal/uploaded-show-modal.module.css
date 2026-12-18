@@ -2,6 +2,9 @@
 	color: #000;
 	white-space: pre-line;
 }
+.preparationPanel > p[role="alert"] {
+	color: #767676;
+}
 .notice {
 	grid-column: 1 / -1;
 	margin: 0;
