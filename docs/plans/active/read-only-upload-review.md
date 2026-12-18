@@ -40,3 +40,8 @@ fields the component reads; import callers remain compatible.
 Refinement: main title/date use the saved archive response (recorded editorial
 values while saving), not the provider title/publication time. The standalone
 published row is removed. The requested preview code remains intact.
+
+Removed the Unprocessed Shows Refresh action and its callback. Lifecycle reloads
+and local import/removal updates remain; there is no cross-session live
+subscription. MessageModal supports no footer actions. Focused unit and browser
+checks, typecheck, build, and documentation validation passed.

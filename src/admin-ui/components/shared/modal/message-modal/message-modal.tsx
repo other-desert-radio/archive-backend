@@ -15,7 +15,7 @@ export type MessageModalAction = {
 type MessageModalProps = {
 	title: string;
 	message: string;
-	primaryAction: MessageModalAction;
+	primaryAction?: MessageModalAction;
 	secondaryAction?: MessageModalAction;
 	additionalActions?: MessageModalAction[];
 	onDismiss: () => void;
@@ -55,14 +55,14 @@ export const MessageModal = ({
 		initialFocusSelector: `button[data-action="${initialFocus}"]:not([disabled])`,
 		restoreFocus,
 	});
-	const primary = { ...primaryAction, kind: "primary" };
+	const primary = primaryAction ? [{ ...primaryAction, kind: "primary" }] : [];
 	const secondary = secondaryAction
 		? [{ ...secondaryAction, kind: "secondary" }]
 		: [];
 	const actions = [
 		...(actionLayout === "stacked"
-			? [primary, ...secondary]
-			: [...secondary, primary]),
+			? [...primary, ...secondary]
+			: [...secondary, ...primary]),
 		...additionalActions.map((action) => ({ ...action, kind: "additional" })),
 	];
 	return (
@@ -102,32 +102,34 @@ export const MessageModal = ({
 				)}
 				{message && <p id={descriptionId}>{message}</p>}
 				{children}
-				<div
-					className={[
-						styles.actions,
-						actionLayout === "stacked" ? styles.stacked : undefined,
-					]
-						.filter(Boolean)
-						.join(" ")}
-				>
-					{actions.map((action) => (
-						<button
-							key={action.label}
-							type="button"
-							data-action={action.kind}
-							className={[
-								action.destructive ? styles.destructive : undefined,
-								action.appearance === "text" ? styles.textAction : undefined,
-							]
-								.filter(Boolean)
-								.join(" ")}
-							disabled={action.disabled}
-							onClick={action.onClick}
-						>
-							{action.label}
-						</button>
-					))}
-				</div>
+				{actions.length > 0 && (
+					<div
+						className={[
+							styles.actions,
+							actionLayout === "stacked" ? styles.stacked : undefined,
+						]
+							.filter(Boolean)
+							.join(" ")}
+					>
+						{actions.map((action) => (
+							<button
+								key={action.label}
+								type="button"
+								data-action={action.kind}
+								className={[
+									action.destructive ? styles.destructive : undefined,
+									action.appearance === "text" ? styles.textAction : undefined,
+								]
+									.filter(Boolean)
+									.join(" ")}
+								disabled={action.disabled}
+								onClick={action.onClick}
+							>
+								{action.label}
+							</button>
+						))}
+					</div>
+				)}
 			</dialog>
 		</div>
 	);

@@ -301,7 +301,6 @@ export const ShowsPage = ({
 					items={pendingUploads}
 					isLoading={pendingLoading}
 					error={pendingError}
-					onRefresh={refreshPending}
 					onRemoved={(uploadId) => {
 						pendingVersion.current += 1;
 						setPendingLoading(false);

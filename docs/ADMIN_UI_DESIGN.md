@@ -387,11 +387,12 @@ source refresh; successful imports use the same feedback and table/count reload.
 
 ### Message modal contract
 
-Supply `title`, `message`, `primaryAction`, and `onDismiss`. Each action
-supplies `label`, `onClick`, and an optional `disabled` state. `secondaryAction`
-and `additionalActions` are optional. Choose `initialFocus` as `primary` or
-`secondary`; the default is primary, with fallback to an enabled action or the
-panel. Choose `role="alertdialog"` for a discard warning; ordinary messages
+Supply `title`, `message`, and `onDismiss`. Each action supplies `label`,
+`onClick`, and an optional `disabled` state. `primaryAction`, `secondaryAction`,
+and `additionalActions` are optional. Omit actions for a message dismissed only
+through its top-right X, backdrop, or Escape. Choose `initialFocus` as `primary`
+or `secondary`; the default is primary, with fallback to an enabled action or
+the panel. Choose `role="alertdialog"` for a discard warning; ordinary messages
 default to `dialog`.
 
 The caller owns whether the message is mounted, the effect of each action, and
@@ -936,8 +937,10 @@ Shows exposes an unprocessed shows button only when its count is positive, to
 the left of grid/table, using the shared red-count button. Its list shows each
 title, date, and provider key link in a 960px-wide modal, constrained by the
 viewport. Details sit on the left with Refetch and Remove actions on the right,
-wrapping on phones. Refresh is centered below the list; a top-right X receives
-initial focus. Remove requires confirmation, with Cancel focused initially and
+wrapping on phones. There is no Refresh action; a top-right X receives initial
+focus. Opening the modal and reloading the page reload the list, and local
+imports and removals update it immediately. Other sessions do not push live
+updates. Remove requires confirmation, with Cancel focused initially and
 dismissal disabled during removal. Failures remain in that confirmation for
 retry. Removal deletes only the pending database record and leaves Mixcloud
 unchanged. Refetch resumes preparation and automatic save without uploading

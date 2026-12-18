@@ -39,3 +39,18 @@ test("message modal supports a single action and alert dialog semantics", () => 
 	expect(markup).not.toContain('data-action="secondary"');
 	expect(markup).toContain("OK");
 });
+
+test("message modal can omit footer actions and dismiss with its close button", () => {
+	const markup = renderToStaticMarkup(
+		<MessageModal
+			title="Unprocessed Shows"
+			message="Pending uploads"
+			onDismiss={() => undefined}
+			showCloseButton
+			initialFocus="close"
+		/>,
+	);
+	expect(markup).toContain('aria-label="Close dialog"');
+	expect(markup).not.toContain('data-action="primary"');
+	expect(markup).not.toContain('data-action="secondary"');
+});

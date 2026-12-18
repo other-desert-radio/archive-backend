@@ -628,6 +628,9 @@ for (const width of [1280, 390, 320])
 		).toBeFocused();
 		if (width === 1280) expect((await queue.boundingBox())?.width).toBe(960);
 		await expect(
+			queue.getByRole("button", { name: "Refresh", exact: true }),
+		).toHaveCount(0);
+		await expect(
 			queue.getByRole("link", { name: mixcloud.key, exact: true }),
 		).toHaveAttribute("href", mixcloud.url);
 		await expect(

@@ -13,7 +13,6 @@ type Props = ShowFormOptions & {
 	items: PendingUpload[];
 	isLoading: boolean;
 	error: string | undefined;
-	onRefresh: () => void;
 	onSaved: (uploadId: number, show: ShowsAdminRow) => void;
 	onRemoved: (uploadId: number) => void;
 	tags: { id: number; title: string }[];
@@ -126,12 +125,6 @@ export const PendingUploadsModal = (props: Props) => {
 			panelClassName={styles.panel}
 			showCloseButton
 			initialFocus="close"
-			actionLayout="stacked"
-			primaryAction={{
-				label: "Refresh",
-				onClick: props.onRefresh,
-				disabled: props.isLoading || removingId !== undefined,
-			}}
 		>
 			{props.isLoading && <p role="status">Loading pending uploads…</p>}
 			{props.error && (
