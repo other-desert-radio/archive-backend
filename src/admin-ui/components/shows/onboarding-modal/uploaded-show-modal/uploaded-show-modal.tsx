@@ -64,7 +64,7 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 		<MessageModal
 			title="Show Uploaded to Mixcloud"
 			message={
-				'Upload succeeded but mixcloud needs a few minutes to process the show.\n\nThis show will be available under "Pending Uploads"'
+				'Upload succeeded but mixcloud needs a few minutes to process the show.\n\nThis show will be available under "Unprocessed Shows"'
 			}
 			panelClassName={styles.preparationPanel}
 			initialFocus="close"

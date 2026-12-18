@@ -26,17 +26,23 @@ type Props = ShowFormOptions & {
 export const PendingUploadsModal = (props: Props) => {
 	const [selected, setSelected] = useState<PendingUpload>();
 	const [saved, setSaved] = useState<ShowsAdminRow>();
+	const [removal, setRemoval] = useState<PendingUpload>();
+	const submitting = useRef(false);
 	const [removingId, setRemovingId] = useState<number>();
 	const [removeError, setRemoveError] = useState<string>();
 	const remove = async (uploadId: number) => {
+		if (submitting.current) return;
+		submitting.current = true;
 		setRemovingId(uploadId);
 		setRemoveError(undefined);
 		try {
 			await removePendingUpload(uploadId);
 			props.onRemoved(uploadId);
+			setRemoval(undefined);
 		} catch {
 			setRemoveError("Pending upload could not be removed.");
 		} finally {
+			submitting.current = false;
 			setRemovingId(undefined);
 		}
 	};
@@ -55,6 +61,48 @@ export const PendingUploadsModal = (props: Props) => {
 					?.focus();
 		});
 	};
+	if (removal) {
+		const cancel = () => {
+			if (submitting.current) return;
+			setRemoval(undefined);
+			setRemoveError(undefined);
+			window.setTimeout(() => {
+				document
+					.querySelector<HTMLButtonElement>(
+						`button[data-remove-upload="${removal.uploadId}"]`,
+					)
+					?.focus();
+			});
+		};
+		return (
+			<MessageModal
+				title="Remove pending upload?"
+				message={`Remove “${removal.title}” from this list? The show on Mixcloud will remain unchanged.`}
+				role="alertdialog"
+				initialFocus="secondary"
+				onDismiss={cancel}
+				secondaryAction={{
+					label: "Cancel",
+					onClick: cancel,
+					disabled: removingId !== undefined,
+				}}
+				primaryAction={{
+					label: removingId !== undefined ? "Removing…" : "Remove",
+					destructive: true,
+					disabled: removingId !== undefined,
+					onClick: () => {
+						void remove(removal.uploadId);
+					},
+				}}
+			>
+				{removeError && (
+					<p role="alert" className={styles.error}>
+						{removeError}
+					</p>
+				)}
+			</MessageModal>
+		);
+	}
 	if (saved)
 		return (
 			<SavedShowModal
@@ -130,8 +178,10 @@ export const PendingUploadsModal = (props: Props) => {
 								type="button"
 								disabled={props.isLoading || removingId !== undefined}
 								onClick={() => {
-									void remove(upload.uploadId);
+									setRemoveError(undefined);
+									setRemoval(upload);
 								}}
+								data-remove-upload={upload.uploadId}
 								aria-label={`Remove ${upload.title}`}
 								className={styles.remove}
 								title="Remove this pending record only; the Mixcloud upload is unchanged."

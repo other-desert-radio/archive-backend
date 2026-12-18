@@ -474,10 +474,10 @@ test("metadata and save retries retain edits without another upload", async ({
 	).toHaveCount(0);
 	await failure.getByRole("button", { name: "Close", exact: true }).click();
 	await page
-		.getByRole("button", { name: "pending uploads 1", exact: true })
+		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	await page
-		.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
+		.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 		.click();
 	const review = page.getByRole("dialog", {
 		name: "Review Show",
@@ -638,7 +638,7 @@ for (const width of [1280, 390, 320])
 		const { calls } = await setup(page, { pending: true, prepareFailures: 1 });
 		await page.reload();
 		const trigger = page.getByRole("button", {
-			name: "pending uploads 1",
+			name: "unprocessed shows 1",
 			exact: true,
 		});
 		await expect(trigger).toBeVisible();
@@ -660,7 +660,7 @@ for (const width of [1280, 390, 320])
 		await page.screenshot({ path: `/tmp/pending-toolbar-${width}.png` });
 		await trigger.click();
 		const queue = page.getByRole("dialog", {
-			name: "Pending uploads",
+			name: "Shows Being Processed",
 			exact: true,
 		});
 		await expect(
@@ -675,7 +675,7 @@ for (const width of [1280, 390, 320])
 		).toBeVisible();
 		await page.screenshot({ path: `/tmp/pending-uploads-${width}.png` });
 		await queue
-			.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
+			.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 			.click();
 		const failure = page.getByRole("dialog", {
 			name: "Show Uploaded to Mixcloud",
@@ -690,7 +690,7 @@ for (const width of [1280, 390, 320])
 		await expect(trigger).toBeFocused();
 		await trigger.click();
 		await queue
-			.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
+			.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 			.click();
 		const review = page.getByRole("dialog", {
 			name: "Review Show",
@@ -719,7 +719,7 @@ for (const width of [1280, 390, 320])
 		).toBeFocused();
 		await page.reload();
 		await expect(
-			page.getByRole("button", { name: /pending uploads/i }),
+			page.getByRole("button", { name: /unprocessed shows/i }),
 		).toHaveCount(0);
 		expect(calls.uploads).toBe(0);
 		expect(calls.prepares).toBe(2);
@@ -737,21 +737,21 @@ test("pending list failures stay separate from Shows and offer retry", async ({
 		"Pending uploads could not be loaded",
 	);
 	await expect(
-		page.getByRole("button", { name: "pending uploads 1", exact: true }),
+		page.getByRole("button", { name: "unprocessed shows 1", exact: true }),
 	).toHaveCount(0);
 	await page
 		.getByRole("button", { name: "Retry pending uploads", exact: true })
 		.click();
 	await page
-		.getByRole("button", { name: "pending uploads 1", exact: true })
+		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	const queue = page.getByRole("dialog", {
-		name: "Pending uploads",
+		name: "Shows Being Processed",
 		exact: true,
 	});
 	await expect(
 		queue.getByRole("button", {
-			name: `Resume ${editorial.title}`,
+			name: `Refetch ${editorial.title}`,
 			exact: true,
 		}),
 	).toBeVisible();
@@ -759,7 +759,7 @@ test("pending list failures stay separate from Shows and offer retry", async ({
 		.getByRole("button", { name: "Close dialog", exact: true })
 		.click();
 	await expect(
-		page.getByRole("button", { name: "pending uploads 1", exact: true }),
+		page.getByRole("button", { name: "unprocessed shows 1", exact: true }),
 	).toBeVisible();
 });
 
@@ -771,7 +771,7 @@ test("Shows hides pending uploads when the queue is empty", async ({
 		page.getByText("No shows have been added yet.", { exact: true }),
 	).toBeVisible();
 	await expect(
-		page.getByRole("button", { name: /pending uploads/i }),
+		page.getByRole("button", { name: /unprocessed shows/i }),
 	).toHaveCount(0);
 });
 
@@ -780,10 +780,10 @@ test("removing a pending upload retries failures and deletes only its pending re
 }) => {
 	const { calls } = await setup(page, { pending: true, removeFailures: 1 });
 	await page
-		.getByRole("button", { name: "pending uploads 1", exact: true })
+		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	const queue = page.getByRole("dialog", {
-		name: "Pending uploads",
+		name: "Shows Being Processed",
 		exact: true,
 	});
 	const remove = queue.getByRole("button", {
@@ -791,9 +791,28 @@ test("removing a pending upload retries failures and deletes only its pending re
 		exact: true,
 	});
 	await remove.click();
-	await expect(queue.getByRole("alert")).toContainText("could not be removed");
-	await expect(remove).toBeEnabled();
+	const confirmation = page.getByRole("alertdialog", {
+		name: "Remove pending upload?",
+	});
+	await expect(
+		confirmation.getByRole("button", { name: "Cancel", exact: true }),
+	).toBeFocused();
+	expect(calls.removes).toBe(0);
+	await confirmation
+		.getByRole("button", { name: "Cancel", exact: true })
+		.click();
+	await expect(remove).toBeFocused();
+	expect(calls.removes).toBe(0);
 	await remove.click();
+	await confirmation
+		.getByRole("button", { name: "Remove", exact: true })
+		.click();
+	await expect(confirmation.getByRole("alert")).toContainText(
+		"could not be removed",
+	);
+	await confirmation
+		.getByRole("button", { name: "Remove", exact: true })
+		.click();
 	await expect(
 		queue.getByText("No pending uploads.", { exact: true }),
 	).toBeVisible();
@@ -802,7 +821,7 @@ test("removing a pending upload retries failures and deletes only its pending re
 		.click();
 	await page.reload();
 	await expect(
-		page.getByRole("button", { name: /pending uploads/i }),
+		page.getByRole("button", { name: /unprocessed shows/i }),
 	).toHaveCount(0);
 	expect(calls.removes).toBe(2);
 	expect(calls.uploads).toBe(0);
@@ -858,10 +877,10 @@ test("resumed upload with a deleted special requires a replacement relationship"
 		route.fulfill({ json: [] }),
 	);
 	await page
-		.getByRole("button", { name: "pending uploads 1", exact: true })
+		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	await page
-		.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
+		.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 		.click();
 	const form = page.getByRole("dialog", { name: "Review Show", exact: true });
 	await expect(
