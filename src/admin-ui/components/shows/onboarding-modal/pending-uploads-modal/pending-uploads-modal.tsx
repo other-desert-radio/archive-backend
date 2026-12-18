@@ -120,8 +120,8 @@ export const PendingUploadsModal = (props: Props) => {
 		);
 	return (
 		<MessageModal
-			title="Shows Being Processed"
-			message="Uploads that have not been saved to the archive. Click 'Refetch' once mixcloud is done processing"
+			title="Unprocessed Shows"
+			message="These shows may still be undergoing processing on Mixcloud's side. Click 'Refetch' to see if import is available"
 			onDismiss={close}
 			panelClassName={styles.panel}
 			showCloseButton

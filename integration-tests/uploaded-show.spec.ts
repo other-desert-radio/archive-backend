@@ -620,7 +620,7 @@ for (const width of [1280, 390, 320])
 		await page.screenshot({ path: `/tmp/pending-toolbar-${width}.png` });
 		await trigger.click();
 		const queue = page.getByRole("dialog", {
-			name: "Shows Being Processed",
+			name: "Unprocessed Shows",
 			exact: true,
 		});
 		await expect(
@@ -699,7 +699,7 @@ test("pending list failures stay separate from Shows and offer retry", async ({
 		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	const queue = page.getByRole("dialog", {
-		name: "Shows Being Processed",
+		name: "Unprocessed Shows",
 		exact: true,
 	});
 	await expect(
@@ -736,7 +736,7 @@ test("removing a pending upload retries failures and deletes only its pending re
 		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
 	const queue = page.getByRole("dialog", {
-		name: "Shows Being Processed",
+		name: "Unprocessed Shows",
 		exact: true,
 	});
 	const remove = queue.getByRole("button", {
