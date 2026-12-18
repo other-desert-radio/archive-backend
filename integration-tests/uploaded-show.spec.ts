@@ -373,6 +373,23 @@ for (const width of [1280, 390, 320])
 		await expect(review).toContainText(
 			"This show has been added to the archive.",
 		);
+		await expect(
+			review
+				.locator("dt")
+				.filter({ hasText: /^title$/ })
+				.locator("..")
+				.locator("dd"),
+		).toHaveText(saved.title);
+		await expect(
+			review
+				.locator("dt")
+				.filter({ hasText: /^date$/ })
+				.locator("..")
+				.locator("dd"),
+		).toHaveText(saved.date.slice(0, 10));
+		await expect(
+			review.locator("dt").filter({ hasText: /^published$/ }),
+		).toHaveCount(0);
 		await expect(review).toContainText(mixcloud.description);
 		await expect(review).not.toContainText(editorial.description);
 		await expect(

@@ -10,7 +10,6 @@ import { MixcloudSourceData } from "../../../mixcloud/index.js";
 import { MessageModal, useTagOptions } from "../../../shared/modal/index.js";
 import {
 	formatDuration,
-	formatUTCDateTime,
 	Tag,
 	TagsContainer,
 } from "../../../shared/resource-views/index.js";
@@ -157,7 +156,7 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 			<dl className={styles.details}>
 				<div>
 					<dt>title</dt>
-					<dd>{mixcloud.name}</dd>
+					<dd>{saved?.title ?? "Pending..."}</dd>
 				</div>
 				{mixcloud.description?.trim() && (
 					<div>
@@ -170,8 +169,8 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 					<dd>{formatDuration(mixcloud.audio_length)}</dd>
 				</div>
 				<div>
-					<dt>published</dt>
-					<dd>{formatUTCDateTime(mixcloud.created_time)}</dd>
+					<dt>date</dt>
+					<dd>{saved ? saved.date.slice(0, 10) : editorial.date}</dd>
 				</div>
 				<div>
 					<dt>DJs</dt>

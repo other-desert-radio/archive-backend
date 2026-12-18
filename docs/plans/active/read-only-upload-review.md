@@ -36,3 +36,7 @@ Refinement: Show Imported now reuses MixcloudSourceData from the import modal,
 including More/Less and uniform desktop label columns. Desktop, 390px, and 320px
 mocked toggle/alignment checks passed. Shared source props accept only the
 fields the component reads; import callers remain compatible.
+
+Refinement: main title/date use the saved archive response (recorded editorial
+values while saving), not the provider title/publication time. The standalone
+published row is removed. The requested preview code remains intact.
