@@ -3,7 +3,7 @@ import type { ArchiveAuth } from "../../../auth/auth.js";
 import type { ShowTracklistEntry } from "../../../db/types.js";
 import type {
 	MixcloudClient,
-	MixcloudCloudcast,
+	MixcloudCloudcastDetails,
 	MixcloudIdentity,
 	MixcloudStore,
 } from "../../../mixcloud/index.js";
@@ -97,7 +97,7 @@ export type UploadedShowReview = {
 	uploadId: number;
 	editorial: ReviewedUploadFields;
 	tracklist?: ShowTracklistEntry[];
-	mixcloud: MixcloudCloudcast;
+	mixcloud: MixcloudCloudcastDetails;
 };
 export type SavedUploadedShow = { created: boolean; show: AdminShowsJSON };
 

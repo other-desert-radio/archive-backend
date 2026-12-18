@@ -120,6 +120,17 @@ describe("Mixcloud table", () => {
 			html.indexOf('href="#tags"'),
 		);
 	});
+	test("shows a sidebar badge only for positive pending upload counts", () => {
+		for (const count of [undefined, 0, 3]) {
+			const html = renderToStaticMarkup(
+				<ManagementShell activeResource="shows" pendingUploadCount={count}>
+					content
+				</ManagementShell>,
+			);
+			expect(html.includes('aria-label="3 pending uploads"')).toBe(count === 3);
+			expect(html).not.toContain('aria-label="0 pending uploads"');
+		}
+	});
 	test("loads the resource endpoint and rejects failures", async () => {
 		expect(
 			await loadMixcloudImports((async (url) => {

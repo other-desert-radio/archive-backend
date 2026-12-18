@@ -38,15 +38,11 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-.section dl > div:nth-child(-n + 2) {
-	grid-template-columns: 8ch minmax(0, 1fr);
-}
 .section dl > div:first-child dd {
 	padding-right: 32px;
 }
 @media (max-width: 450px) {
-	.section dl > div,
-	.section dl > div:nth-child(-n + 2) {
+	.section dl > div {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
 	}

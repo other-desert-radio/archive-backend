@@ -15,7 +15,18 @@ const triangleIcon = new URL(
 export const MixcloudSourceData = ({
 	row,
 }: {
-	row: MixcloudImportAdminRow;
+	row: Pick<
+		MixcloudImportAdminRow,
+		| "id"
+		| "name"
+		| "created_time"
+		| "show_id"
+		| "remote_description"
+		| "remote_tracklist"
+		| "url"
+		| "duration"
+		| "mixcloud_tags"
+	>;
 }) => {
 	const [expanded, setExpanded] = useState(false);
 	const created =

@@ -5,6 +5,7 @@ import {
 	loadMixcloudImportStatus,
 	type MixcloudImportStatus,
 } from "../loaders/mixcloud-imports.js";
+import { loadPendingUploads } from "../loaders/uploaded-show.js";
 import { DJsPage } from "./djs-page.js";
 import { MixcloudPage } from "./mixcloud-page.js";
 import { ShowsPage } from "./shows-page.js";
@@ -57,6 +58,22 @@ export const AdminPage = ({
 		document.title = `${titles[resource]} | ODR Admin`;
 	}, [resource]);
 
+	const [pendingUploadCount, setPendingUploadCount] = useState<number>();
+	useEffect(() => {
+		if (resource === "shows") return;
+		let cancelled = false;
+		loadPendingUploads()
+			.then((items) => {
+				if (!cancelled) setPendingUploadCount(items.length);
+			})
+			.catch(() => {
+				if (!cancelled) setPendingUploadCount(undefined);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [resource]);
+
 	const [mixcloudStatus, setMixcloudStatus] = useState<MixcloudImportStatus>();
 	useEffect(() => {
 		if (resource === "mixcloud") return;
@@ -87,6 +104,7 @@ export const AdminPage = ({
 			user={user}
 			onLogout={onLogout}
 			mixcloudReviewCount={mixcloudStatus?.unparsable}
+			pendingUploadCount={pendingUploadCount}
 		>
 			{resource === "users" ? (
 				user.role === "admin" ? (
@@ -95,7 +113,7 @@ export const AdminPage = ({
 					<p role="alert">Administrator access is required.</p>
 				)
 			) : resource === "shows" ? (
-				<ShowsPage />
+				<ShowsPage onPendingCountChange={setPendingUploadCount} />
 			) : resource === "djs" ? (
 				<DJsPage />
 			) : resource === "specials" ? (

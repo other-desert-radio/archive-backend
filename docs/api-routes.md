@@ -120,12 +120,12 @@ accepts a user or session ID from the browser. Responses use
   `DJ - Show, October 19, 2026`). Manual edits persist until reset; the server
   validates and forwards the provider title without regenerating it. Upload
   confirmation creates a pending upload, not a Show. The UI announces provider
-  success, prepares the fetched metadata, then opens Review Show. Explicit Save
-  uses the endpoints below, and Show saved displays the returned persisted
-  record. A failed resource-list reload retains that success and offers Reload
-  lists separately. Confirmed pending uploads can be resumed from the Shows
-  toolbar after closing or reloading. Uncertain attempts without a recorded
-  confirmation remain deferred to the
+  success, prepares the fetched metadata, and automatically saves through the
+  existing endpoint below. Show Imported is a read-only confirmation with Close;
+  it remains open after saving. A failed resource-list reload retains that
+  confirmation and offers Reload lists separately. Confirmed pending uploads can
+  be resumed from the Shows toolbar after closing or reloading. Uncertain
+  attempts without a recorded confirmation remain deferred to the
   [future recovery plan](plans/future/mixcloud-upload-recovery.md).
 
   Diagnostic logs include the full provider response body and HTTP status, with
@@ -165,25 +165,27 @@ accepts a user or session ID from the browser. Responses use
   matching key, HTTP(S) URLs, positive integer duration, and source tags, and
   stores the fetched JSON snapshot. It returns `200` with
   `{uploadId,editorial:{title,description,date,djs,special_id?},mixcloud}`. No
-  Show or publication revision changes during preparation. Invalid IDs return
-  `400`, missing uploads `404`, already saved/concurrently changed uploads
-  `409`, disabled integrations `503`, provider failures `502`, and provider
-  timeouts `504`. Database failures return `500`. The provider read has a
-  ten-second default timeout, rejects redirects, and never retries. Warning logs
-  include upload ID, request correlation ID, elapsed milliseconds, endpoint
-  status, and a plain-language cause. A local `503` records
-  `integration_not_configured`. Provider failures distinguish HTTP rejection
-  (including the provider's HTTP status), timeout, network failure, unreadable
-  JSON, invalid metadata, mismatched keys, and error-bearing payloads. For
-  example, a provider `404` logs “Mixcloud API returned HTTP 404” while the
-  endpoint responds `502`. Successful fetches log the requested provider title,
-  original archive title, and validated metadata fields (including the fetched
-  name, tags, duration, dates, show URL, and image URLs). Unexpected response
-  fields, credentials, and raw transport errors are excluded.
+  Show or publication revision changes during preparation; the UI automatically
+  calls the save endpoint after a successful response. Invalid IDs return `400`,
+  missing uploads `404`, already saved/concurrently changed uploads `409`,
+  disabled integrations `503`, provider failures `502`, and provider timeouts
+  `504`. Database failures return `500`. The provider read has a ten-second
+  default timeout, rejects redirects, and never retries. Warning logs include
+  upload ID, request correlation ID, elapsed milliseconds, endpoint status, and
+  a plain-language cause. A local `503` records `integration_not_configured`.
+  Provider failures distinguish HTTP rejection (including the provider's HTTP
+  status), timeout, network failure, unreadable JSON, invalid metadata,
+  mismatched keys, and error-bearing payloads. For example, a provider `404`
+  logs “Mixcloud API returned HTTP 404” while the endpoint responds `502`.
+  Successful fetches log the requested provider title, original archive title,
+  and validated metadata fields (including the fetched name, tags, duration,
+  dates, show URL, and image URLs). Unexpected response fields, credentials, and
+  raw transport errors are excluded.
 - `POST /api/admin/mixcloud/uploads/:id/save` accepts reviewed
   `{title,description,date,djs,special_id?,tags?}`. Optional tags are an array
   of names; supplied tags replace the archive selection, including an empty
   array. Omitted tags preserve the fetched provider tags for existing clients.
+  The upload UI sends the recorded editorial fields without offering edits.
   Description is required and may be empty, up to 1000 characters.
   Title/date/DJs use the shared Show validation; DJ and Special existence and
   the requirement for DJs or a Special are checked in the saving transaction.

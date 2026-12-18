@@ -44,7 +44,7 @@ export const ShowsToolbar = ({
 			<>
 				{pendingCount !== undefined && pendingCount > 0 && (
 					<CountButton
-						label="pending uploads"
+						label="unprocessed shows"
 						count={pendingCount}
 						title="Resume uploaded shows that have not been saved to the archive."
 						onClick={onPendingUploads}

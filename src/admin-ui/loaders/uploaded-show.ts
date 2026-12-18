@@ -7,6 +7,7 @@ import type {
 import { ReviewedUploadFieldsPattern } from "../../admin/routes/mixcloud/types.js";
 import {
 	CloudcastKeyPattern,
+	readCloudcastDetails,
 	UploadedCloudcastPattern,
 } from "../../mixcloud/cloudcast.js";
 import { isShowTracklistEntry } from "../../utils/show-tracklist.js";
@@ -101,7 +102,11 @@ export const prepareUploadedShow = async (
 			"Mixcloud review data was unreadable. Retry loading details without uploading again.",
 		);
 	const { tracklist, ...review } = result;
-	return { ...review, ...(tracklist === undefined ? {} : { tracklist }) };
+	return {
+		...review,
+		mixcloud: readCloudcastDetails(review.mixcloud),
+		...(tracklist === undefined ? {} : { tracklist }),
+	};
 };
 
 /** Reviewed editorial fields → persisted Show; retries use the same upload ID. */
@@ -119,7 +124,7 @@ export const saveUploadedShow = async (
 		});
 	} catch {
 		throw new Error(
-			"Unable to confirm the archive save. Retry Save; this will not upload to Mixcloud again.",
+			"Unable to confirm the archive save. Refetch from Unprocessed Shows; this will not upload to Mixcloud again.",
 		);
 	}
 	if (!response.ok)
@@ -127,7 +132,7 @@ export const saveUploadedShow = async (
 			await describeMutationFailure(
 				response,
 				"Show",
-				"Retry Save without uploading again.",
+				"Refetch from Unprocessed Shows without uploading again.",
 				"saved",
 			),
 		);
@@ -171,7 +176,7 @@ export const saveUploadedShow = async (
 		)
 	)
 		throw new Error(
-			"The archive save response was unreadable. Retry Save; this will not upload to Mixcloud again.",
+			"The archive save response was unreadable. Refetch from Unprocessed Shows; this will not upload to Mixcloud again.",
 		);
 	const { description, special, ...show } = result.show;
 	return {

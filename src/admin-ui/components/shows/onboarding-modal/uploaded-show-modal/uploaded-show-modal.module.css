@@ -1,5 +1,9 @@
 .preparationPanel > p[id] {
-	color: #666;
+	color: #000;
+	white-space: pre-line;
+}
+.preparationPanel > p[role="alert"] {
+	color: #767676;
 }
 .notice {
 	grid-column: 1 / -1;
