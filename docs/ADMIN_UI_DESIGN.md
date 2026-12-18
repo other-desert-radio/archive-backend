@@ -923,12 +923,16 @@ Errors use red text without extra retry instructions. Remove deletes only the
 pending database record; it leaves Mixcloud unchanged. Resume opens the existing
 preparation/review flow without uploading again. Closing or reloading preserves
 pending uploads, including metadata failures. Saving removes the item from the
-queue and updates Shows. Queue loading errors use the same ResourceView banner
-as missing DJs, with one retry action, and do not block the Shows list. No
-banner is rendered without an error. Save Show is enabled without review edits.
-Preparation errors offer Retry loading details; save errors retain edits and
-retry only Save, never the media upload. Pending saves block dismissal and
-submission. Closing review uses the shared unsaved-change confirmation.
+queue and updates Shows. The Shows sidebar link displays the pending upload
+count using the Import sidebar badge style, hidden when zero or unavailable. The
+upload confirmation explains that Mixcloud audio processing can take a minute or
+two and that pending uploads can be verified later. Queue loading errors use the
+same ResourceView banner as missing DJs, with one retry action, and do not block
+the Shows list. No banner is rendered without an error. Save Show is enabled
+without review edits. Preparation errors offer Retry loading details; save
+errors retain edits and retry only Save, never the media upload. Pending saves
+block dismissal and submission. Closing review uses the shared unsaved-change
+confirmation.
 
 Show saved is a persistent MessageModal, rendered from the actual saved response
 with ID, creation timestamp, title, description, date, duration, DJ/tag IDs and

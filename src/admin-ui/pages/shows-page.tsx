@@ -28,7 +28,11 @@ import {
 } from "../loaders/uploaded-show.js";
 import { userPreferences } from "../user-preferences.js";
 
-export const ShowsPage = () => {
+export const ShowsPage = ({
+	onPendingCountChange,
+}: {
+	onPendingCountChange?: (count: number) => void;
+}) => {
 	const [shows, setShows] = useState<ShowsAdminRow[]>([]);
 	const [djs, setDJs] = useState<DJsAdminRow[]>([]);
 	const [tags, setTags] = useState<TagsAdminRow[]>([]);
@@ -83,6 +87,12 @@ export const ShowsPage = () => {
 			pendingVersion.current += 1;
 		};
 	}, [refreshPending]);
+
+	useEffect(() => {
+		if (pendingLoaded) {
+			onPendingCountChange?.(pendingUploads.length);
+		}
+	}, [pendingLoaded, pendingUploads.length, onPendingCountChange]);
 
 	const refreshShows = useCallback((keepResults = false) => {
 		const version = ++loadVersion.current;

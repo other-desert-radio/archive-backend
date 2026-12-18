@@ -64,7 +64,9 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 	return (
 		<MessageModal
 			title="Uploaded to Mixcloud"
-			message="Your show is on Mixcloud. It has not been saved to the archive yet."
+			message={
+				'Upload to mixcloud succeeded. Mixcloud needs to process the audio and that will take a minute or two. This show will be available under "pending uploads" to verify later'
+			}
 			panelClassName={styles.preparationPanel}
 			initialFocus="secondary"
 			onDismiss={props.onClose}

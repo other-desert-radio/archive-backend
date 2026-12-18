@@ -13,6 +13,7 @@ type ManagementShellProps = {
 	activeResource: "shows" | "djs" | "tags" | "specials" | "mixcloud" | "users";
 	children: ReactNode;
 	mixcloudReviewCount?: number | undefined;
+	pendingUploadCount?: number | undefined;
 	user?: AccountUser;
 	onLogout?: () => Promise<void>;
 };
@@ -79,6 +80,7 @@ const styleWhenActive = (
 export const ManagementShell = ({
 	activeResource,
 	mixcloudReviewCount,
+	pendingUploadCount,
 	children,
 	user,
 	onLogout,
@@ -128,11 +130,25 @@ export const ManagementShell = ({
 					<ul>
 						<li>
 							<a
-								className={styleWhenActive(activeResource, "shows")}
+								className={[
+									styles.mixcloudLink,
+									styleWhenActive(activeResource, "shows"),
+								]
+									.filter(Boolean)
+									.join(" ")}
 								href="#shows"
 								aria-current={activeResource === "shows" ? "page" : undefined}
 							>
-								⤷ shows
+								<span>⤷ shows</span>
+								{pendingUploadCount !== undefined && pendingUploadCount > 0 && (
+									<span
+										className={styles.reviewBadge}
+										role="img"
+										aria-label={`${pendingUploadCount} pending uploads`}
+									>
+										{pendingUploadCount}
+									</span>
+								)}
 							</a>
 						</li>
 						<li>
