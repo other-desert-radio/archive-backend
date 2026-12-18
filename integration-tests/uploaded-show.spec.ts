@@ -337,8 +337,24 @@ for (const width of [1280, 390, 320])
 		const state = await setup(page, { holdPrepare: true, holdSave: true });
 		await upload(page);
 		await expect(
-			page.getByRole("dialog", { name: "Uploaded to Mixcloud", exact: true }),
+			page.getByRole("dialog", {
+				name: "Show Uploaded to Mixcloud",
+				exact: true,
+			}),
 		).toBeVisible();
+		const uploaded = page.getByRole("dialog", {
+			name: "Show Uploaded to Mixcloud",
+			exact: true,
+		});
+		await expect(
+			uploaded.getByRole("button", { name: "Close dialog", exact: true }),
+		).toBeFocused();
+		await expect(uploaded).toContainText(
+			'Upload succeeded but mixcloud needs a few minutes to process the show.\nThis show will be available under "Pending Uploads"',
+		);
+		await expect(
+			uploaded.getByRole("button", { name: "Loading show details…" }),
+		).toHaveCount(0);
 		state.releasePrepare();
 		const review = page.getByRole("dialog", {
 			name: "Review Show",
@@ -435,7 +451,7 @@ test("metadata and save retries retain edits without another upload", async ({
 	const { calls } = await setup(page, { prepareFailures: 1, saveFailures: 1 });
 	await upload(page);
 	const failure = page.getByRole("dialog", {
-		name: "Uploaded to Mixcloud",
+		name: "Show Uploaded to Mixcloud",
 		exact: true,
 	});
 	await expect(failure.getByRole("alert")).toHaveText(
@@ -449,8 +465,15 @@ test("metadata and save retries retain edits without another upload", async ({
 		await page.setViewportSize({ width, height: 900 });
 		await page.screenshot({ path: `/tmp/upload-details-error-${width}.png` });
 	}
+	await expect(
+		failure.getByRole("button", { name: "Retry loading details" }),
+	).toHaveCount(0);
+	await failure.getByRole("button", { name: "Close", exact: true }).click();
 	await page
-		.getByRole("button", { name: "Retry loading details", exact: true })
+		.getByRole("button", { name: "pending uploads 1", exact: true })
+		.click();
+	await page
+		.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
 		.click();
 	const review = page.getByRole("dialog", {
 		name: "Review Show",
@@ -502,7 +525,7 @@ test("review dismissal warns and ignores obsolete prepare responses", async ({
 	const { calls, releasePrepare } = await setup(page, { holdPrepare: true });
 	await upload(page);
 	await page
-		.getByRole("dialog", { name: "Uploaded to Mixcloud", exact: true })
+		.getByRole("dialog", { name: "Show Uploaded to Mixcloud", exact: true })
 		.getByRole("button", { name: "Close", exact: true })
 		.click();
 	releasePrepare();
@@ -651,7 +674,7 @@ for (const width of [1280, 390, 320])
 			.getByRole("button", { name: `Resume ${editorial.title}`, exact: true })
 			.click();
 		const failure = page.getByRole("dialog", {
-			name: "Uploaded to Mixcloud",
+			name: "Show Uploaded to Mixcloud",
 			exact: true,
 		});
 		await expect(failure.getByRole("alert")).toContainText("Status: HTTP 502");

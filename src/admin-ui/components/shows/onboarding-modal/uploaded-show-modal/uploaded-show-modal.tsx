@@ -40,11 +40,10 @@ export type UploadedShowModalProps = ShowFormOptions & {
 export const UploadedShowModal = (props: UploadedShowModalProps) => {
 	const [review, setReview] = useState<UploadedShowReview>();
 	const [error, setError] = useState<string>();
-	const [request, setRequest] = useState({ uploadId: props.upload.uploadId });
 	useEffect(() => {
 		let active = true;
 		setError(undefined);
-		prepareUploadedShow(request.uploadId)
+		prepareUploadedShow(props.upload.uploadId)
 			.then((result) => {
 				if (active) setReview(result);
 			})
@@ -59,23 +58,24 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 		return () => {
 			active = false;
 		};
-	}, [request]);
+	}, [props.upload.uploadId]);
 	if (review) return <ReviewForm {...props} review={review} />;
 	return (
 		<MessageModal
-			title="Uploaded to Mixcloud"
+			title="Show Uploaded to Mixcloud"
 			message={
-				'Upload to mixcloud succeeded. Mixcloud needs to process the audio and that will take a minute or two. This show will be available under "pending uploads" to verify later'
+				'Upload succeeded but mixcloud needs a few minutes to process the show.\n\nThis show will be available under "Pending Uploads"'
 			}
 			panelClassName={styles.preparationPanel}
-			initialFocus="secondary"
+			initialFocus="close"
+			showCloseButton
+			actionLayout="stacked"
 			onDismiss={props.onClose}
 			primaryAction={{
-				label: error ? "Retry loading details" : "Loading show details…",
-				disabled: !error,
-				onClick: () => setRequest({ uploadId: props.upload.uploadId }),
+				label: "Close",
+				appearance: "text",
+				onClick: props.onClose,
 			}}
-			secondaryAction={{ label: "Close", onClick: props.onClose }}
 		>
 			<p className={styles.notice}>
 				<a href={props.upload.url} target="_blank" rel="noreferrer">
