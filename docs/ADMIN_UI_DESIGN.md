@@ -354,7 +354,8 @@ rows. Created uses UTC formatted like “May 5, 2023 6:20 pm”. A right-side
 keyboard-accessible 24px triangle SVG reveals url, duration, and
 mixcloud_tag_json. Each source starts collapsed. Hover or keyboard focus expands
 its control leftward to show “More” or “Less” beside the triangle. Missing/empty
-values show muted `-`; phone labels stack and long values wrap.
+values show muted `-`. All desktop source rows share the same label-column
+width; phone labels stack and long values wrap.
 
 Initial resolution selects unique exact DJ names ignoring case and surrounding
 whitespace, and canonical tag titles from source keys. Unmatched DJ names appear
@@ -914,17 +915,21 @@ assignments, and tracklist. Provider duration, URLs, images, and tags come from
 the validated snapshot. The read-only Show Imported confirmation remains open
 after saving, with only Close and the top-right X. It displays the fetched
 title, description, publication timestamp, tags, and provider tracklist as
-label/value rows, plus archive DJ/Special assignments. Missing names fall back
-to IDs. MIXCLOUD DATA retains the fetched title, duration, show URL, image URLs,
-and cover. The subtitle reads “Successfully fetched from Mixcloud. Any edits
-that need to occur should be done the normal way (through edit on the show
-cards)”. There are no editable controls or unsaved-edit confirmation. A pending
-automatic save blocks dismissal; failures keep the fetched data and error
-visible with guidance to resume from Unprocessed Shows. A successful save
-refreshes Shows and removes the pending upload without replacing the
-confirmation. Resource reload errors remain separate from saved success and
-offer Reload lists after dismissal. Normal Show editing keeps its existing
-endpoint and sync behavior.
+label/value rows, plus archive DJ/Special assignments as blocks. Tags resolve
+from archive IDs to canonical names and colored chips. Empty descriptions and
+unassigned Specials are omitted; missing names fall back to IDs. MIXCLOUD DATA
+appears first and reuses the import modal's source component, including
+More/Less expansion and consistent desktop label columns. Its collapsed view
+shows name and created; expanded rows show URL, duration, and raw tags. Duration
+and cover remain in the main rows below it. The subtitle reads “Successfully
+fetched from Mixcloud. Any edits that need to occur should be done the normal
+way (through edit on the show page)”. There are no editable controls or
+unsaved-edit confirmation. A pending automatic save blocks dismissal; failures
+keep the fetched data and error visible with guidance to resume from Unprocessed
+Shows. A successful save refreshes Shows and removes the pending upload without
+replacing the confirmation. Resource reload errors remain separate from saved
+success and offer Reload lists after dismissal. Normal Show editing keeps its
+existing endpoint and sync behavior.
 
 Shows exposes an unprocessed shows button only when its count is positive, to
 the left of grid/table, using the shared red-count button. Its list shows each

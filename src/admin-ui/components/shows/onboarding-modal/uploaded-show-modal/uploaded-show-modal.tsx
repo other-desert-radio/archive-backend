@@ -6,7 +6,7 @@ import {
 	saveUploadedShow,
 	type UploadedShowReview,
 } from "../../../../loaders/uploaded-show.js";
-import sourceStyles from "../../../mixcloud/onboarding-modal/mixcloud-source-data/mixcloud-source-data.module.css";
+import { MixcloudSourceData } from "../../../mixcloud/index.js";
 import { MessageModal, useTagOptions } from "../../../shared/modal/index.js";
 import {
 	formatDuration,
@@ -144,51 +144,16 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 				disabled: saving,
 			}}
 		>
-			<section
-				className={sourceStyles.section}
-				aria-labelledby="uploaded-show-provider-heading"
-			>
-				<h3 id="uploaded-show-provider-heading">MIXCLOUD DATA</h3>
-				<dl>
-					<div>
-						<dt>Mixcloud title</dt>
-						<dd>{mixcloud.name}</dd>
-					</div>
-
-					<div>
-						<dt>show URL</dt>
-						<dd>
-							<a href={mixcloud.url} target="_blank" rel="noreferrer">
-								{mixcloud.url}
-							</a>
-						</dd>
-					</div>
-					<div>
-						<dt>small image URL</dt>
-						<dd>
-							<a
-								href={mixcloud.pictures.large}
-								target="_blank"
-								rel="noreferrer"
-							>
-								{mixcloud.pictures.large}
-							</a>
-						</dd>
-					</div>
-					<div>
-						<dt>large image URL</dt>
-						<dd>
-							<a
-								href={mixcloud.pictures["1024wx1024h"]}
-								target="_blank"
-								rel="noreferrer"
-							>
-								{mixcloud.pictures["1024wx1024h"]}
-							</a>
-						</dd>
-					</div>
-				</dl>
-			</section>
+			<MixcloudSourceData
+				row={{
+					id: review.uploadId,
+					name: mixcloud.name,
+					created_time: mixcloud.created_time,
+					url: mixcloud.url,
+					duration: mixcloud.audio_length,
+					mixcloud_tags: mixcloud.tags,
+				}}
+			/>
 			<dl className={styles.details}>
 				<div>
 					<dt>title</dt>

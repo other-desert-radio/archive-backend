@@ -31,3 +31,8 @@ Verification: 20 focused mocked browser tests and 14 loader tests passed;
 typecheck, admin build, scoped Biome, docs check, and Markdown lint passed.
 Desktop and 390px screenshots were inspected; browser tests also cover 320px. No
 real upload or database mutation was performed. Next: user review.
+
+Refinement: Show Imported now reuses MixcloudSourceData from the import modal,
+including More/Less and uniform desktop label columns. Desktop, 390px, and 320px
+mocked toggle/alignment checks passed. Shared source props accept only the
+fields the component reads; import callers remain compatible.

@@ -380,14 +380,26 @@ for (const width of [1280, 390, 320])
 		).toContainText("Fetched song, Fetched artist, 0:30");
 		await expect(review).not.toContainText("Track song, Track artist");
 		await expect(review).toContainText("Guest DJ");
-		await expect(
-			review
-				.getByRole("region", { name: "MIXCLOUD DATA" })
-				.getByText("duration", { exact: true }),
-		).toHaveCount(0);
-		await expect(
-			review.getByRole("region", { name: "MIXCLOUD DATA" }).getByRole("img"),
-		).toHaveCount(0);
+		const source = review.getByRole("region", { name: "MIXCLOUD DATA" });
+		const toggle = source.getByRole("button", {
+			name: "Mixcloud data details",
+		});
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await expect(source.locator("dt:visible")).toHaveText(["name", "created"]);
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		await expect(source.getByText("duration", { exact: true })).toBeVisible();
+		if (width === 1280) {
+			const columns = await source
+				.locator("dl > div")
+				.evaluateAll((rows) =>
+					rows.map((row) => getComputedStyle(row).gridTemplateColumns),
+				);
+			expect(new Set(columns).size).toBe(1);
+		}
+		await page.screenshot({ path: `/tmp/upload-source-expanded-${width}.png` });
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
 		await expect(
 			review.getByRole("img", { name: "Uploaded show cover" }),
 		).toBeVisible();
