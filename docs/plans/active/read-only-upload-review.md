@@ -23,9 +23,9 @@ Shows; never retry media uploads.
 
 Completed: automatic save and read-only Show Imported confirmation; canonical
 colored tags, picker DJ names in blocks, optional description/Special rows, and
-MIXCLOUD DATA first with duration/cover in the main rows. Preview:
-`http://127.0.0.1:43993/review-show/`. Public metadata is real; preview saves,
-DJ assignment, and tag colors are illustrative and isolated from the archive.
+MIXCLOUD DATA first with duration/cover in the main rows. The temporary preview
+server, code, build output, and metadata fixture were removed at the user’s
+request. Application changes remain intact.
 
 Verification: 20 focused mocked browser tests and 14 loader tests passed;
 typecheck, admin build, scoped Biome, docs check, and Markdown lint passed.
@@ -39,7 +39,8 @@ fields the component reads; import callers remain compatible.
 
 Refinement: main title/date use the saved archive response (recorded editorial
 values while saving), not the provider title/publication time. The standalone
-published row is removed. The requested preview code remains intact.
+published row is removed. The temporary preview was subsequently removed at the
+user’s request.
 
 Removed the Unprocessed Shows Refresh action and its callback. Lifecycle reloads
 and local import/removal updates remain; there is no cross-session live
