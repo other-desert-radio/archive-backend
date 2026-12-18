@@ -3,15 +3,15 @@
 Mode: one-shot, requested by user.
 
 - [x] Inspect upload preparation, save, callers, and existing browser coverage.
-- [ ] Automatically save prepared uploads using the existing idempotent save
+- [x] Automatically save prepared uploads using the existing idempotent save
       endpoint.
-- [ ] Replace review editor with read-only fetched data and original DJ/Special
+- [x] Replace review editor with read-only fetched data and original DJ/Special
       assignments; keep MIXCLOUD DATA and Close only.
-- [ ] Update callers so save refreshes resource lists without replacing the
+- [x] Update callers so save refreshes resource lists without replacing the
       confirmation.
-- [ ] Update focused tests and authoritative docs; check desktop and phone
+- [x] Update focused tests and authoritative docs; check desktop and phone
       layouts.
-- [ ] Provide isolated preview using the specified public Mixcloud metadata,
+- [x] Provide isolated preview using the specified public Mixcloud metadata,
       with no database writes.
 - [ ] User review.
 
@@ -20,3 +20,14 @@ saving; Mixcloud transport metadata comes from its validated snapshot. The
 confirmation displays provider data and original assignments, and never offers
 editing. Save failures must remain visible and recover through Unprocessed
 Shows; never retry media uploads.
+
+Completed: automatic save and read-only Show Imported confirmation; canonical
+colored tags, picker DJ names in blocks, optional description/Special rows, and
+MIXCLOUD DATA first with duration/cover in the main rows. Preview:
+`http://127.0.0.1:43993/review-show/`. Public metadata is real; preview saves,
+DJ assignment, and tag colors are illustrative and isolated from the archive.
+
+Verification: 20 focused mocked browser tests and 14 loader tests passed;
+typecheck, admin build, scoped Biome, docs check, and Markdown lint passed.
+Desktop and 390px screenshots were inspected; browser tests also cover 320px. No
+real upload or database mutation was performed. Next: user review.

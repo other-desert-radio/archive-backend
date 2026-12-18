@@ -911,7 +911,7 @@ metadata returns prevents the automatic archive save.
 Successful preparation automatically calls the existing idempotent save endpoint
 using the recorded archive title, description, show date, DJ/Special
 assignments, and tracklist. Provider duration, URLs, images, and tags come from
-the validated snapshot. The read-only Review Show confirmation remains open
+the validated snapshot. The read-only Show Imported confirmation remains open
 after saving, with only Close and the top-right X. It displays the fetched
 title, description, publication timestamp, tags, and provider tracklist as
 label/value rows, plus archive DJ/Special assignments. Missing names fall back

@@ -7,10 +7,12 @@ import {
 	type UploadedShowReview,
 } from "../../../../loaders/uploaded-show.js";
 import sourceStyles from "../../../mixcloud/onboarding-modal/mixcloud-source-data/mixcloud-source-data.module.css";
-import { MessageModal } from "../../../shared/modal/index.js";
+import { MessageModal, useTagOptions } from "../../../shared/modal/index.js";
 import {
 	formatDuration,
 	formatUTCDateTime,
+	Tag,
+	TagsContainer,
 } from "../../../shared/resource-views/index.js";
 import { TracklistPreview } from "../../tracklist-preview/index.js";
 import type { ShowFormOptions } from "../show-form-modal/index.js";
@@ -27,6 +29,9 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 	const [saved, setSaved] = useState<ShowsAdminRow>();
 	const [error, setError] = useState<string>();
 	const [saving, setSaving] = useState(false);
+	const { tagOptions, tagsError, isTagsLoading } = useTagOptions(
+		saved !== undefined,
+	);
 	const submitting = useRef(false);
 	const onSaved = useRef(props.onSaved);
 	onSaved.current = props.onSaved;
@@ -107,17 +112,26 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 						start_time: section.start_time,
 					},
 		) ?? [];
-	const assignedDJs =
-		(saved?.djs ?? editorial.djs)
-			.map((id) => props.djs.find((dj) => dj.id === id)?.title ?? `ID ${id}`)
-			.join(", ") || "None";
+	const assignedDJs = (saved?.djs ?? editorial.djs).map((id) => ({
+		id,
+		title: props.djs.find((dj) => dj.id === id)?.title ?? `DJ #${id}`,
+	}));
 	const special =
 		saved?.special?.title ??
-		(editorial.special_id == null ? "None" : `ID ${editorial.special_id}`);
+		(editorial.special_id == null ? undefined : `ID ${editorial.special_id}`);
+	const tags: { title: string; color?: string }[] = saved
+		? saved.tags.map(
+				(id) =>
+					tagOptions.find((tag) => tag.id === id) ?? {
+						id,
+						title: `Tag #${id}`,
+					},
+			)
+		: mixcloud.tags.map((tag) => ({ title: tag.name }));
 	return (
 		<MessageModal
-			title="Review Show"
-			message="Successfully fetched from Mixcloud. Any edits that need to occur should be done the normal way (through edit on the show cards)"
+			title="Show Imported"
+			message="Successfully fetched from Mixcloud. Any edits that need to occur should be done the normal way (through edit on the show page)"
 			panelClassName={styles.successPanel}
 			showCloseButton
 			initialFocus="close"
@@ -130,47 +144,6 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 				disabled: saving,
 			}}
 		>
-			<dl className={styles.details}>
-				<div>
-					<dt>title</dt>
-					<dd>{mixcloud.name}</dd>
-				</div>
-				<div>
-					<dt>description</dt>
-					<dd className={styles.description}>
-						{mixcloud.description || "None"}
-					</dd>
-				</div>
-				<div>
-					<dt>published</dt>
-					<dd>{formatUTCDateTime(mixcloud.created_time)}</dd>
-				</div>
-				<div>
-					<dt>DJs</dt>
-					<dd>{assignedDJs}</dd>
-				</div>
-				<div>
-					<dt>Special</dt>
-					<dd>{special}</dd>
-				</div>
-				<div>
-					<dt>tags</dt>
-					<dd>{mixcloud.tags.map((tag) => tag.name).join(", ") || "None"}</dd>
-				</div>
-				<div>
-					<dt id="uploaded-show-tracklist-label">tracklist</dt>
-					<dd>
-						{tracklist.length ? (
-							<TracklistPreview
-								entries={tracklist}
-								labelledBy="uploaded-show-tracklist-label"
-							/>
-						) : (
-							"None"
-						)}
-					</dd>
-				</div>
-			</dl>
 			<section
 				className={sourceStyles.section}
 				aria-labelledby="uploaded-show-provider-heading"
@@ -181,10 +154,7 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 						<dt>Mixcloud title</dt>
 						<dd>{mixcloud.name}</dd>
 					</div>
-					<div>
-						<dt>duration</dt>
-						<dd>{formatDuration(mixcloud.audio_length)}</dd>
-					</div>
+
 					<div>
 						<dt>show URL</dt>
 						<dd>
@@ -217,18 +187,98 @@ export const UploadedShowModal = (props: UploadedShowModalProps) => {
 							</a>
 						</dd>
 					</div>
-					<div>
-						<dt>cover</dt>
-						<dd>
-							<img
-								className={styles.preview}
-								src={mixcloud.pictures.large}
-								alt="Uploaded show cover"
-							/>
-						</dd>
-					</div>
 				</dl>
 			</section>
+			<dl className={styles.details}>
+				<div>
+					<dt>title</dt>
+					<dd>{mixcloud.name}</dd>
+				</div>
+				{mixcloud.description?.trim() && (
+					<div>
+						<dt>description</dt>
+						<dd className={styles.description}>{mixcloud.description}</dd>
+					</div>
+				)}
+				<div>
+					<dt>duration</dt>
+					<dd>{formatDuration(mixcloud.audio_length)}</dd>
+				</div>
+				<div>
+					<dt>published</dt>
+					<dd>{formatUTCDateTime(mixcloud.created_time)}</dd>
+				</div>
+				<div>
+					<dt>DJs</dt>
+					<dd>
+						{assignedDJs.length ? (
+							<TagsContainer label="Show DJs">
+								{assignedDJs.map((dj) => (
+									<Tag key={dj.id}>{dj.title}</Tag>
+								))}
+							</TagsContainer>
+						) : (
+							"None"
+						)}
+					</dd>
+				</div>
+				{special && (
+					<div>
+						<dt>Special</dt>
+						<dd>
+							<TagsContainer label="Show Special">
+								<Tag>{special}</Tag>
+							</TagsContainer>
+						</dd>
+					</div>
+				)}
+				<div>
+					<dt>tags</dt>
+					<dd>
+						{isTagsLoading ? (
+							"Loading tags…"
+						) : tags.length ? (
+							<TagsContainer label="Show tags">
+								{tags.map((tag) => (
+									<Tag
+										key={tag.title}
+										{...(tag.color === undefined ? {} : { color: tag.color })}
+									>
+										{tag.title}
+									</Tag>
+								))}
+							</TagsContainer>
+						) : (
+							"None"
+						)}
+						{tagsError && <p role="alert">{tagsError}</p>}
+					</dd>
+				</div>
+				<div>
+					<dt id="uploaded-show-tracklist-label">tracklist</dt>
+					<dd>
+						{tracklist.length ? (
+							<TracklistPreview
+								entries={tracklist}
+								labelledBy="uploaded-show-tracklist-label"
+							/>
+						) : (
+							"None"
+						)}
+					</dd>
+				</div>
+				<div>
+					<dt>cover</dt>
+					<dd>
+						<img
+							className={styles.preview}
+							src={mixcloud.pictures.large}
+							alt="Uploaded show cover"
+						/>
+					</dd>
+				</div>
+			</dl>
+
 			{saving && (
 				<p role="status" className={styles.notice}>
 					Adding show to the archive…

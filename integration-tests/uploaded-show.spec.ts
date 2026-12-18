@@ -353,11 +353,11 @@ for (const width of [1280, 390, 320])
 		);
 		state.releasePrepare();
 		const review = page.getByRole("dialog", {
-			name: "Review Show",
+			name: "Show Imported",
 			exact: true,
 		});
 		await expect(review).toContainText(
-			"Successfully fetched from Mixcloud. Any edits that need to occur should be done the normal way (through edit on the show cards)",
+			"Successfully fetched from Mixcloud. Any edits that need to occur should be done the normal way (through edit on the show page)",
 		);
 		await expect(review.getByRole("textbox")).toHaveCount(0);
 		await expect(review.getByRole("combobox")).toHaveCount(0);
@@ -380,6 +380,28 @@ for (const width of [1280, 390, 320])
 		).toContainText("Fetched song, Fetched artist, 0:30");
 		await expect(review).not.toContainText("Track song, Track artist");
 		await expect(review).toContainText("Guest DJ");
+		await expect(
+			review
+				.getByRole("region", { name: "MIXCLOUD DATA" })
+				.getByText("duration", { exact: true }),
+		).toHaveCount(0);
+		await expect(
+			review.getByRole("region", { name: "MIXCLOUD DATA" }).getByRole("img"),
+		).toHaveCount(0);
+		await expect(
+			review.getByRole("img", { name: "Uploaded show cover" }),
+		).toBeVisible();
+		await expect(review.getByRole("list", { name: "Show DJs" })).toContainText(
+			"Guest DJ",
+		);
+		await expect(
+			review
+				.getByRole("list", { name: "Show tags" })
+				.getByText("House", { exact: true }),
+		).toHaveCSS("background-color", "rgb(204, 51, 0)");
+		await expect(
+			review.locator("dt").filter({ hasText: /^Special$/ }),
+		).toHaveCount(0);
 		await expect(
 			review.getByRole("heading", { name: "MIXCLOUD DATA", exact: true }),
 		).toBeVisible();
@@ -423,7 +445,10 @@ test("metadata and automatic save failures resume without another upload", async
 		exact: true,
 	});
 	await refetch.click();
-	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
+	const review = page.getByRole("dialog", {
+		name: "Show Imported",
+		exact: true,
+	});
 	await expect(review.getByRole("alert")).toContainText("Database unavailable");
 	await expect(review).toContainText("You can resume from Unprocessed Shows");
 	await review.getByRole("button", { name: "Close", exact: true }).click();
@@ -441,7 +466,10 @@ test("automatic save confirmation survives list reload failure", async ({
 }) => {
 	const { calls } = await setup(page, { reloadFails: true, missingTags: true });
 	await upload(page);
-	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
+	const review = page.getByRole("dialog", {
+		name: "Show Imported",
+		exact: true,
+	});
 	await expect(review).toContainText(
 		"This show has been added to the archive.",
 	);
@@ -469,7 +497,7 @@ test("closing before fetch completes ignores obsolete metadata without saving", 
 		page.getByRole("dialog", { name: "Upload Show", exact: true }),
 	).toBeVisible();
 	await expect(
-		page.getByRole("dialog", { name: "Review Show", exact: true }),
+		page.getByRole("dialog", { name: "Show Imported", exact: true }),
 	).toHaveCount(0);
 	expect(state.calls.saves).toHaveLength(0);
 });
@@ -528,7 +556,7 @@ test("upload submission locks controls until provider confirmation", async ({
 	await expect(form).toBeVisible();
 	state.releaseUpload();
 	await expect(
-		page.getByRole("dialog", { name: "Review Show", exact: true }),
+		page.getByRole("dialog", { name: "Show Imported", exact: true }),
 	).toBeVisible();
 	expect(state.calls.uploads).toBe(1);
 });
@@ -596,7 +624,7 @@ for (const width of [1280, 390, 320])
 			.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 			.click();
 		const review = page.getByRole("dialog", {
-			name: "Review Show",
+			name: "Show Imported",
 			exact: true,
 		});
 		await expect(review).toContainText(
@@ -734,7 +762,10 @@ for (const width of [1280, 390, 320]) {
 		expect((await uploadRequest).postDataBuffer()?.toString()).toContain(
 			'name="special_id"',
 		);
-		const form = page.getByRole("dialog", { name: "Review Show", exact: true });
+		const form = page.getByRole("dialog", {
+			name: "Show Imported",
+			exact: true,
+		});
 		await expect(form).toContainText(
 			"This show has been added to the archive.",
 		);
@@ -769,7 +800,10 @@ test("invalid saved assignments remain recoverable without exposing an editor", 
 	await page
 		.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 		.click();
-	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
+	const review = page.getByRole("dialog", {
+		name: "Show Imported",
+		exact: true,
+	});
 	await expect(review.getByRole("alert")).toContainText(
 		"A Show requires DJs or a Special",
 	);

@@ -24,7 +24,7 @@ export const PendingUploadsModal = (props: Props) => {
 	const [selected, setSelected] = useState<PendingUpload>();
 	const [removal, setRemoval] = useState<PendingUpload>();
 	const submitting = useRef(false);
-	const removalOpener = useRef<number>();
+	const removalOpener = useRef<number | undefined>(undefined);
 	useEffect(() => {
 		if (removal || removalOpener.current === undefined) return;
 		const timer = window.setTimeout(() => {

@@ -121,7 +121,7 @@ accepts a user or session ID from the browser. Responses use
   validates and forwards the provider title without regenerating it. Upload
   confirmation creates a pending upload, not a Show. The UI announces provider
   success, prepares the fetched metadata, and automatically saves through the
-  existing endpoint below. Review Show is a read-only confirmation with Close;
+  existing endpoint below. Show Imported is a read-only confirmation with Close;
   it remains open after saving. A failed resource-list reload retains that
   confirmation and offers Reload lists separately. Confirmed pending uploads can
   be resumed from the Shows toolbar after closing or reloading. Uncertain
