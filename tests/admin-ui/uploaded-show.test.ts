@@ -134,7 +134,9 @@ for (const stage of ["prepare", "save"] as const) {
 				throw new Error("network");
 			}),
 		).rejects.toThrow(
-			stage === "prepare" ? "unable to fetch the show" : "Retry Save",
+			stage === "prepare"
+				? "unable to fetch the show"
+				: "Refetch from Unprocessed Shows",
 		);
 		expect(calls).toBe(1);
 		for (const response of [
@@ -174,13 +176,13 @@ test("rejects incomplete saved Show data and accepts an omitted description", as
 		saveUploadedShow(5, reviewed, async () =>
 			Response.json({ show: { id: 42 } }),
 		),
-	).rejects.toThrow("Retry Save");
+	).rejects.toThrow("Refetch from Unprocessed Shows");
 	for (const field of ["date", "createdAt"])
 		await expect(
 			saveUploadedShow(5, reviewed, async () =>
 				Response.json({ show: { ...show, [field]: "invalid-date" } }),
 			),
-		).rejects.toThrow("Retry Save");
+		).rejects.toThrow("Refetch from Unprocessed Shows");
 	const { description: _description, ...withoutDescription } = show;
 	expect(
 		await saveUploadedShow(5, reviewed, async () =>
@@ -211,4 +213,31 @@ test("saved Show responses retain timed tracks, untimed tracks, and chapters", a
 			),
 		).rejects.toThrow("unreadable");
 	}
+});
+
+test("preparation retains valid fetched details and discards malformed optional sections", async () => {
+	const details = {
+		...mixcloud,
+		description: "Fetched description",
+		sections: [{ section_type: "chapter", chapter: "Intro", start_time: 0 }],
+	};
+	const result = await prepareUploadedShow(5, async () =>
+		Response.json({ uploadId: 5, editorial: reviewed, mixcloud: details }),
+	);
+	expect(result.mixcloud).toEqual(details);
+	const malformed = await prepareUploadedShow(5, async () =>
+		Response.json({
+			uploadId: 5,
+			editorial: reviewed,
+			mixcloud: {
+				...mixcloud,
+				description: 42,
+				sections: [
+					{ section_type: "chapter", chapter: "Intro", start_time: -1 },
+				],
+			},
+		}),
+	);
+	expect(malformed.mixcloud.description).toBeUndefined();
+	expect(malformed.mixcloud.sections).toBeUndefined();
 });

@@ -20,6 +20,14 @@ const mixcloud = {
 	key: "/odr/show/",
 	url: "https://www.mixcloud.com/odr/show/",
 	name: "DJ - Provider title",
+	description: "Fetched provider description",
+	sections: [
+		{
+			section_type: "track",
+			start_time: 30,
+			track: { artist: { name: "Fetched artist" }, name: "Fetched song" },
+		},
+	],
 	tags: [
 		{
 			key: "/genres/house/",
@@ -330,122 +338,63 @@ async function upload(page: Page, specialOnly = false) {
 }
 
 for (const width of [1280, 390, 320])
-	test(`upload → review → persisted success at ${width}px`, async ({
+	test(`upload automatically saves and shows read-only fetched data at ${width}px`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
 		const state = await setup(page, { holdPrepare: true, holdSave: true });
 		await upload(page);
-		await expect(
-			page.getByRole("dialog", {
-				name: "Show Uploaded to Mixcloud",
-				exact: true,
-			}),
-		).toBeVisible();
 		const uploaded = page.getByRole("dialog", {
 			name: "Show Uploaded to Mixcloud",
 			exact: true,
 		});
-		await expect(
-			uploaded.getByRole("button", { name: "Close dialog", exact: true }),
-		).toBeFocused();
 		await expect(uploaded).toContainText(
-			'Upload succeeded but mixcloud needs a few minutes to process the show.\nThis show will be available under "Pending Uploads"',
+			'This show will be available under "Unprocessed Shows"',
 		);
-		await expect(
-			uploaded.getByRole("button", { name: "Loading show details…" }),
-		).toHaveCount(0);
 		state.releasePrepare();
 		const review = page.getByRole("dialog", {
 			name: "Review Show",
 			exact: true,
 		});
-		await expect(review).toBeVisible();
-		await expect(
-			review.getByRole("table", { name: "tracklist", exact: true }),
-		).toContainText("Track song, Track artist, 0:30");
-		await expect(
-			review.getByRole("textbox", { name: "title", exact: true }),
-		).toHaveValue(editorial.title);
-		await expect(
-			review.getByRole("textbox", { name: "description", exact: true }),
-		).toHaveValue(editorial.description);
+		await expect(review).toContainText(
+			"Successfully fetched from Mixcloud. Any edits that need to occur should be done the normal way (through edit on the show cards)",
+		);
+		await expect(review.getByRole("textbox")).toHaveCount(0);
+		await expect(review.getByRole("combobox")).toHaveCount(0);
 		await expect(
 			review.getByRole("button", { name: "Save Show", exact: true }),
-		).toBeEnabled();
-		await expect(
-			review.getByRole("textbox", { name: "show URL", exact: true }),
 		).toHaveCount(0);
-		await expect(review.getByText("00:02:00", { exact: true })).toBeVisible();
-		await expect(page.locator("[inert]").first()).toBeAttached();
-		await expect
-			.poll(() => review.evaluate((el) => el.contains(document.activeElement)))
-			.toBe(true);
-		await page.evaluate(() => document.fonts.ready);
-		await page.screenshot({ path: `/tmp/upload-review-${width}.png` });
-		await review
-			.getByRole("textbox", { name: "title", exact: true })
-			.fill("Reviewed title");
-		await review
-			.getByRole("textbox", { name: "description", exact: true })
-			.fill("Reviewed description");
-		await review.getByLabel("date", { exact: true }).fill("2026-10-25");
 		await expect(
-			review.locator("section").getByText("tags", { exact: true }),
-		).toHaveCount(0);
-		await review
-			.getByRole("combobox", { name: "tags", exact: true })
-			.fill("New review tag");
-		await review
-			.getByRole("button", { name: "Remove Original DJ", exact: true })
-			.click();
-		await review.getByRole("combobox", { name: "Search DJs" }).fill("Guest");
-		await review.getByRole("option", { name: "Guest DJ", exact: true }).click();
-		await review
-			.getByRole("button", { name: "Save Show", exact: true })
-			.click();
-		await expect(
-			review.getByRole("button", { name: "Saving…", exact: true }),
+			review.getByRole("button", { name: "Close", exact: true }),
 		).toBeDisabled();
 		await page.keyboard.press("Escape");
 		await expect(review).toBeVisible();
 		state.releaseSave();
-		const success = page.getByRole("dialog", {
-			name: "Show saved",
-			exact: true,
-		});
-		await expect(success).toBeVisible();
+		await expect(review).toContainText(
+			"This show has been added to the archive.",
+		);
+		await expect(review).toContainText(mixcloud.description);
+		await expect(review).not.toContainText(editorial.description);
 		await expect(
-			success.getByRole("heading", { name: "Show saved", exact: true }),
-		).toBeInViewport();
-		await expect(success.getByText(saved.title, { exact: true })).toBeVisible();
+			review.getByRole("table", { name: "tracklist", exact: true }),
+		).toContainText("Fetched song, Fetched artist, 0:30");
+		await expect(review).not.toContainText("Track song, Track artist");
+		await expect(review).toContainText("Guest DJ");
 		await expect(
-			success.getByText("Guest DJ (ID 2)", { exact: true }),
+			review.getByRole("heading", { name: "MIXCLOUD DATA", exact: true }),
 		).toBeVisible();
-		await expect(
-			success.getByText("House (ID 3)", { exact: true }),
-		).toBeVisible();
+		await page.screenshot({ path: `/tmp/upload-review-${width}.png` });
+		expect(state.calls.saves).toEqual([{ ...editorial, tracklist }]);
 		expect(state.calls.uploads).toBe(1);
-		expect(state.calls.saves).toEqual([
-			{
-				title: "Reviewed title",
-				description: "Reviewed description",
-				tracklist,
-				date: "2026-10-25",
-				djs: [2],
-				special_id: null,
-				tags: ["house", "New review tag"],
-			},
-		]);
-		await page.screenshot({ path: `/tmp/upload-saved-${width}.png` });
-		await page.keyboard.press("Escape");
-		await expect(success).toBeHidden();
+		await review.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(review).toBeHidden();
+		await expect(page.getByRole("alertdialog")).toHaveCount(0);
 		await expect(
 			page.getByRole("button", { name: "+ show", exact: true }),
 		).toBeFocused();
 	});
 
-test("metadata and save retries retain edits without another upload", async ({
+test("metadata and automatic save failures resume without another upload", async ({
 	page,
 }) => {
 	const { calls } = await setup(page, { prepareFailures: 1, saveFailures: 1 });
@@ -458,64 +407,46 @@ test("metadata and save retries retain edits without another upload", async ({
 		"color",
 		"rgb(118, 118, 118)",
 	);
-	await expect(failure.getByRole("alert")).toHaveText(
-		"Uploaded to Mixcloud, but we were unable to fetch the show.\n\nStatus: HTTP 502 (Bad Gateway)",
+	await expect(failure.getByRole("alert")).toContainText(
+		"Status: HTTP 502 (Bad Gateway)",
 	);
-	await expect(
-		failure.getByRole("link", { name: mixcloud.key, exact: true }),
-	).toHaveAttribute("href", mixcloud.url);
-	await expect(failure).not.toContainText("Please correct this issue");
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.screenshot({ path: `/tmp/upload-details-error-${width}.png` });
 	}
-	await expect(
-		failure.getByRole("button", { name: "Retry loading details" }),
-	).toHaveCount(0);
 	await failure.getByRole("button", { name: "Close", exact: true }).click();
 	await page
 		.getByRole("button", { name: "unprocessed shows 1", exact: true })
 		.click();
-	await page
-		.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
-		.click();
-	const review = page.getByRole("dialog", {
-		name: "Review Show",
+	const refetch = page.getByRole("button", {
+		name: `Refetch ${editorial.title}`,
 		exact: true,
 	});
-	await review
-		.getByRole("textbox", { name: "title", exact: true })
-		.fill("Keep my edits");
-	await review.getByRole("button", { name: "Save Show", exact: true }).click();
+	await refetch.click();
+	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
 	await expect(review.getByRole("alert")).toContainText("Database unavailable");
-	await expect(
-		review.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Keep my edits");
-	await review.getByRole("button", { name: "Save Show", exact: true }).click();
-	await expect(
-		page.getByRole("dialog", { name: "Show saved", exact: true }),
-	).toBeVisible();
+	await expect(review).toContainText("You can resume from Unprocessed Shows");
+	await review.getByRole("button", { name: "Close", exact: true }).click();
+	await refetch.click();
+	await expect(review).toContainText(
+		"This show has been added to the archive.",
+	);
 	expect(calls.uploads).toBe(1);
-	expect(calls.prepares).toBe(2);
+	expect(calls.prepares).toBe(3);
 	expect(calls.saves).toHaveLength(2);
 });
 
-test("success survives list reload failure with persisted IDs and retry feedback", async ({
+test("automatic save confirmation survives list reload failure", async ({
 	page,
 }) => {
 	const { calls } = await setup(page, { reloadFails: true, missingTags: true });
 	await upload(page);
-	await page.getByRole("button", { name: "Save Show", exact: true }).click();
-	const success = page.getByRole("dialog", { name: "Show saved", exact: true });
-	await expect(success).toBeVisible();
-	await expect(success.getByText(saved.title, { exact: true })).toBeVisible();
-	await expect(success.getByText("ID 3", { exact: true })).toBeVisible();
-	await success.getByRole("button", { name: "Close", exact: true }).click();
-	await expect(
-		page.getByText(
-			"Show changes saved, but the latest resource lists could not be loaded.",
-		),
-	).toBeVisible();
+	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
+	await expect(review).toContainText(
+		"This show has been added to the archive.",
+	);
+	await expect(review).toContainText(mixcloud.name);
+	await review.getByRole("button", { name: "Close", exact: true }).click();
 	await expect(
 		page.getByRole("button", { name: "Reload lists", exact: true }),
 	).toBeVisible();
@@ -523,16 +454,16 @@ test("success survives list reload failure with persisted IDs and retry feedback
 	expect(calls.uploads).toBe(1);
 });
 
-test("review dismissal warns and ignores obsolete prepare responses", async ({
+test("closing before fetch completes ignores obsolete metadata without saving", async ({
 	page,
 }) => {
-	const { calls, releasePrepare } = await setup(page, { holdPrepare: true });
+	const state = await setup(page, { holdPrepare: true });
 	await upload(page);
 	await page
 		.getByRole("dialog", { name: "Show Uploaded to Mixcloud", exact: true })
 		.getByRole("button", { name: "Close", exact: true })
 		.click();
-	releasePrepare();
+	state.releasePrepare();
 	await page.getByRole("button", { name: "+ show", exact: true }).click();
 	await expect(
 		page.getByRole("dialog", { name: "Upload Show", exact: true }),
@@ -540,35 +471,7 @@ test("review dismissal warns and ignores obsolete prepare responses", async ({
 	await expect(
 		page.getByRole("dialog", { name: "Review Show", exact: true }),
 	).toHaveCount(0);
-	expect(calls.uploads).toBe(1);
-});
-
-test("review close uses dirty confirmation and keeps edits", async ({
-	page,
-}) => {
-	await setup(page);
-	await upload(page);
-	const review = page.getByRole("dialog", {
-		name: "Review Show",
-		exact: true,
-	});
-	await review
-		.getByRole("textbox", { name: "title", exact: true })
-		.fill("Keep this");
-	await page.keyboard.press("Escape");
-	await expect(page.getByRole("alertdialog")).toBeVisible();
-	await page.getByRole("button", { name: "Keep editing", exact: true }).click();
-	await expect(
-		review.getByRole("textbox", { name: "title", exact: true }),
-	).toHaveValue("Keep this");
-	await review
-		.getByRole("button", { name: "Close", exact: true })
-		.last()
-		.click();
-	await page
-		.getByRole("button", { name: "Discard changes", exact: true })
-		.click();
-	await expect(review).toBeHidden();
+	expect(state.calls.saves).toHaveLength(0);
 });
 
 test("rejected uploads retain the original form and do not prepare metadata", async ({
@@ -696,18 +599,11 @@ for (const width of [1280, 390, 320])
 			name: "Review Show",
 			exact: true,
 		});
-		await expect(
-			review.getByRole("textbox", { name: "title", exact: true }),
-		).toHaveValue(editorial.title);
-		await review
-			.getByRole("button", { name: "Save Show", exact: true })
-			.click();
-		const success = page.getByRole("dialog", {
-			name: "Show saved",
-			exact: true,
-		});
-		await expect(success).toBeVisible();
-		await success.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(review).toContainText(
+			"This show has been added to the archive.",
+		);
+		await expect(review).toContainText(mixcloud.name);
+		await review.getByRole("button", { name: "Close", exact: true }).click();
 		await expect(
 			queue.getByText("No pending uploads.", { exact: true }),
 		).toBeVisible();
@@ -839,26 +735,14 @@ for (const width of [1280, 390, 320]) {
 			'name="special_id"',
 		);
 		const form = page.getByRole("dialog", { name: "Review Show", exact: true });
-		await expect(
-			form.getByRole("button", { name: "Remove Festival", exact: true }),
-		).toBeVisible();
-		await expect(
-			form.getByRole("button", { name: "Save Show", exact: true }),
-		).toBeEnabled();
-		const group = form
-			.getByText("Choose archive DJs or a special to save this show.", {
-				exact: true,
-			})
-			.locator("..");
-		await expect(group).toHaveCSS("outline-color", "rgb(187, 187, 187)");
+		await expect(form).toContainText(
+			"This show has been added to the archive.",
+		);
+		await expect(form).toContainText("Festival");
+		await expect(form.getByRole("combobox")).toHaveCount(0);
 		await page.screenshot({ path: `/tmp/upload-special-${width}.png` });
-		await form.getByRole("button", { name: "Save Show", exact: true }).click();
-		await expect(form).toBeHidden();
 		expect(calls.saves[0]).toMatchObject({ djs: [], special_id: 7 });
-		await page
-			.getByRole("dialog", { name: "Show saved", exact: true })
-			.getByRole("button", { name: "Close", exact: true })
-			.click();
+		await form.getByRole("button", { name: "Close", exact: true }).click();
 		await page.getByRole("button", { name: "grid", exact: true }).click();
 		const card = page.getByRole("article").filter({ hasText: saved.title });
 		await expect(card).toContainText("Special: Festival");
@@ -869,12 +753,15 @@ for (const width of [1280, 390, 320]) {
 	});
 }
 
-test("resumed upload with a deleted special requires a replacement relationship", async ({
+test("invalid saved assignments remain recoverable without exposing an editor", async ({
 	page,
 }) => {
 	const { calls } = await setup(page, { pending: true, specialOnly: true });
-	await page.route("**/api/admin/specials", (route) =>
-		route.fulfill({ json: [] }),
+	await page.route("**/api/admin/mixcloud/uploads/5/save", (route) =>
+		route.fulfill({
+			status: 400,
+			json: { error: "A Show requires DJs or a Special" },
+		}),
 	);
 	await page
 		.getByRole("button", { name: "unprocessed shows 1", exact: true })
@@ -882,30 +769,12 @@ test("resumed upload with a deleted special requires a replacement relationship"
 	await page
 		.getByRole("button", { name: `Refetch ${editorial.title}`, exact: true })
 		.click();
-	const form = page.getByRole("dialog", { name: "Review Show", exact: true });
-	await expect(
-		form.getByRole("button", {
-			name: "Remove Missing special #7",
-			exact: true,
-		}),
-	).toBeVisible();
-	await form.getByRole("button", { name: "Save Show", exact: true }).click();
-	await expect(form.getByRole("alert")).toContainText(
-		"Selected special no longer exists",
+	const review = page.getByRole("dialog", { name: "Review Show", exact: true });
+	await expect(review.getByRole("alert")).toContainText(
+		"A Show requires DJs or a Special",
 	);
-	await form
-		.getByRole("button", { name: "Remove Missing special #7", exact: true })
-		.click();
-	await expect(
-		form.getByRole("button", { name: "Save Show", exact: true }),
-	).toBeDisabled();
-	await form
-		.getByRole("combobox", { name: "Search DJs", exact: true })
-		.fill("Original");
-	await form.getByRole("option", { name: "Original DJ", exact: true }).click();
-	await form.getByRole("button", { name: "Save Show", exact: true }).click();
-	await expect(form).toBeHidden();
-	expect(calls.saves[0]).toMatchObject({ djs: [1], special_id: null });
+	await expect(review).toContainText("You can resume from Unprocessed Shows");
+	await expect(review.getByRole("combobox")).toHaveCount(0);
 	expect(calls.uploads).toBe(0);
 });
 

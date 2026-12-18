@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
 import {
 	type PendingUpload,
@@ -6,10 +6,7 @@ import {
 } from "../../../../loaders/uploaded-show.js";
 import { MessageModal } from "../../../shared/modal/index.js";
 import type { ShowFormOptions } from "../show-form-modal/index.js";
-import {
-	SavedShowModal,
-	UploadedShowModal,
-} from "../uploaded-show-modal/index.js";
+import { UploadedShowModal } from "../uploaded-show-modal/index.js";
 import styles from "./pending-uploads-modal.module.css";
 
 type Props = ShowFormOptions & {
@@ -25,9 +22,21 @@ type Props = ShowFormOptions & {
 /** Resume durable confirmations through the existing fetch/review/save flow. */
 export const PendingUploadsModal = (props: Props) => {
 	const [selected, setSelected] = useState<PendingUpload>();
-	const [saved, setSaved] = useState<ShowsAdminRow>();
 	const [removal, setRemoval] = useState<PendingUpload>();
 	const submitting = useRef(false);
+	const removalOpener = useRef<number>();
+	useEffect(() => {
+		if (removal || removalOpener.current === undefined) return;
+		const timer = window.setTimeout(() => {
+			document
+				.querySelector<HTMLButtonElement>(
+					`button[data-remove-upload="${removalOpener.current}"]`,
+				)
+				?.focus();
+			removalOpener.current = undefined;
+		});
+		return () => window.clearTimeout(timer);
+	}, [removal]);
 	const [removingId, setRemovingId] = useState<number>();
 	const [removeError, setRemoveError] = useState<string>();
 	const remove = async (uploadId: number) => {
@@ -64,15 +73,9 @@ export const PendingUploadsModal = (props: Props) => {
 	if (removal) {
 		const cancel = () => {
 			if (submitting.current) return;
+			removalOpener.current = removal.uploadId;
 			setRemoval(undefined);
 			setRemoveError(undefined);
-			window.setTimeout(() => {
-				document
-					.querySelector<HTMLButtonElement>(
-						`button[data-remove-upload="${removal.uploadId}"]`,
-					)
-					?.focus();
-			});
 		};
 		return (
 			<MessageModal
@@ -103,15 +106,6 @@ export const PendingUploadsModal = (props: Props) => {
 			</MessageModal>
 		);
 	}
-	if (saved)
-		return (
-			<SavedShowModal
-				show={saved}
-				djs={props.djs}
-				tags={props.tags}
-				onClose={() => setSaved(undefined)}
-			/>
-		);
 	if (selected)
 		return (
 			<UploadedShowModal
@@ -121,8 +115,6 @@ export const PendingUploadsModal = (props: Props) => {
 				onClose={() => setSelected(undefined)}
 				onSaved={(show) => {
 					props.onSaved(selected.uploadId, show);
-					setSelected(undefined);
-					setSaved(show);
 				}}
 			/>
 		);

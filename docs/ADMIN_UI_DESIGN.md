@@ -904,57 +904,52 @@ failures retain the draft; uncertain outcomes ask the user to check Mixcloud
 before retrying.
 
 Confirmed upload transitions to Show Uploaded to Mixcloud while preparing
-metadata, then a dedicated Review Show modal. Preparation shows the processing
-message in black with a line break before the Pending Uploads guidance, the
-created Mixcloud key as a link, and one light gray error message with HTTP
-status on failure, without generic correction instructions. Reuse the existing
-onboarding shell, title/date fields, description textarea, and DJ picker. Our
-title, description, date, DJs, and tags are editable. Tags use the shared tag
-picker outside MIXCLOUD DATA and apply only to the archive. Mixcloud title,
-duration, show URL, image URLs, and image preview are read-only. Explain that
-review edits affect the archive and closing leaves the Mixcloud upload unsaved
-in the archive. Shows exposes a shared unprocessed shows button only when its
-count is positive, to the left of grid/table. It reuses the Mixcloud
-ready-for-import button with a red count badge. The list shows each title, date,
-and provider key link in a 960px-wide modal, constrained by the viewport.
-Details sit on the left with horizontal Resume and Remove actions on the right,
-wrapping on phones. Refresh is centered below the list; a top-right X closes the
-modal and receives initial focus so links are not automatically highlighted.
-Errors use red text without extra retry instructions. Remove requires
-confirmation, with Cancel focused initially and dismissal disabled while removal
-is pending. Errors remain in the confirmation for retry. It deletes only the
-pending database record; it leaves Mixcloud unchanged. Resume opens the existing
-preparation/review flow without uploading again. Closing or reloading preserves
-pending uploads, including metadata failures. Saving removes the item from the
-queue and updates Shows. The Shows sidebar link displays the pending upload
-count using the Import sidebar badge style, hidden when zero or unavailable. The
-upload confirmation explains that Mixcloud audio processing can take a minute or
-two and that pending uploads can be verified later. Queue loading errors use the
-same ResourceView banner as missing DJs, with one retry action, and do not block
-the Shows list. No banner is rendered without an error. Save Show is enabled
-without review edits. Preparation has a top-right X and a centered text-only
-Close action, with no loading or retry action. Close and X dismiss the modal;
-resume from Pending uploads to retry preparation. Save errors retain edits and
-retry only Save, never the media upload. Pending saves block dismissal and
-submission. Closing review uses the shared unsaved-change confirmation.
+metadata. Its message is black; failures show one light gray message with HTTP
+status. A top-right X and centered text-only Close dismiss it. Closing before
+metadata returns prevents the automatic archive save.
 
-Show saved is a persistent MessageModal, rendered from the actual saved response
-with ID, creation timestamp, title, description, date, duration, DJ/tag IDs and
-available names, Mixcloud URL, image URLs, and preview. Missing labels fall back
-to IDs. The top close control receives initial focus so phone dialogs begin at
-the heading; Escape, backdrop, or either Close dismisses and restores focus to
-the original + show control. Keep the underlying Shows view inert throughout
-upload, preparation, review, and success. Resource reload runs independently of
-committed success; failures retain the saved Show and display Reload lists
-feedback after dismissal, preserving search/sort. Editing keeps its ordinary
-endpoint and modal lifecycle.
+Successful preparation automatically calls the existing idempotent save endpoint
+using the recorded archive title, description, show date, DJ/Special
+assignments, and tracklist. Provider duration, URLs, images, and tags come from
+the validated snapshot. The read-only Review Show confirmation remains open
+after saving, with only Close and the top-right X. It displays the fetched
+title, description, publication timestamp, tags, and provider tracklist as
+label/value rows, plus archive DJ/Special assignments. Missing names fall back
+to IDs. MIXCLOUD DATA retains the fetched title, duration, show URL, image URLs,
+and cover. The subtitle reads “Successfully fetched from Mixcloud. Any edits
+that need to occur should be done the normal way (through edit on the show
+cards)”. There are no editable controls or unsaved-edit confirmation. A pending
+automatic save blocks dismissal; failures keep the fetched data and error
+visible with guidance to resume from Unprocessed Shows. A successful save
+refreshes Shows and removes the pending upload without replacing the
+confirmation. Resource reload errors remain separate from saved success and
+offer Reload lists after dismissal. Normal Show editing keeps its existing
+endpoint and sync behavior.
+
+Shows exposes an unprocessed shows button only when its count is positive, to
+the left of grid/table, using the shared red-count button. Its list shows each
+title, date, and provider key link in a 960px-wide modal, constrained by the
+viewport. Details sit on the left with Refetch and Remove actions on the right,
+wrapping on phones. Refresh is centered below the list; a top-right X receives
+initial focus. Remove requires confirmation, with Cancel focused initially and
+dismissal disabled during removal. Failures remain in that confirmation for
+retry. Removal deletes only the pending database record and leaves Mixcloud
+unchanged. Refetch resumes preparation and automatic save without uploading
+again. Closing or reloading preserves failed or unfinished uploads. The Shows
+sidebar link displays the pending count using the Import badge style, hidden
+when zero or unavailable. Queue loading errors use the ResourceView banner with
+one retry action and do not block the Shows list.
+
+Keep the underlying Shows view inert throughout upload, preparation, and
+confirmation. Close restores focus to the original control, falling back to
+Search Shows when the unprocessed button disappears after saving.
 
 `integration-tests/uploaded-show.spec.ts` mocks every API/provider interaction
-and covers desktop, 390px, and 320px layouts; pending locks, retries, retained
-edits, stale preparation, dirty dismissal, persisted success, missing labels,
-post-save reload failures, focus restoration, and edit regression. Visual
-acceptance uses both browser automation screenshots and agent-browser
-inspection; no live provider upload is needed for these checks.
+and covers desktop, 390px, and 320px layouts; automatic saves, read-only
+provider data, assignment labels, save locks, recoverable failures, obsolete
+preparation, removal confirmation, resource reload failures, focus restoration,
+and edit regression. Visual acceptance uses browser screenshots and
+agent-browser; no live upload is needed.
 
 ### Show deletion
 

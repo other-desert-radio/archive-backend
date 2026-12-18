@@ -5,10 +5,7 @@ import {
 	ShowFormModal,
 	type ShowFormOptions,
 } from "../show-form-modal/index.js";
-import {
-	SavedShowModal,
-	UploadedShowModal,
-} from "../uploaded-show-modal/index.js";
+import { UploadedShowModal } from "../uploaded-show-modal/index.js";
 
 type Props = ShowFormOptions & {
 	isOpen: boolean;
@@ -23,22 +20,12 @@ const OnboardShowForm = (props: Omit<Props, "isOpen">) => {
 			: undefined,
 	);
 	const [upload, setUpload] = useState<UploadedShowConfirmation>();
-	const [saved, setSaved] = useState<ShowsAdminRow>();
 	const close = () => {
 		props.onClose();
 		window.setTimeout(() => {
 			if (opener.current?.isConnected) opener.current.focus();
 		});
 	};
-	if (saved)
-		return (
-			<SavedShowModal
-				show={saved}
-				djs={props.djs}
-				tags={props.tags}
-				onClose={close}
-			/>
-		);
 	if (upload)
 		return (
 			<UploadedShowModal
@@ -46,10 +33,7 @@ const OnboardShowForm = (props: Omit<Props, "isOpen">) => {
 				{...props}
 				upload={upload}
 				onClose={close}
-				onSaved={(show) => {
-					setSaved(show);
-					props.onSaved(show);
-				}}
+				onSaved={props.onSaved}
 			/>
 		);
 
