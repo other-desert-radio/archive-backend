@@ -660,8 +660,13 @@ trimmed, case-insensitive name. Unrelated tags are preserved and the new name is
 deduplicated. An absent old tag, including an already-applied rename, succeeds
 without a provider write and is logged. Readback confirms provider changes and
 reconciles eligible tracking snapshots. The archive tag and all submitted
-metadata are saved only after all current linked Shows succeed. Identity,
-assignments, links, and title conflicts are rechecked before saving.
+metadata are saved only after all current linked Shows succeed. The renamed
+identity's key and URL come from the existing cloudcast readback and override
+submitted Mixcloud metadata. Signed retries retain this confirmed identity.
+If synchronized Shows do not confirm one consistent identity, or another archive
+tag already owns its key, the saved key and URL are cleared so future operations
+match by title. Edits with no linked Shows retain the submitted metadata.
+Identity, assignments, links, and title conflicts are rechecked before saving.
 
 Partial failure returns `409 { error, failures, retryToken }`, with safe
 per-Show details matching tag deletion's failure contract. Local fields remain

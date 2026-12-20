@@ -409,7 +409,7 @@ test.skipIf(!databaseUrl)(
 				).toBe(404);
 			}
 
-			// A full edit syncs using the saved remote identity, then commits replacement metadata.
+			// A full edit uses the old identity for matching and saves the confirmed provider identity.
 			{
 				const f = await fixture();
 				const show = await f.addShow("Full edit");
@@ -421,8 +421,8 @@ test.skipIf(!databaseUrl)(
 				});
 				expect(success.statusCode).toBe(200);
 				expect(success.json()).toMatchObject({
-					mixcloud_key: "/genres/replacement/",
-					mixcloud_url: "https://example.test/replacement",
+					mixcloud_key: `/genres/${encodeURIComponent(f.payload.title)}/`,
+					mixcloud_url: `https://www.mixcloud.com/genres/${encodeURIComponent(f.payload.title)}/`,
 				});
 				expect(remote.get(show.key)?.tags.map(({ name }) => name)).toEqual([
 					f.payload.title,

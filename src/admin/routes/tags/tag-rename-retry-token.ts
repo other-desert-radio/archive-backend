@@ -23,6 +23,10 @@ const RetryStatePattern = {
 	confirmed: P.array({
 		showId: P.when(isDatabaseId),
 		cloudcastKey: CloudcastKeyPattern,
+		renamedTag: P.optional({
+			key: P.string.minLength(1),
+			url: P.string.minLength(1),
+		}),
 	}),
 	expiresAt: P.number.int(),
 } as const;

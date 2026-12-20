@@ -18,3 +18,8 @@ export type TagSyncFailure = {
 		| "rate_limited";
 	retryAfter?: string;
 };
+
+/** Rename retries retain the provider identity observed in the confirmed readback. */
+export type ConfirmedTagRenameTarget = ConfirmedTagSyncTarget & {
+	renamedTag?: { key: string; url: string } | undefined;
+};

@@ -39,6 +39,28 @@ test("round-trips editor, old identity, entire proposed edit and successes with 
 	expect(saved?.expiresAt).toBeLessThanOrEqual(Date.now() + 15 * 60_000);
 });
 
+test("retains the confirmed renamed identity through signed retries", () => {
+	const retry = {
+		...state,
+		confirmed: [
+			{
+				showId: 7,
+				cloudcastKey: "/odr/show/",
+				renamedTag: {
+					key: "/discover/dubwise/",
+					url: "https://www.mixcloud.com/discover/dubwise/",
+				},
+			},
+		],
+	};
+	expect(
+		readTagRenameRetry({
+			token: signTagRenameRetry({ state: retry, secret }),
+			secret,
+		}),
+	).toMatchObject(retry);
+});
+
 test("preserves full-edit empty metadata and distinguishes omitted partial fields", () => {
 	const full: Omit<TagRenameRetryState, "expiresAt"> = {
 		...state,

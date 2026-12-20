@@ -18,7 +18,7 @@ import {
 	syncShowTagChange,
 } from "./sync-show-tag-change.js";
 import type {
-	ConfirmedTagSyncTarget,
+	ConfirmedTagRenameTarget,
 	TagSyncFailure,
 } from "./tag-sync-types.js";
 import type { ModifyTagRequest, TagDeleteImpact } from "./types.js";
@@ -31,7 +31,7 @@ export type CoordinateTagRenameParams = {
 	request: Exclude<ModifyTagRequest, { edit_type: "review" }>;
 	action: "sync" | "rename_anyway";
 	/** Only server-verified successes bound to the old identity AND this proposed edit may be reused. */
-	confirmed?: readonly ConfirmedTagSyncTarget[] | undefined;
+	confirmed?: readonly ConfirmedTagRenameTarget[] | undefined;
 	confirmedForTag?: CloudcastTagChange["tag"] | undefined;
 };
 
@@ -44,7 +44,7 @@ export type CoordinateTagRenameResult =
 			status: "needs_attention";
 			/** Keep the pre-rename identity available while the archive tag remains unchanged. */
 			tag: CloudcastTagChange["tag"] & { id: number };
-			confirmed: ConfirmedTagSyncTarget[];
+			confirmed: ConfirmedTagRenameTarget[];
 			failures: TagSyncFailure[];
 	  };
 
@@ -127,10 +127,7 @@ export const coordinateTagRename = async ({
 	const needsSync =
 		action === "sync" && title !== undefined && title !== tag.title;
 	const successes = new Map(
-		(confirmedForTag ? confirmed : []).map(({ showId, cloudcastKey }) => [
-			showId,
-			cloudcastKey,
-		]),
+		(confirmedForTag ? confirmed : []).map((target) => [target.showId, target]),
 	);
 	const failures = new Map<number, TagSyncFailure>();
 	type Show = TagDeleteImpact["shows"][number];
@@ -160,7 +157,7 @@ export const coordinateTagRename = async ({
 			const cloudcastKey = show.mixcloud_key;
 			if (
 				cloudcastKey === undefined ||
-				successes.get(show.id) === cloudcastKey
+				successes.get(show.id)?.cloudcastKey === cloudcastKey
 			) {
 				continue;
 			}
@@ -183,7 +180,18 @@ export const coordinateTagRename = async ({
 					change: { operation: "rename", tag: oldIdentity, new_title: title },
 				});
 				if (isMatching({ status: "confirmed" }, result)) {
-					successes.set(show.id, cloudcastKey);
+					const matches = result.cloudcast.tags.filter(
+						({ name }) =>
+							name.trim().toLowerCase() === title.trim().toLowerCase(),
+					);
+					const renamedTag = matches.length === 1 ? matches[0] : undefined;
+					successes.set(show.id, {
+						showId: show.id,
+						cloudcastKey,
+						...(renamedTag
+							? { renamedTag: { key: renamedTag.key, url: renamedTag.url } }
+							: {}),
+					});
 					logger.info(
 						{
 							tagId,
@@ -262,6 +270,7 @@ export const coordinateTagRename = async ({
 			if (await hasDuplicate(transaction)) {
 				return { status: "duplicate" };
 			}
+			const currentConfirmed: ConfirmedTagRenameTarget[] = [];
 			if (needsSync) {
 				// STEP 7: Recheck locked assignments; new or relinked Shows need sync before the local rename.
 				const shows = await transaction
@@ -289,17 +298,14 @@ export const coordinateTagRename = async ({
 				if (!current) {
 					return { status: "not_found" };
 				}
-				const currentConfirmed: ConfirmedTagSyncTarget[] = [];
 				const currentFailures: TagSyncFailure[] = [];
 				for (const show of current.shows) {
 					if (show.mixcloud_key === undefined) {
 						continue;
 					}
-					if (successes.get(show.id) === show.mixcloud_key) {
-						currentConfirmed.push({
-							showId: show.id,
-							cloudcastKey: show.mixcloud_key,
-						});
+					const success = successes.get(show.id);
+					if (success?.cloudcastKey === show.mixcloud_key) {
+						currentConfirmed.push(success);
 					} else {
 						const sameLink =
 							openingShows.find(({ id }) => id === show.id)?.mixcloud_key ===
@@ -319,10 +325,40 @@ export const coordinateTagRename = async ({
 					};
 				}
 			}
-			// STEP 8: Save the tag name and submitted metadata together; keep all archive assignments.
+			// Confirmed provider identity overrides submitted metadata, including an unchanged old key.
+			let renamedTag = currentConfirmed[0]?.renamedTag;
+			if (
+				!currentConfirmed.every(
+					(target) =>
+						target.renamedTag?.key === renamedTag?.key &&
+						target.renamedTag?.url === renamedTag?.url,
+				)
+			) {
+				renamedTag = undefined;
+			}
+			if (renamedTag) {
+				const owner = await transaction
+					.selectFrom("tags")
+					.select("id")
+					.where("mixcloud_key", "=", renamedTag.key)
+					.where("id", "!=", tagId)
+					.executeTakeFirst();
+				if (owner) {
+					renamedTag = undefined;
+				}
+			}
+			// STEP 8: Save the title and reconciled identity together; never retain a stale key after sync.
 			const saved = await transaction
 				.updateTable("tags")
-				.set(values)
+				.set({
+					...values,
+					...(needsSync && currentConfirmed.length > 0
+						? {
+								mixcloud_key: renamedTag?.key ?? null,
+								mixcloud_url: renamedTag?.url ?? null,
+							}
+						: {}),
+				})
 				.where("id", "=", tagId)
 				.returningAll()
 				.executeTakeFirstOrThrow();

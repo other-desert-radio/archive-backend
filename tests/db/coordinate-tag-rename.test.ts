@@ -15,6 +15,7 @@ import {
 	type MixcloudCloudcastDetails,
 	type MixcloudEditResult,
 	type ModifyCloudcastTagParams,
+	modifyCloudcastTag,
 } from "../../src/mixcloud/index.js";
 
 const databaseUrl = process.env.MIXCLOUD_IMPORT_TEST_DATABASE_URL;
@@ -240,7 +241,13 @@ test.skipIf(!databaseUrl)(
 					}),
 				).toMatchObject({
 					status: "saved",
-					tag: { title: f.newTitle, color: "#123456", reviewed: true },
+					tag: {
+						title: f.newTitle,
+						color: "#123456",
+						reviewed: true,
+						mixcloud_key: `/genres/${encodeURIComponent(f.newTitle)}/`,
+						mixcloud_url: `https://www.mixcloud.com/genres/${encodeURIComponent(f.newTitle)}/`,
+					},
 				});
 				expect(f.editCloudcast.mock.calls.map(([, key]) => key)).toEqual([
 					b.key,
@@ -338,11 +345,136 @@ test.skipIf(!databaseUrl)(
 					tag: {
 						title: f.newTitle,
 						color: "#abcdef",
-						mixcloud_key: "/genres/replacement/",
-						mixcloud_url: "https://www.mixcloud.com/genres/replacement/",
+						mixcloud_key: `/genres/${encodeURIComponent(f.newTitle)}/`,
+						mixcloud_url: `https://www.mixcloud.com/genres/${encodeURIComponent(f.newTitle)}/`,
 					},
 				});
 				expect(f.editCloudcast).toHaveBeenCalledTimes(1);
+			}
+
+			// Both normal Edit Tag and title-only PATCH semantics use readback identity for later operations.
+			for (const editType of ["full_edit", "partial_edit"] as const) {
+				const f = await fixture();
+				const show = await f.addShow("Repeated rename");
+				const request =
+					editType === "full_edit"
+						? {
+								...f.request,
+								edit_type: editType,
+								mixcloud_key: f.tag.mixcloud_key ?? "",
+								mixcloud_url: f.target.url,
+							}
+						: { id: f.tag.id, edit_type: editType, title: f.newTitle };
+				expect((await f.run({ request })).status).toBe("saved");
+				expect(await f.readTag()).toMatchObject({
+					mixcloud_key: `/genres/${encodeURIComponent(f.newTitle)}/`,
+					mixcloud_url: `https://www.mixcloud.com/genres/${encodeURIComponent(f.newTitle)}/`,
+				});
+				const nextTitle = `${f.newTitle} again`;
+				expect(
+					(
+						await f.run({
+							request: {
+								id: f.tag.id,
+								edit_type: "partial_edit",
+								title: nextTitle,
+							},
+						})
+					).status,
+				).toBe("saved");
+				expect(f.remote.get(show.key)?.tags.map(({ name }) => name)).toEqual([
+					nextTitle,
+					"Ambient",
+				]);
+				const tag = await f.readTag();
+				expect(
+					await modifyCloudcastTag({
+						client: {
+							getCloudcast: f.getCloudcast,
+							editCloudcast: f.editCloudcast,
+						},
+						token: "test-token",
+						cloudcastKey: show.key,
+						change: {
+							operation: "delete",
+							tag: {
+								title: tag.title,
+								mixcloud_key: tag.mixcloud_key ?? undefined,
+							},
+						},
+					}),
+				).toMatchObject({ status: "confirmed" });
+				expect(f.remote.get(show.key)?.tags.map(({ name }) => name)).toEqual([
+					"Ambient",
+				]);
+				expect(f.getCloudcast).toHaveBeenCalledTimes(6);
+				expect(f.editCloudcast).toHaveBeenCalledTimes(3);
+			}
+
+			// Unusable provider identities must not leave the pre-rename key saved.
+			for (const scenario of [
+				"absent",
+				"ambiguous",
+				"inconsistent",
+				"owned",
+				"legacy_retry",
+			] as const) {
+				const f = await fixture();
+				const key = `/genres/${encodeURIComponent(f.newTitle)}/`;
+				const renamedTag = {
+					key,
+					name: f.newTitle,
+					url: `https://www.mixcloud.com${key}`,
+				};
+				const show = await f.addShow("Identity fallback");
+				if (
+					show &&
+					["absent", "ambiguous", "inconsistent"].includes(scenario)
+				) {
+					f.remote.set(show.key, {
+						...show.cloudcast,
+						tags:
+							scenario === "absent"
+								? [f.other]
+								: scenario === "ambiguous"
+									? [renamedTag, { ...renamedTag, key: "/genres/ambiguous/" }]
+									: [renamedTag],
+					});
+				}
+				if (scenario === "inconsistent") {
+					const other = await f.addShow("Other identity");
+					f.remote.set(other.key, {
+						...other.cloudcast,
+						tags: [{ ...renamedTag, key: "/genres/inconsistent/" }],
+					});
+				}
+				if (scenario === "owned") {
+					await database
+						.insertInto("tags")
+						.values({
+							title: `Owner ${crypto.randomUUID()}`,
+							color: "#ffffff",
+							mixcloud_key: key,
+						})
+						.execute();
+				}
+				const result = await f.run(
+					scenario === "legacy_retry" && show
+						? {
+								confirmed: [{ showId: show.id, cloudcastKey: show.key }],
+								confirmedForTag: {
+									title: f.tag.title,
+									mixcloud_key: f.tag.mixcloud_key ?? undefined,
+								},
+							}
+						: {},
+				);
+				expect(result.status).toBe("saved");
+				expect(await f.readTag()).toMatchObject({
+					title: f.newTitle,
+					mixcloud_key: null,
+					mixcloud_url: null,
+				});
 			}
 
 			// Blank/duplicate names and invalid metadata fail before any provider access, including Rename anyway.
