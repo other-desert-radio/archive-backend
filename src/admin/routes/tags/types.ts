@@ -106,7 +106,7 @@ export const ModifyTagRequestPattern = P.union(
 );
 export type ModifyTagRequest = P.infer<typeof ModifyTagRequestPattern>;
 
-/** API scaffold: keep sync controls separate from the metadata stored in retry tokens. */
+/** Keep sync controls separate from the metadata stored in retry tokens. */
 export const ModifyTagApiRequestPattern = P.union(
 	P.intersection(
 		P.union(
@@ -165,8 +165,7 @@ export type CreateTagsRoute = {
 };
 
 export type ModifyTagRoute = {
-	// Keep the existing live request contract until sync orchestration is implemented.
-	Body: ModifyTagRequest;
+	Body: ModifyTagApiRequest;
 	Reply: AdminApiReply<TagsJSON> & { 409: TagRenameNeedsAttentionResponse };
 };
 
