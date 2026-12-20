@@ -42,7 +42,6 @@ const failurePattern = {
 };
 
 /** Parses the API result so the edit modal can keep partial failures open for recovery.
- * No live callers until the modal's save/retry flow is implemented.
  */
 export const readTagRenameResponse = async (
 	response: Response,
@@ -121,21 +120,11 @@ export const readTagRenameResponse = async (
 export const modifyTag = async (
 	request: ModifyTagApiRequest,
 	fetcher: typeof fetch = apiFetch,
-): Promise<TagsAdminRow> => {
-	// Scaffold: switch to readTagRenameResponse once the modal can recover from partial results.
+): Promise<TagRenameResult> => {
 	const response = await fetcher("/api/admin/modify-tag", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify(request),
 	});
-	if (!response.ok)
-		throw new Error(
-			await describeMutationFailure(
-				response,
-				"Tag",
-				"Please check the form and try again.",
-				"saved",
-			),
-		);
-	return (await response.json()) as TagsAdminRow;
+	return readTagRenameResponse(response);
 };

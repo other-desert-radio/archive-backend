@@ -2,9 +2,6 @@ import { randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 import { test as base } from "./auth-fixtures.js";
 
-// Recovery implementation checkpoint: verify frozen edits, failed URLs, Retry,
-// Rename anyway, cancellation, pending guards, rate limits, and modal focus/layout.
-
 type Tag = {
 	id: number;
 	title: string;
@@ -94,6 +91,7 @@ test.use({
 });
 test.beforeEach(async ({ page, tag }) => {
 	await page.goto("/#tags");
+	await page.getByRole("button", { name: "table", exact: true }).click();
 	await expect(row(page, "Tags", tag.id)).toBeVisible();
 });
 
@@ -382,3 +380,238 @@ for (const width of [390, 320])
 		await cancel.click();
 		await expect(form).toBeHidden();
 	});
+
+const renamePartial = {
+	error: "Some Mixcloud updates need attention.",
+	retryToken: "first-signed-token",
+	failures: [
+		{
+			showId: 7,
+			title: "Failed Show",
+			url: "https://www.mixcloud.com/odr/a-long-cloudcast-url-to-check-wrapping-on-narrow-screens/",
+			reason: "failed",
+		},
+	],
+};
+const recoveryDialog = (page: Page) =>
+	page.getByRole("alertdialog", {
+		name: "Tag rename needs attention",
+		exact: true,
+	});
+
+test("partial rename keeps the edit frozen, retries with renewed state, and refreshes only after a local save", async ({
+	page,
+	request,
+	tag,
+}) => {
+	const submitted: Record<string, unknown>[] = [];
+	let refreshes = 0;
+	page.on("request", (request) => {
+		if (request.method() === "GET" && request.url().endsWith("/api/admin/tags"))
+			refreshes++;
+	});
+	await page.route("**/api/admin/modify-tag", async (route) => {
+		const payload: Record<string, unknown> = route.request().postDataJSON();
+		submitted.push(payload);
+		if (submitted.length < 3) {
+			await route.fulfill({
+				status: 409,
+				json: {
+					...renamePartial,
+					retryToken:
+						submitted.length === 1
+							? "first-signed-token"
+							: "second-signed-token",
+				},
+			});
+		} else {
+			// Provider behavior is simulated; save the same metadata through the real local API.
+			const { retryToken: _retryToken, ...metadata } = payload;
+			await route.fulfill({
+				response: await route.fetch({ postData: JSON.stringify(metadata) }),
+			});
+		}
+	});
+	const form = await open(page, tag.id);
+	const title = `Retry rename ${randomUUID()}`;
+	await page.locator("#edit-tag-title").fill(title);
+	await form.getByRole("button", { name: "Save", exact: true }).click();
+	const recovery = recoveryDialog(page);
+	await expect(recovery).toBeVisible();
+	await expect(
+		recovery.getByRole("button", { name: "Cancel", exact: true }),
+	).toBeFocused();
+	await expect(recovery.getByRole("link")).toHaveAttribute(
+		"href",
+		renamePartial.failures[0].url,
+	);
+	await expect(page.locator("#edit-tag-title")).toBeDisabled();
+	await expect(page.locator("#edit-tag-title")).toHaveValue(title);
+	await expect(recovery).toContainText(
+		"Successful Mixcloud changes are already visible",
+	);
+	expect(await loadTag(request, tag.id)).toEqual(tag);
+	expect(refreshes).toBe(0);
+	await recovery.getByRole("button", { name: "Retry", exact: true }).click();
+	await expect.poll(() => submitted.length).toBe(2);
+	await recovery.getByRole("button", { name: "Retry", exact: true }).click();
+	await expect(recovery).toBeHidden();
+	await expect(form).toBeHidden();
+	expect(submitted[1]).toEqual({
+		...submitted[0],
+		retryToken: "first-signed-token",
+	});
+	expect(submitted[2]).toEqual({
+		...submitted[0],
+		retryToken: "second-signed-token",
+	});
+	expect((await loadTag(request, tag.id)).title).toBe(title);
+	await expect.poll(() => refreshes).toBe(1);
+});
+
+test("rename anyway keeps the original edit, shows retry errors, and blocks pending dismissal and duplicate requests", async ({
+	page,
+	request,
+	tag,
+}) => {
+	const submitted: Record<string, unknown>[] = [];
+	let release: (() => void) | undefined;
+	await page.route("**/api/admin/modify-tag", async (route) => {
+		const payload: Record<string, unknown> = route.request().postDataJSON();
+		submitted.push(payload);
+		if (submitted.length === 1) {
+			await route.fulfill({ status: 409, json: renamePartial });
+		} else if (submitted.length === 2) {
+			await route.fulfill({
+				status: 400,
+				json: { error: "The tag changed. Reload it before retrying." },
+			});
+		} else {
+			await new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await route.continue();
+		}
+	});
+	const form = await open(page, tag.id);
+	const title = `Rename anyway ${randomUUID()}`;
+	await page.locator("#edit-tag-title").fill(title);
+	await form.getByRole("button", { name: "Save", exact: true }).click();
+	const recovery = recoveryDialog(page);
+	await recovery.getByRole("button", { name: "Retry", exact: true }).click();
+	await expect(
+		recovery.getByRole("alert").filter({ hasText: "The tag changed" }),
+	).toBeVisible();
+	await recovery
+		.getByRole("button", { name: "Rename anyway", exact: true })
+		.click();
+	for (const name of ["Saving…", "Cancel", "Rename anyway"]) {
+		await expect(
+			recovery.getByRole("button", { name, exact: true }),
+		).toBeDisabled();
+	}
+	await page.keyboard.press("Escape");
+	await page
+		.getByRole("button", { name: "Dismiss message", exact: true })
+		.click({ position: { x: 1, y: 1 } });
+	await expect(recovery).toBeVisible();
+	expect(submitted).toHaveLength(3);
+	expect(submitted[2]).toEqual({ ...submitted[0], action: "rename_anyway" });
+	expect(await loadTag(request, tag.id)).toEqual(tag);
+	await expect.poll(() => release !== undefined).toBe(true);
+	release?.();
+	await expect(recovery).toBeHidden();
+	await expect(form).toBeHidden();
+	expect((await loadTag(request, tag.id)).title).toBe(title);
+});
+
+for (const dismissal of ["Cancel", "Escape", "backdrop"] as const) {
+	test(`cancelling partial rename via ${dismissal} leaves the archive unchanged without further requests`, async ({
+		page,
+		request,
+		tag,
+	}) => {
+		let calls = 0;
+		await page.route("**/api/admin/modify-tag", async (route) => {
+			calls++;
+			await route.fulfill({ status: 409, json: renamePartial });
+		});
+		const form = await open(page, tag.id);
+		await page.locator("#edit-tag-title").fill("Cancelled remote rename");
+		await form.getByRole("button", { name: "Save", exact: true }).click();
+		const recovery = recoveryDialog(page);
+		await expect(recovery).toBeVisible();
+		if (dismissal === "Cancel")
+			await recovery
+				.getByRole("button", { name: "Cancel", exact: true })
+				.click();
+		else if (dismissal === "Escape") await page.keyboard.press("Escape");
+		else
+			await page
+				.getByRole("button", { name: "Dismiss message", exact: true })
+				.click({ position: { x: 1, y: 1 } });
+		await expect(recovery).toBeHidden();
+		await expect(form).toBeHidden();
+		expect(calls).toBe(1);
+		expect(await loadTag(request, tag.id)).toEqual(tag);
+		await expect(
+			row(page, "Tags", tag.id).getByRole("button", {
+				name: "Edit",
+				exact: true,
+			}),
+		).toBeFocused();
+	});
+}
+
+for (const width of [1280, 390, 320]) {
+	test(`partial rename fits ${width}px with rate-limit guards, reachable actions and trapped focus`, async ({
+		page,
+		tag,
+	}) => {
+		await page.setViewportSize({ width, height: 844 });
+		await page.route("**/api/admin/modify-tag", (route) =>
+			route.fulfill({
+				status: 409,
+				json: {
+					...renamePartial,
+					failures: [
+						{
+							...renamePartial.failures[0],
+							reason: "rate_limited",
+							retryAfter: "2",
+						},
+					],
+				},
+			}),
+		);
+		const form = await open(page, tag.id);
+		await page.locator("#edit-tag-title").fill("Rate limited rename");
+		await form.getByRole("button", { name: "Save", exact: true }).click();
+		const recovery = recoveryDialog(page);
+		const retry = recovery.getByRole("button", { name: "Retry", exact: true });
+		const anyway = recovery.getByRole("button", {
+			name: "Rename anyway",
+			exact: true,
+		});
+		await expect(retry).toBeDisabled();
+		await expect(anyway).toBeEnabled();
+		await expect(recovery.getByRole("status")).toContainText(
+			"Mixcloud rate limit",
+		);
+		await expect
+			.poll(() =>
+				recovery.evaluate((node) => node.scrollWidth <= node.clientWidth),
+			)
+			.toBe(true);
+		await anyway.focus();
+		await page.keyboard.press("Tab");
+		await expect(recovery.getByRole("link")).toBeFocused();
+		await page.keyboard.press("Shift+Tab");
+		await expect(anyway).toBeFocused();
+		await anyway.scrollIntoViewIfNeeded();
+		await expect(anyway).toBeInViewport();
+		await page.screenshot({ path: `/tmp/tag-rename-recovery-${width}.png` });
+		await expect(retry).toBeEnabled({ timeout: 5000 });
+		await recovery.getByRole("button", { name: "Cancel", exact: true }).click();
+	});
+}

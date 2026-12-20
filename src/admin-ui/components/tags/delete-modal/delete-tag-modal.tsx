@@ -7,6 +7,7 @@ import {
 } from "../../../loaders/remove-tag.js";
 import type { TagsAdminRow } from "../../../loaders/tags.js";
 import { MessageModal } from "../../shared/modal/index.js";
+import { TagSyncFailures } from "../tag-sync-failures/index.js";
 import styles from "./delete-tag-modal.module.css";
 
 type Props = {
@@ -202,33 +203,11 @@ export const DeleteTagModal = ({ tag, onClose, onDeleted }: Props) => {
 				</div>
 			)}
 			{followup && (
-				<section
-					className={styles.impact}
-					aria-label="Mixcloud updates needing attention"
-				>
-					<p role="alert">
-						The archive tag is still present. Successful Mixcloud changes are
-						already visible.
-					</p>
-					<p>
-						Retry the remaining Shows, or delete the archive tag anyway without
-						another Mixcloud request.
-					</p>
-					<ul>
-						{followup.failures.map((failure) => (
-							<li key={failure.showId}>
-								<a href={failure.url} target="_blank" rel="noreferrer">
-									{failure.url} ↗
-								</a>
-							</li>
-						))}
-					</ul>
-					{retrySeconds > 0 && (
-						<p role="status">
-							Mixcloud rate limit: Retry available in {retrySeconds}s.
-						</p>
-					)}
-				</section>
+				<TagSyncFailures
+					operation="delete"
+					failures={followup.failures}
+					retrySeconds={retrySeconds}
+				/>
 			)}
 			{deleteError && (
 				<div className={styles.error}>

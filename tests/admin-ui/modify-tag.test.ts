@@ -26,7 +26,7 @@ describe("modifyTag loader", () => {
 				expect(JSON.parse(init?.body as string)).toEqual(review);
 				return new Response(JSON.stringify(saved));
 			}),
-		).toEqual(saved);
+		).toEqual({ status: "saved", tag: saved });
 	});
 	test("posts the shared replacement contract and returns the saved Tag", async () => {
 		const saved = {
@@ -43,7 +43,7 @@ describe("modifyTag loader", () => {
 				expect(JSON.parse(init?.body as string)).toEqual(payload);
 				return new Response(JSON.stringify(saved));
 			}),
-		).toEqual(saved);
+		).toEqual({ status: "saved", tag: saved });
 	});
 	test("includes actionable server failures and HTTP status", async () => {
 		await expect(
@@ -62,6 +62,19 @@ describe("modifyTag loader", () => {
 				async () => new Response("Bad gateway", { status: 502 }),
 			),
 		).rejects.toThrow("HTTP 502");
+	});
+	test("posts retry and Rename anyway controls and returns partial details without throwing", async () => {
+		for (const controls of [
+			{ retryToken: "signed-token" },
+			{ action: "rename_anyway" as const },
+		]) {
+			const request = { ...payload, ...controls };
+			const result = await modifyTag(request, async (_url, options) => {
+				expect(JSON.parse(String(options?.body))).toEqual(request);
+				return Response.json(partial, { status: 409 });
+			});
+			expect(result).toMatchObject({ status: "needs_attention", ...partial });
+		}
 	});
 });
 

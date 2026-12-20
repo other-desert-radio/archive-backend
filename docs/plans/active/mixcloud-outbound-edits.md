@@ -12,7 +12,8 @@ changes stay local.
 2. [Add single-show reads and metadata uploads](mixcloud-02-edit-client.md)
 3. [Preview and sync show edits](mixcloud-03-show-edits.md)
 4. [Sync tag deletions](mixcloud-04-tag-deletion.md)
-5. [Sync tag renames](mixcloud-05-tag-rename.md)
+5. [Sync tag renames](../archive/mixcloud-05-tag-rename.md) (implemented and
+   verified)
 6. [Persist pending show updates](../future/mixcloud-pending-updates.md)
 
 ## Decisions that apply across PRs

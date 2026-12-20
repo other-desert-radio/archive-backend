@@ -1,8 +1,14 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ModifyTagApiRequest } from "../../../../../admin/routes/tags/index.js";
 import type { TagRenameResult } from "../../../../loaders/modify-tag.js";
 import type { TagsAdminRow } from "../../../../loaders/tags.js";
-import { FormModal, hasFormChanges } from "../../../shared/modal/index.js";
+import {
+	FormModal,
+	hasFormChanges,
+	MessageModal,
+} from "../../../shared/modal/index.js";
+import styles from "../../delete-modal/delete-tag-modal.module.css";
+import { TagSyncFailures } from "../../tag-sync-failures/index.js";
 import { TagMetadataFields } from "../tag-metadata-fields/index.js";
 import { buildModifyTagRequest, type TagFormValues } from "./edit-tag-utils.js";
 
@@ -19,32 +25,138 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 		mixcloud_url: tag.mixcloud_url ?? "",
 	});
 	const [fields, setFields] = useState(baseline.current);
+	const [followup, setFollowup] = useState<{
+		request: ReturnType<typeof buildModifyTagRequest>;
+		result: Extract<TagRenameResult, { status: "needs_attention" }>;
+	}>();
+	const saved = useRef(false);
+	const submitting = useRef(false);
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState<string>();
+	const [now, setNow] = useState(Date.now);
+	const retrySeconds = followup
+		? Math.max(0, Math.ceil((followup.result.retryAt - now) / 1000))
+		: 0;
+	useEffect(() => {
+		if (!followup || followup.result.retryAt <= Date.now()) return;
+		const timer = window.setInterval(() => {
+			setNow(Date.now());
+			if (followup.result.retryAt <= Date.now()) window.clearInterval(timer);
+		}, 1000);
+		return () => window.clearInterval(timer);
+	}, [followup]);
+	const dismissRecovery = () => {
+		if (!submitting.current) onClose();
+	};
+	// STEP 3: Retry the frozen edit, or explicitly save it locally without another provider request.
+	const recover = async (action: "sync" | "rename_anyway") => {
+		if (
+			!followup ||
+			submitting.current ||
+			(action === "sync" && followup.result.retryAt > Date.now())
+		)
+			return;
+		submitting.current = true;
+		setPending(true);
+		setError(undefined);
+		try {
+			const result = await onSubmit(
+				action === "rename_anyway"
+					? { ...followup.request, action }
+					: { ...followup.request, retryToken: followup.result.retryToken },
+			);
+			if (result.status === "saved") {
+				onClose();
+			} else {
+				setNow(Date.now());
+				setFollowup({ request: followup.request, result });
+			}
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Tag could not be saved. Please retry.",
+			);
+		} finally {
+			submitting.current = false;
+			setPending(false);
+		}
+	};
 	return (
-		<FormModal
-			isOpen
-			title="Edit Tag"
-			onClose={onClose}
-			onSubmit={async () => {
-				// STEP 1: Capture the validated edit that retry and Rename anyway will reuse.
-				const request = buildModifyTagRequest(tag.id, fields);
-				const result = await onSubmit(request);
-				// STEP 2: Recovery must be implemented before partial results can close this form.
-				if (result.status === "needs_attention") {
-					throw new Error("Tag rename recovery is not implemented");
-				}
-				// STEP 3: The existing FormModal lifecycle closes after an actual local save.
-			}}
-			hasUnsavedChanges={hasFormChanges(fields, baseline.current)}
-			submitLabel="Save"
-			submittingLabel="Saving…"
-			cancelLabel="Cancel"
-			actionHelper="Saving marks this tag reviewed"
-		>
-			<TagMetadataFields
-				idPrefix="edit-tag"
-				fields={fields}
-				setFields={setFields}
-			/>
-		</FormModal>
+		<>
+			<FormModal
+				isOpen
+				isCovered={followup !== undefined}
+				title="Edit Tag"
+				onClose={onClose}
+				onSubmit={async () => {
+					// STEP 1: Capture the validated edit that retry and Rename anyway will reuse.
+					const request = buildModifyTagRequest(tag.id, fields);
+					const result = await onSubmit(request);
+					// STEP 2: Cover the form after partial failure so retries keep exactly the submitted metadata.
+					saved.current = result.status === "saved";
+					if (result.status === "needs_attention") {
+						setNow(Date.now());
+						setFollowup({ request, result });
+					}
+				}}
+				onSubmitted={() => {
+					if (saved.current) onClose();
+				}}
+				hasUnsavedChanges={hasFormChanges(fields, baseline.current)}
+				submitLabel="Save"
+				submittingLabel="Saving…"
+				cancelLabel="Cancel"
+				actionHelper="Saving marks this tag reviewed"
+			>
+				<TagMetadataFields
+					idPrefix="edit-tag"
+					fields={fields}
+					setFields={setFields}
+				/>
+			</FormModal>
+			{followup && (
+				<MessageModal
+					title="Tag rename needs attention"
+					message=""
+					role="alertdialog"
+					initialFocus="secondary"
+					onDismiss={dismissRecovery}
+					actionLayout="stacked"
+					primaryAction={{
+						label: pending ? "Saving…" : "Retry",
+						onClick: () => {
+							void recover("sync");
+						},
+						disabled: pending || retrySeconds > 0,
+					}}
+					secondaryAction={{
+						label: "Cancel",
+						onClick: dismissRecovery,
+						disabled: pending,
+					}}
+					additionalActions={[
+						{
+							label: "Rename anyway",
+							onClick: () => {
+								void recover("rename_anyway");
+							},
+							disabled: pending,
+						},
+					]}
+				>
+					<TagSyncFailures
+						operation="rename"
+						failures={followup.result.failures}
+						retrySeconds={retrySeconds}
+					/>
+					{error && (
+						<p role="alert" className={styles.error}>
+							{error}
+						</p>
+					)}
+				</MessageModal>
+			)}
+		</>
 	);
 };
