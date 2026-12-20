@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { modifyTag } from "../../src/admin-ui/loaders/modify-tag.js";
+import {
+	modifyTag,
+	readTagRenameResponse,
+} from "../../src/admin-ui/loaders/modify-tag.js";
 
 const payload = {
 	edit_type: "full_edit" as const,
@@ -9,8 +12,6 @@ const payload = {
 	mixcloud_key: "",
 	mixcloud_url: "",
 };
-// Parser implementation checkpoint: cover saved/partial responses, malformed payloads,
-// rate-limit timing, and actionable HTTP errors before connecting the edit modal.
 describe("modifyTag loader", () => {
 	test("sends only the keyed review request", async () => {
 		const review = { edit_type: "review" as const, id: 1, reviewed: false };
@@ -60,6 +61,135 @@ describe("modifyTag loader", () => {
 				payload,
 				async () => new Response("Bad gateway", { status: 502 }),
 			),
+		).rejects.toThrow("HTTP 502");
+	});
+});
+
+const savedTag = { id: 1, title: "Dubwise", color: "#123456", reviewed: true };
+const failure = {
+	showId: 7,
+	title: "Show",
+	url: "https://www.mixcloud.com/odr/show/",
+	reason: "failed",
+};
+const partial = {
+	error: "Some updates need attention",
+	failures: [failure],
+	retryToken: "signed-token",
+};
+
+describe("readTagRenameResponse", () => {
+	test("returns a validated saved tag and preserves optional remote metadata", async () => {
+		for (const tag of [
+			savedTag,
+			{
+				...savedTag,
+				mixcloud_key: "/genres/dubwise/",
+				mixcloud_url: "https://www.mixcloud.com/genres/dubwise/",
+			},
+		]) {
+			expect(await readTagRenameResponse(Response.json(tag))).toEqual({
+				status: "saved",
+				tag,
+			});
+		}
+	});
+	test("keeps failed URLs and signed state available without a rate-limit delay", async () => {
+		const start = Date.now();
+		const result = await readTagRenameResponse(
+			Response.json(partial, { status: 409 }),
+		);
+		expect(result).toMatchObject({ status: "needs_attention", ...partial });
+		if (result.status !== "needs_attention")
+			throw new Error("Expected partial result");
+		expect(result.retryAt).toBeGreaterThanOrEqual(start);
+		expect(result.retryAt).toBeLessThanOrEqual(Date.now());
+	});
+	test.each([undefined, "invalid", "-1", "1.5", "999999999999999999999999"])(
+		"defaults invalid or missing rate-limit delays to 60 seconds: %s",
+		async (retryAfter) => {
+			const start = Date.now();
+			const result = await readTagRenameResponse(
+				Response.json(
+					{
+						...partial,
+						failures: [
+							{
+								...failure,
+								reason: "rate_limited",
+								...(retryAfter === undefined ? {} : { retryAfter }),
+							},
+						],
+					},
+					{ status: 409 },
+				),
+			);
+			if (result.status !== "needs_attention")
+				throw new Error("Expected partial result");
+			expect(result.retryAt).toBeGreaterThanOrEqual(start + 60_000);
+			expect(result.retryAt).toBeLessThanOrEqual(Date.now() + 60_000);
+		},
+	);
+	test("uses the longest rate-limit delay and ignores delays on other failures", async () => {
+		const start = Date.now();
+		const result = await readTagRenameResponse(
+			Response.json(
+				{
+					...partial,
+					failures: [
+						{ ...failure, reason: "rate_limited", retryAfter: "2" },
+						{ ...failure, showId: 8, reason: "rate_limited", retryAfter: "10" },
+						{ ...failure, showId: 9, retryAfter: "900" },
+					],
+				},
+				{ status: 409 },
+			),
+		);
+		if (result.status !== "needs_attention")
+			throw new Error("Expected partial result");
+		expect(result.retryAt).toBeGreaterThanOrEqual(start + 10_000);
+		expect(result.retryAt).toBeLessThanOrEqual(Date.now() + 10_000);
+	});
+	test.each([
+		{},
+		{ ...savedTag, id: -1 },
+		{ ...savedTag, title: null },
+		{ ...savedTag, color: 42 },
+		{ ...savedTag, reviewed: "true" },
+		{ ...savedTag, mixcloud_key: null },
+	])("rejects malformed saved tags: %j", async (body) => {
+		await expect(readTagRenameResponse(Response.json(body))).rejects.toThrow(
+			"invalid response (HTTP 200)",
+		);
+	});
+	test.each([
+		{},
+		{ ...partial, retryToken: "" },
+		{ ...partial, failures: [{ ...failure, reason: "unknown" }] },
+		{ ...partial, failures: [{ ...failure, url: "javascript:alert(1)" }] },
+		{ ...partial, failures: [{ ...failure, showId: 0 }] },
+		{ ...partial, failures: [{ ...failure, retryAfter: 60 }] },
+	])("rejects malformed partial responses: %j", async (body) => {
+		await expect(
+			readTagRenameResponse(Response.json(body, { status: 409 })),
+		).rejects.toThrow("invalid response (HTTP 409)");
+	});
+	test("rejects non-JSON success/partial bodies and preserves actionable HTTP errors", async () => {
+		for (const status of [200, 409]) {
+			await expect(
+				readTagRenameResponse(new Response("bad JSON", { status })),
+			).rejects.toThrow(`HTTP ${status}`);
+		}
+		await expect(
+			readTagRenameResponse(
+				Response.json(
+					{ error: "The tag changed. Reload it before retrying." },
+					{ status: 400 },
+				),
+			),
+		).rejects.toThrow("The tag changed.");
+		await expect(
+			readTagRenameResponse(new Response("Bad gateway", { status: 502 })),
 		).rejects.toThrow("HTTP 502");
 	});
 });

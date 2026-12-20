@@ -2,6 +2,7 @@ import type {
 	ModifyTagRequest,
 	TagRenameNeedsAttentionResponse,
 } from "../../admin/routes/tags/index.js";
+import { isHttpUrl } from "../../utils/index.js";
 import { apiFetch } from "./api-fetch.js";
 import { describeMutationFailure } from "./mutation-error.js";
 import type { TagsAdminRow } from "./tags.js";
@@ -13,16 +14,107 @@ export type TagRenameResult =
 			retryAt: number;
 	  } & TagRenameNeedsAttentionResponse);
 
+const positiveId = P.number.int().between(1, Number.MAX_SAFE_INTEGER);
+const savedTagPattern = {
+	id: positiveId,
+	title: P.string,
+	color: P.string,
+	reviewed: P.boolean,
+	mixcloud_key: P.optional(P.string),
+	mixcloud_url: P.optional(P.string),
+};
+const failurePattern = {
+	showId: positiveId,
+	title: P.string,
+	url: P.string.and(
+		P.when((value) => typeof value === "string" && isHttpUrl(value)),
+	),
+	reason: P.union(
+		"failed",
+		"unconfirmed",
+		"stale",
+		"pending",
+		"unavailable",
+		"rate_limited",
+	),
+	retryAfter: P.optional(P.string),
+};
+
 /** Parses the API result so the edit modal can keep partial failures open for recovery.
- * No live callers until parsing and the modal's save/retry flow are implemented.
+ * No live callers until the modal's save/retry flow is implemented.
  */
 export const readTagRenameResponse = async (
-	_response: Response,
+	response: Response,
 ): Promise<TagRenameResult> => {
 	// STEP 1: Validate a saved tag or the failed Show URLs and server-signed retry token from a 409.
-	// STEP 2: Turn provider rate-limit delays into retryAt, following the deletion loader's behavior.
+	if (response.ok || response.status === 409) {
+		const body: unknown = await response.json().catch(() => undefined);
+		if (response.ok && isMatching(savedTagPattern, body)) {
+			return {
+				status: "saved",
+				tag: {
+					id: body.id,
+					title: body.title,
+					color: body.color,
+					reviewed: body.reviewed,
+					...(body.mixcloud_key === undefined
+						? {}
+						: { mixcloud_key: body.mixcloud_key }),
+					...(body.mixcloud_url === undefined
+						? {}
+						: { mixcloud_url: body.mixcloud_url }),
+				},
+			};
+		}
+		if (
+			response.status === 409 &&
+			isMatching(
+				{
+					error: P.string,
+					failures: P.array(failurePattern),
+					retryToken: P.string.minLength(1),
+				},
+				body,
+			)
+		) {
+			// STEP 2: Turn provider rate-limit delays into retryAt, following the deletion loader's behavior.
+			const delay = Math.max(
+				0,
+				...body.failures.map(({ reason, retryAfter }) => {
+					if (reason !== "rate_limited") {
+						return 0;
+					}
+					const seconds =
+						retryAfter !== undefined && /^\d+$/.test(retryAfter)
+							? Number(retryAfter)
+							: 60;
+					return Number.isSafeInteger(seconds) ? seconds : 60;
+				}),
+			);
+			return {
+				status: "needs_attention",
+				error: body.error,
+				retryToken: body.retryToken,
+				failures: body.failures.map(({ retryAfter, ...failure }) => ({
+					...failure,
+					...(retryAfter === undefined ? {} : { retryAfter }),
+				})),
+				retryAt: Date.now() + delay * 1000,
+			};
+		}
+		throw new Error(
+			`Tag rename returned an invalid response (HTTP ${response.status}). Reload the tag before retrying.`,
+		);
+	}
 	// STEP 3: Preserve actionable server errors and HTTP status for other failures.
-	throw new Error("Tag rename response parsing is not implemented");
+	throw new Error(
+		await describeMutationFailure(
+			response,
+			"Tag",
+			"Please check the form and try again.",
+			"saved",
+		),
+	);
 };
 
 export const modifyTag = async (
@@ -45,3 +137,5 @@ export const modifyTag = async (
 		);
 	return (await response.json()) as TagsAdminRow;
 };
+
+import { isMatching, P } from "ts-pattern";
