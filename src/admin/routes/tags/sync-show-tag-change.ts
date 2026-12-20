@@ -38,10 +38,7 @@ export const syncShowTagChange = async ({
 	cloudcastKey,
 	change,
 }: SyncShowTagChangeParams): Promise<SyncShowTagChangeResult> => {
-	// Scaffold only: keep rename out of provider and database work until its reconciliation is verified.
-	if (change.operation === "rename") {
-		throw new Error("Show tag rename sync is not implemented");
-	}
+	// Delete and rename share the same linkage and snapshot safeguards below.
 	return database.transaction().execute(async (transaction) => {
 		const linkedImports = await transaction
 			.selectFrom("mixcloud_import")

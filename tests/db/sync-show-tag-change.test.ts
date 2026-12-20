@@ -12,9 +12,9 @@ import type {
 } from "../../src/mixcloud/index.js";
 
 const databaseUrl = process.env.MIXCLOUD_IMPORT_TEST_DATABASE_URL;
-test.skipIf(!databaseUrl)(
-	"syncs one Show without deleting archive assignments",
-	async () => {
+test.skipIf(!databaseUrl).each(["delete", "rename"] as const)(
+	"syncs one Show tag %s without changing archive tags or assignments",
+	async (operation) => {
 		const schema = `tag_sync_${crypto.randomUUID().replaceAll("-", "")}`;
 		const database = new Kysely<Database>({
 			dialect: new PostgresDialect({
@@ -71,7 +71,15 @@ test.skipIf(!databaseUrl)(
 				name: "Jazz",
 				url: "https://mixcloud.com/genres/jazz/",
 			};
-			const opening = [target, other];
+			const renamed = {
+				key: "/genres/deep-house/",
+				name: "Deep House",
+				url: "https://mixcloud.com/genres/deep-house/",
+			};
+			// Rename starts with both names to verify destination deduplication through reconciliation.
+			const opening =
+				operation === "rename" ? [target, renamed, other] : [target, other];
+			const expectedTags = operation === "rename" ? [renamed, other] : [other];
 			let remoteTags = opening;
 			let accept = true;
 			let failure: MixcloudEditResult | undefined;
@@ -97,7 +105,7 @@ test.skipIf(!databaseUrl)(
 			const editCloudcast = mock(async (): Promise<MixcloudEditResult> => {
 				written = true;
 				if (failure) return failure;
-				if (accept) remoteTags = [other];
+				if (accept) remoteTags = expectedTags;
 				return { success: true, key, providerStatus: 200 };
 			});
 			const warn = mock(() => {});
@@ -110,8 +118,9 @@ test.skipIf(!databaseUrl)(
 					showId,
 					cloudcastKey,
 					change: {
-						operation: "delete",
+						operation,
 						tag: { title: "House", mixcloud_key: target.key },
+						new_title: "Deep House",
 					},
 				});
 			expect(await run()).toEqual({ status: "stale" });
@@ -146,7 +155,7 @@ test.skipIf(!databaseUrl)(
 				.execute();
 			expect(await run()).toEqual({ status: "stale" });
 			expect(warn).toHaveBeenCalledWith(
-				{ showId, cloudcastKey: key, operation: "delete" },
+				{ showId, cloudcastKey: key, operation },
 				expect.stringContaining("ambiguous Mixcloud imports"),
 			);
 			expect(getCloudcast).not.toHaveBeenCalled();
@@ -173,13 +182,23 @@ test.skipIf(!databaseUrl)(
 			remoteTags = opening;
 			expect((await run()).status).toBe("confirmed");
 			expect(await readImport()).toMatchObject({
-				mixcloud_tags: [other],
+				mixcloud_tags: expectedTags,
 				name: "Stored",
 				data_changed: true,
 			});
 			const writes = editCloudcast.mock.calls.length;
 			expect((await run()).status).toBe("confirmed");
 			expect(editCloudcast.mock.calls.length).toBe(writes);
+			if (operation === "rename") {
+				// Neither name exists: do not recreate a tag the provider no longer has.
+				remoteTags = [other];
+				expect(await run()).toMatchObject({
+					status: "confirmed",
+					skipped: "target_absent",
+				});
+				expect(editCloudcast.mock.calls.length).toBe(writes);
+				remoteTags = expectedTags;
+			}
 			const newer = [{ ...other, name: "Newer snapshot" }];
 			await database
 				.updateTable("mixcloud_import")
@@ -208,6 +227,13 @@ test.skipIf(!databaseUrl)(
 					.where("tag_id", "=", tagId)
 					.execute(),
 			).toHaveLength(1);
+			expect(
+				await database
+					.selectFrom("tags")
+					.select("title")
+					.where("id", "=", tagId)
+					.executeTakeFirstOrThrow(),
+			).toEqual({ title: "House" });
 			expect(
 				await database
 					.selectFrom("tags")
