@@ -12,7 +12,7 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Coordinator reviewed; retry-token scaffolding is ready for
+  between stages. Coordinator reviewed; retry-token implementation is ready for
   review. Rename is not live.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
@@ -50,12 +50,19 @@ whose remote list already contains the new name.
   Tests cover partial failure/retry, local-only saves, metadata validation,
   absent-tag logs, rate limits, new assignments, relinked Shows, concurrent tag
   edits, duplicate-name races, and propagated local save errors.
-- Retry-token scaffolding defines `TagRenameRetryState`, `signTagRenameRetry`,
-  and `readTagRenameRetry`. The payload binds editor, old tag identity, complete
-  proposed metadata edit, confirmed Show links, and expiry. Both functions
-  explicitly throw; no live callers. The test file records planned coverage.
-- Next after scaffold review: implement and test retry tokens, then propose
-  endpoint integration and the edit UI.
+- Retry-token implementation defines `TagRenameRetryState`,
+  `signTagRenameRetry`, and `readTagRenameRetry`. The payload binds editor, old
+  tag identity, complete proposed metadata edit, confirmed Show links, and a
+  15-minute expiry. Signing uses the existing HMAC pattern with a
+  rename-specific purpose; reading verifies signature, payload shape, and
+  agreement between edit/tag IDs. No live callers. As with deletion, the route
+  must check owner, expiry, current identity, and normalized proposed edit
+  before reusing successes.
+- Retry-token verification: 28 tests passed with 51 assertions across rename and
+  deletion token suites. Covers full/partial edits, empty/omitted metadata,
+  tampering, malformed payloads, mismatched IDs, and separate token purposes.
+  Typecheck and scoped Biome passed.
+- Next after review: propose endpoint integration, then the edit UI.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.

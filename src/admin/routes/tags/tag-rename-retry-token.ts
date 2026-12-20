@@ -1,4 +1,5 @@
-import { P } from "ts-pattern";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { isMatching, P } from "ts-pattern";
 import { CloudcastKeyPattern } from "../../../mixcloud/cloudcast.js";
 import { isDatabaseId } from "../../../utils/index.js";
 import {
@@ -27,26 +28,68 @@ const RetryStatePattern = {
 } as const;
 export type TagRenameRetryState = P.infer<typeof RetryStatePattern>;
 
+const signature = (body: string, secret: string) =>
+	createHmac("sha256", secret)
+		.update("archive:tag-rename-retry:v1:")
+		.update(body)
+		.digest("base64url");
+
 /** Signs editor-bound successes for the old tag identity and proposed edit.
  * The route supplies the validated edit; tokens expire after 15 minutes.
  */
-export const signTagRenameRetry = (_params: {
+export const signTagRenameRetry = ({
+	state,
+	secret,
+}: {
 	state: Omit<TagRenameRetryState, "expiresAt">;
 	secret: string;
 }): string => {
 	// STEP 1: Add expiry to the editor, old tag identity, proposed edit, and confirmed Show links.
+	const payload: TagRenameRetryState = {
+		...state,
+		expiresAt: Date.now() + 15 * 60_000,
+	};
 	// STEP 2: Sign the serialized payload using the rename-specific token purpose.
-	throw new Error("Tag rename retry signing is not implemented");
+	const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+	return `${body}.${signature(body, secret)}`;
 };
 
 /** Verifies the signature and payload shape without trusting browser-supplied successes.
  * The route checks owner, expiry, current tag identity, and the normalized proposed edit before reuse.
  */
-export const readTagRenameRetry = (_params: {
+export const readTagRenameRetry = ({
+	token,
+	secret,
+}: {
 	token: string;
 	secret: string;
 }): TagRenameRetryState | undefined => {
 	// STEP 1: Verify the token signature using the rename-specific token purpose.
+	const [body, mac, extra] = token.split(".", 3);
+	if (!body || !mac || extra !== undefined) {
+		return undefined;
+	}
+	const expected = Buffer.from(signature(body, secret));
+	const received = Buffer.from(mac);
+	if (
+		received.length !== expected.length ||
+		!timingSafeEqual(received, expected)
+	) {
+		return undefined;
+	}
 	// STEP 2: Parse and validate the payload before returning retry state.
-	throw new Error("Tag rename retry reading is not implemented");
+	try {
+		const payload: unknown = JSON.parse(
+			Buffer.from(body, "base64url").toString("utf8"),
+		);
+		if (
+			!isMatching(RetryStatePattern, payload) ||
+			payload.edit.id !== payload.tag.id
+		) {
+			return undefined;
+		}
+		return payload;
+	} catch {
+		return undefined;
+	}
 };
