@@ -243,6 +243,11 @@ resetting metadata edits or drafts. Failed saves retain values; successful saves
 close directly and refresh Shows, DJs, and tags. Show upload control IDs remain
 stable, while edit controls use the `edit-show` prefix.
 
+Preview Mixcloud changes renders proposed tags as wrapping chips using archive
+tag colors when available. Title comparisons ignore first-letter case because
+Mixcloud can capitalize that letter; displayed and submitted titles retain their
+original case.
+
 ### Tracklist editing
 
 Show upload, edit, and uploaded-show review display the `tracklist` label beside

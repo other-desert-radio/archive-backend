@@ -13,8 +13,10 @@ import {
 	retryShowMixcloudEdit,
 } from "../../../../loaders/modify-show.js";
 import type { ShowsAdminRow } from "../../../../loaders/shows.js";
+import type { TagsAdminRow } from "../../../../loaders/tags.js";
 import checkboxStyles from "../../../shared/modal/checkbox.module.css";
 import { FormModal, LabeledFormControl } from "../../../shared/modal/index.js";
+import { Tag, TagsContainer } from "../../../shared/resource-views/index.js";
 import { formatTracklistEntry } from "../../tracklist-editor-modal/tracklist-utils.js";
 import { TracklistPreview } from "../../tracklist-preview/index.js";
 import styles from "./mixcloud-edit-preview.module.css";
@@ -28,6 +30,7 @@ export type ShowMixcloudPreview = {
 type Props = ShowMixcloudPreview & {
 	show: ShowsAdminRow;
 	openingTags: string[];
+	tagOptions: TagsAdminRow[];
 	onBack: () => void;
 	onSaveArchive: () => Promise<void>;
 	onSaved: () => void;
@@ -39,6 +42,10 @@ const sameTags = (left: string[], right: string[]) => {
 	const other = new Set(right.map((tag) => tag.toLowerCase()));
 	return names.size === other.size && [...names].every((tag) => other.has(tag));
 };
+
+// mixcloud sometimes returns the title with a first capitol letter...
+const normalizeTitle = (title: string) =>
+	title.charAt(0).toLowerCase() + title.slice(1);
 
 const sameTracklist = (
 	left: ShowTracklistEntry[],
@@ -83,6 +90,7 @@ export const MixcloudEditPreview = ({
 	generatedTitle,
 	show,
 	openingTags,
+	tagOptions,
 	onBack,
 	onSaveArchive,
 	onSaved,
@@ -90,7 +98,8 @@ export const MixcloudEditPreview = ({
 }: Props) => {
 	// Mixcloud has its own public title, so keep the alias separate from the archive draft.
 	const proposedTitle = generatedTitle || remote.alias;
-	const showTitleFields = proposedTitle.trim() !== remote.alias;
+	const showTitleFields =
+		normalizeTitle(proposedTitle.trim()) !== normalizeTitle(remote.alias);
 	const [alias, setAlias] = useState(proposedTitle);
 	const [observed, setObserved] = useState<MixcloudObservedFields>({
 		title: remote.alias,
@@ -127,7 +136,8 @@ export const MixcloudEditPreview = ({
 		(observed.tracklist === undefined ||
 			!sameTracklist(tracklist, observed.tracklist));
 	const changes = {
-		...(showTitleFields && alias.trim() !== observed.title
+		...(showTitleFields &&
+		normalizeTitle(alias.trim()) !== normalizeTitle(observed.title)
 			? { title: alias.trim() }
 			: {}),
 		...(descriptionChanged ? { description: true as const } : {}),
@@ -334,7 +344,20 @@ export const MixcloudEditPreview = ({
 					aria-labelledby="mixcloud-preview-tags"
 				>
 					<h3 id="mixcloud-preview-tags">Tags</h3>
-					<p>{tags.length === 0 ? "Remove all tags" : tags.join(", ")}</p>
+					{tags.length === 0 ? (
+						<p>Remove all tags</p>
+					) : (
+						<TagsContainer label="Proposed Mixcloud tags">
+							{tags.map((title) => {
+								const tag = tagOptions.find((tag) => tag.title === title);
+								return (
+									<Tag key={title} {...(tag ? { color: tag.color } : {})}>
+										{title}
+									</Tag>
+								);
+							})}
+						</TagsContainer>
+					)}
 					{tags.length > 5 && (
 						<p>
 							These tags will be saved in the archive only. Mixcloud accepts up

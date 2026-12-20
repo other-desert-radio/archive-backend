@@ -168,6 +168,7 @@ export const EditShowModal = ({
 					{...preview}
 					show={reviewed?.show ?? show}
 					openingTags={reviewed?.tags ?? openingTags}
+					tagOptions={tags}
 					onBack={() => {
 						setPreview(undefined);
 						requestAnimationFrame(() => previewOpener.current?.focus());
