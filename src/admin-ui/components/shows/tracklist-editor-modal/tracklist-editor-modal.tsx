@@ -7,7 +7,10 @@ import {
 } from "../../shared/modal/index.js";
 import { SegmentedPicker } from "../../shared/resource-views/index.js";
 import styles from "./tracklist-editor-modal.module.css";
-import { type TracklistParser, tracklistParsers } from "./tracklist-parser.js";
+import {
+	defaultTracklistParser,
+	tracklistParsers,
+} from "./tracklist-parser.js";
 import { formatTrackTime, parseTrackTime } from "./tracklist-utils.js";
 
 type DraftRow = {
@@ -31,7 +34,7 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 	);
 	const [confirmAutomatic, setConfirmAutomatic] = useState(false);
 	const [source, setSource] = useState("");
-	const [parser, setParser] = useState<TracklistParser>(tracklistParsers[0]);
+	const [parser, setParser] = useState(defaultTracklistParser);
 	const [opening] = useState<DraftRow[]>(() =>
 		entries.length === 0
 			? [{ id: 0, type: "song", artist: "", title: "", time: "" }]

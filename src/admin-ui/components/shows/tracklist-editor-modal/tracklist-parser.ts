@@ -6,12 +6,14 @@ export type TracklistParser = {
 	hasTimestamps: boolean;
 };
 
+export const defaultTracklistParser: TracklistParser = {
+	title: "Song - Artist",
+	expression: /^(?<song>.+?)\s+-\s+(?<artist>.+)$/,
+	hasTimestamps: false,
+};
+
 export const tracklistParsers: TracklistParser[] = [
-	{
-		title: "Song - Artist",
-		expression: /^(?<song>.+?)\s+-\s+(?<artist>.+)$/,
-		hasTimestamps: false,
-	},
+	defaultTracklistParser,
 	{
 		title: "Artist - Song",
 		expression: /^(?<artist>.+?)\s+-\s+(?<song>.+)$/,
