@@ -133,6 +133,63 @@ for (const [field, value] of [
 		await expect(page.locator(`#edit-tag-${field}`)).toHaveValue(next);
 	});
 }
+for (const count of [0, 1, 3]) {
+	test(`shows ${count} impacted shows inline in the edit subtitle`, async ({
+		page,
+		tag,
+	}) => {
+		await page.route(`**/api/admin/tags/${tag.id}/delete-impact`, (route) =>
+			route.fulfill({
+				json: {
+					tag,
+					shows: Array.from({ length: count }, (_, id) => ({
+						id,
+						title: `Show ${id}`,
+					})),
+					djs: [],
+				},
+			}),
+		);
+		const form = await open(page, tag.id);
+		await expect(
+			form.getByText(
+				`Renaming here will attempt to rename on mixcloud as well. ${count} ${count === 1 ? "show" : "shows"} will be impacted.`,
+				{ exact: true },
+			),
+		).toBeVisible();
+	});
+}
+
+test("shows impact loading and failure feedback and retries on reopening", async ({
+	page,
+	tag,
+}) => {
+	let fail: (() => void) | undefined;
+	await page.route(
+		`**/api/admin/tags/${tag.id}/delete-impact`,
+		async (route) => {
+			await new Promise<void>((resolve) => {
+				fail = resolve;
+			});
+			await route.fulfill({
+				status: 500,
+				json: { error: "Internal Server Error" },
+			});
+		},
+	);
+	const form = await open(page, tag.id);
+	await expect(form.getByText(/Loading show impact…/)).toBeVisible();
+	await expect.poll(() => Boolean(fail)).toBe(true);
+	fail?.();
+	await expect(
+		form.getByText(/Show impact unavailable\. Reopen to retry\./),
+	).toBeVisible();
+	await form.getByRole("button", { name: "Cancel", exact: true }).click();
+	await page.unroute(`**/api/admin/tags/${tag.id}/delete-impact`);
+	await open(page, tag.id);
+	await expect(form.getByText(/0 shows will be impacted\./)).toBeVisible();
+});
+
 test("previews valid colors, disables reverted saves, and clears metadata", async ({
 	page,
 	request,

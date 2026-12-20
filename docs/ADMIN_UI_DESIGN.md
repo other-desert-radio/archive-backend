@@ -791,6 +791,13 @@ inside the panel. Ordinary Show create/edit forms keep empty DJ fields neutral.
 
 ### Tags grid and inline color editing
 
+Edit Tag shows the gray subtitle “Renaming here will attempt to rename on
+mixcloud as well.” beneath its heading, followed inline by “X shows will be
+impacted.” The count loads from the tag impact endpoint when opened and includes
+all assigned archive Shows. Loading and unavailable feedback replace the count
+until it is known; reopening retries failed reads. This advisory count does not
+block editing or saving and wraps on phones.
+
 Tags uses the same ResourceGrid/card renderer and saved table/grid preference as
 Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,
 constrained to the available width; existing resource grid defaults remain

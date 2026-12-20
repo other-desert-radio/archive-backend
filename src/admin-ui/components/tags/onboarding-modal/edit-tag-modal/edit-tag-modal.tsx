@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ModifyTagApiRequest } from "../../../../../admin/routes/tags/index.js";
 import type { TagRenameResult } from "../../../../loaders/modify-tag.js";
+import { loadTagDeleteImpact } from "../../../../loaders/remove-tag.js";
 import type { TagsAdminRow } from "../../../../loaders/tags.js";
 import {
 	FormModal,
@@ -25,6 +26,27 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 		mixcloud_url: tag.mixcloud_url ?? "",
 	});
 	const [fields, setFields] = useState(baseline.current);
+	const [showImpact, setShowImpact] = useState("Loading show impact…");
+	useEffect(() => {
+		let active = true;
+		setShowImpact("Loading show impact…");
+		loadTagDeleteImpact(tag.id)
+			.then(({ shows }) => {
+				if (active) {
+					setShowImpact(
+						`${shows.length} ${shows.length === 1 ? "show" : "shows"} will be impacted.`,
+					);
+				}
+			})
+			.catch(() => {
+				if (active) {
+					setShowImpact("Show impact unavailable. Reopen to retry.");
+				}
+			});
+		return () => {
+			active = false;
+		};
+	}, [tag.id]);
 	const [followup, setFollowup] = useState<{
 		request: ReturnType<typeof buildModifyTagRequest>;
 		result: Extract<TagRenameResult, { status: "needs_attention" }>;
@@ -88,6 +110,7 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 				isOpen
 				isCovered={followup !== undefined}
 				title="Edit Tag"
+				subtitle={`Renaming here will attempt to rename on mixcloud as well. ${showImpact}`}
 				onClose={onClose}
 				onSubmit={async () => {
 					// STEP 1: Capture the validated edit that retry and Rename anyway will reuse.
