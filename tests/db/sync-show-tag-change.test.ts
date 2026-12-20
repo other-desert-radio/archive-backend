@@ -4,7 +4,7 @@ import path from "node:path";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 import { Pool } from "pg";
-import { syncShowTagDeletion } from "../../src/admin/routes/tags/sync-show-tag-deletion.js";
+import { syncShowTagChange } from "../../src/admin/routes/tags/sync-show-tag-change.js";
 import type { Database } from "../../src/db/types.js";
 import type {
 	MixcloudCloudcastDetails,
@@ -100,14 +100,19 @@ test.skipIf(!databaseUrl)(
 				if (accept) remoteTags = [other];
 				return { success: true, key, providerStatus: 200 };
 			});
+			const warn = mock(() => {});
 			const run = (cloudcastKey = key) =>
-				syncShowTagDeletion({
+				syncShowTagChange({
 					database,
+					logger: { warn },
 					client: { getCloudcast, editCloudcast },
 					token: "test-token",
 					showId,
 					cloudcastKey,
-					tag: { title: "House", mixcloud_key: target.key },
+					change: {
+						operation: "delete",
+						tag: { title: "House", mixcloud_key: target.key },
+					},
 				});
 			expect(await run()).toEqual({ status: "stale" });
 			expect(getCloudcast).not.toHaveBeenCalled();
@@ -130,6 +135,7 @@ test.skipIf(!databaseUrl)(
 					.where("id", "=", importId)
 					.executeTakeFirstOrThrow();
 			expect(await run("/odr/changed/")).toEqual({ status: "stale" });
+			expect(warn).not.toHaveBeenCalled();
 			await database
 				.insertInto("mixcloud_import")
 				.values({
@@ -139,6 +145,10 @@ test.skipIf(!databaseUrl)(
 				})
 				.execute();
 			expect(await run()).toEqual({ status: "stale" });
+			expect(warn).toHaveBeenCalledWith(
+				{ showId, cloudcastKey: key, operation: "delete" },
+				expect.stringContaining("ambiguous Mixcloud imports"),
+			);
 			expect(getCloudcast).not.toHaveBeenCalled();
 			await database
 				.deleteFrom("mixcloud_import")

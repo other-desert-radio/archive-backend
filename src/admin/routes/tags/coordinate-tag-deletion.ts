@@ -5,9 +5,9 @@ import { isDatabaseId } from "../../../utils/index.js";
 import type { TypedDatabase } from "../types.js";
 import { loadTagDeleteImpact } from "./delete-impact.js";
 import {
-	type SyncShowTagDeletionParams,
-	syncShowTagDeletion,
-} from "./sync-show-tag-deletion.js";
+	type SyncShowTagChangeParams,
+	syncShowTagChange,
+} from "./sync-show-tag-change.js";
 import type { TagDeleteImpact } from "./types.js";
 
 export type ConfirmedTagDeletionTarget = {
@@ -31,7 +31,7 @@ export type TagDeletionFailure = {
 
 export type CoordinateTagDeletionParams = {
 	database: TypedDatabase;
-	client?: SyncShowTagDeletionParams["client"] | undefined;
+	client?: SyncShowTagChangeParams["client"] | undefined;
 	token?: string | undefined;
 	logger: FastifyBaseLogger;
 	tagId: number;
@@ -185,17 +185,21 @@ export const coordinateTagDeletion = async ({
 				{ tagId, showId: show.id },
 				`[Tag Deletion] Show sync started -- tag: ${tagId}, Show: ${show.id}`,
 			);
-			const result = await syncShowTagDeletion({
+			const result = await syncShowTagChange({
 				database,
+				logger,
 				client,
 				token,
 				showId: show.id,
 				cloudcastKey,
-				tag: {
-					title: tag.title,
-					...(tag.mixcloud_key === null
-						? {}
-						: { mixcloud_key: tag.mixcloud_key }),
+				change: {
+					operation: "delete",
+					tag: {
+						title: tag.title,
+						...(tag.mixcloud_key === null
+							? {}
+							: { mixcloud_key: tag.mixcloud_key }),
+					},
 				},
 			});
 			if (isMatching({ status: "confirmed" }, result)) {
