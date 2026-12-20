@@ -9,6 +9,8 @@ const payload = {
 	mixcloud_key: "",
 	mixcloud_url: "",
 };
+// Parser implementation checkpoint: cover saved/partial responses, malformed payloads,
+// rate-limit timing, and actionable HTTP errors before connecting the edit modal.
 describe("modifyTag loader", () => {
 	test("sends only the keyed review request", async () => {
 		const review = { edit_type: "review" as const, id: 1, reviewed: false };

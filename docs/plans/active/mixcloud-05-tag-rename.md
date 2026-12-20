@@ -12,9 +12,8 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. API implementation is complete; UI structure is the next
-  checkpoint. Renames now sync through the API; UI recovery controls are
-  pending.
+  between stages. API implementation is complete; UI response-parser scaffolding
+  is ready for review. Renames sync through the API; UI recovery is pending.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -79,9 +78,13 @@ whose remote list already contains the new name.
   All checks above passed with the project's pinned Bun 1.4.2 in the cached
   integration Docker image. Auth code is unchanged. Provider calls were
   simulated.
-- Next: propose the UI structure, then scaffold and implement recovery controls
-  and complete mandatory browser acceptance. User review of the API checkpoint
-  is still outstanding.
+- UI parser scaffold adds `TagRenameResult` (saved tag or needs-attention
+  details with retryAt) and `readTagRenameResponse` with numbered STEP comments.
+  The parser explicitly throws and has no live callers; the existing loader
+  stays intact. Test coverage is outlined without tests of the stub.
+- Next after scaffold review: implement and verify parsing, then propose the
+  recovery UI structure and complete mandatory browser acceptance. User review
+  of the completed API checkpoint remains outstanding.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.
