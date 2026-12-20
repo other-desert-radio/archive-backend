@@ -35,9 +35,6 @@ test("edits mixed tracklists as a local draft, retries failed saves and persists
 	await expect(editor).toBeVisible();
 	await expect(editor).toBeFocused();
 	await expect(
-		editor.getByRole("group", { name: "Tracklist row 1", exact: true }),
-	).toBeVisible();
-	await expect(
 		editor.getByRole("button", { name: "Save", exact: true }),
 	).toBeVisible();
 	await expect(
@@ -52,8 +49,9 @@ test("edits mixed tracklists as a local draft, retries failed saves and persists
 	).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect(
-		editor.getByRole("button", { name: "Close", exact: true }),
+		editor.getByRole("button", { name: "Automatic", exact: true }),
 	).toBeFocused();
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
 	await expect(parent).toBeHidden();
 	const first = editor.getByRole("group", {
 		name: "Tracklist row 1",
@@ -170,6 +168,9 @@ test("editor and parent discard are independent; deleting all entries clears the
 		exact: true,
 	});
 	await open();
+	await expect(
+		editor.getByRole("button", { name: "Manual", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
 	await editor.getByLabel("chapter", { exact: true }).fill("Discard this");
 	await page.keyboard.press("Escape");
 	const discard = page.getByRole("alertdialog");
@@ -306,7 +307,7 @@ for (const width of [1280, 390, 320]) {
 	});
 }
 
-test("untouched initial tracklist row closes cleanly and reopening starts with one row", async ({
+test("empty tracklists start in Automatic, preserve Manual until discard, and reopen cleanly", async ({
 	page,
 	show,
 }) => {
@@ -322,7 +323,7 @@ test("untouched initial tracklist row closes cleanly and reopening starts with o
 	});
 	await expect(
 		editor.getByRole("group", { name: /^Tracklist row / }),
-	).toHaveCount(1);
+	).toHaveCount(0);
 	await editor.getByRole("button", { name: "Cancel", exact: true }).click();
 	await expect(page.getByRole("alertdialog")).toBeHidden();
 	await expect(
@@ -331,7 +332,38 @@ test("untouched initial tracklist row closes cleanly and reopening starts with o
 	await opener.click();
 	await expect(
 		editor.getByRole("group", { name: /^Tracklist row / }),
-	).toHaveCount(1);
+	).toHaveCount(0);
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	await expect(page.getByRole("alertdialog")).toBeHidden();
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
+	await editor
+		.getByRole("textbox", { name: "song", exact: true })
+		.fill("Draft");
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	const confirm = page.getByRole("alertdialog");
+	await expect(confirm).toContainText(
+		"pasted tracklist is the source of truth",
+	);
+	await expect(
+		confirm.getByRole("button", { name: "Keep editing" }),
+	).toBeFocused();
+	await confirm.getByRole("button", { name: "Keep editing" }).click();
+	await expect(
+		editor.getByRole("textbox", { name: "song", exact: true }),
+	).toHaveValue("Draft");
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	await confirm.getByRole("button", { name: "Discard changes" }).click();
+	await expect(
+		editor.getByRole("button", { name: "Automatic", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(
+		editor.getByRole("group", { name: /^Tracklist row / }),
+	).toHaveCount(0);
+	await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(confirm).toBeHidden();
+	await opener.click();
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
 	await editor
 		.getByRole("textbox", { name: "song", exact: true })
 		.fill("Draft");

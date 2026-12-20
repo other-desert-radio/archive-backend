@@ -156,3 +156,17 @@
 .row[data-continuation="true"] .remove {
 	margin-top: 0;
 }
+
+.mode button {
+	min-width: 0;
+	padding: 6px 12px;
+	font: inherit;
+	color: #000;
+	border-color: #000;
+}
+@media (max-width: 450px) {
+	.mode button {
+		padding: 6px;
+		font-size: 12px;
+	}
+}
