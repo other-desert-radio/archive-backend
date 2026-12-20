@@ -525,16 +525,34 @@ for (const width of [1280, 390, 320]) {
 					return {
 						width: canvas.width,
 						height: canvas.height,
-						center: Array.from(ctx.getImageData(200, 200, 1, 1).data),
-						corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+						centerAlpha: ctx.getImageData(200, 200, 1, 1).data[3],
+						cornerAlpha: ctx.getImageData(0, 0, 1, 1).data[3],
 					};
 				}),
 		).toEqual({
 			width: 400,
 			height: 400,
-			center: [0, 0, 0, 255],
-			corner: [255, 255, 255, 255],
+			centerAlpha: 255,
+			cornerAlpha: 255,
 		});
+		await expect(generator.getByRole("alert")).toHaveCount(0);
+		await generator.locator("canvas").evaluate((canvas) => {
+			canvas.dataset.previous = "true";
+		});
+		const regenerate = generator.getByRole("button", {
+			name: "Regenerate",
+			exact: true,
+		});
+		await expect(regenerate).toHaveCSS("border-radius", "0px");
+		await regenerate.click();
+		await expect(generator.locator("canvas")).toHaveCount(1);
+		await expect(generator.locator("canvas")).not.toHaveAttribute(
+			"data-previous",
+		);
+		await expect(
+			generator.getByRole("button", { name: "Save", exact: true }),
+		).toBeEnabled();
+		await expect(generator.getByRole("alert")).toHaveCount(0);
 		await page.screenshot({ path: `/tmp/dj-generator-${width}.png` });
 		await page.keyboard.press("Escape");
 		await expect(generator).toBeHidden();
@@ -594,4 +612,30 @@ test("DJ generator retries failed automatic saves without losing the draft", asy
 	await expect(generator).toBeHidden();
 	await expect(form).toBeHidden();
 	expect(calls).toBe(2);
+});
+
+test("DJ generator render errors span the form width", async ({ page }) => {
+	await page.route("**/assets/app-*.js", (route) =>
+		route.fulfill({
+			contentType: "application/javascript",
+			body: "export default class { constructor(sketch) { const p = { noLoop() {} }; sketch(p); p.setup(); p.draw(); } remove() {} }",
+		}),
+	);
+	await page.goto("/#djs");
+	await page.getByRole("button", { name: "+ DJ", exact: true }).click();
+	await page
+		.getByRole("button", { name: "generate image", exact: true })
+		.click();
+	const generator = page.getByRole("dialog", {
+		name: "Generate DJ image",
+		exact: true,
+	});
+	const error = generator.getByRole("alert");
+	await expect(error).toBeVisible();
+	await expect(
+		generator.getByRole("button", { name: "Save", exact: true }),
+	).toBeDisabled();
+	const errorBounds = await error.boundingBox();
+	const formBounds = await generator.locator("fieldset").boundingBox();
+	expect(errorBounds?.width).toBe(formBounds?.width);
 });

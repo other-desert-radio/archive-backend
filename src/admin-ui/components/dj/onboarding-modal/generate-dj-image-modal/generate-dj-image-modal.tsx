@@ -11,9 +11,13 @@ type Props = {
 
 export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 	const container = useRef<HTMLDivElement>(null);
+	const [generation, setGeneration] = useState(0);
 	const [ready, setReady] = useState(false);
 	const [error, setError] = useState<string>();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Regenerate intentionally recreates the p5 instance.
 	useEffect(() => {
+		setReady(false);
+		setError(undefined);
 		let disposed = false;
 		let remove: (() => void) | undefined;
 		const start = async () => {
@@ -26,7 +30,8 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 					const draw = p.draw;
 					p.setup = () => {
 						try {
-							setup();
+							setup?.();
+							p.noLoop();
 						} catch {
 							if (!disposed)
 								setError("Image could not be rendered. Close and try again.");
@@ -34,7 +39,7 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 					};
 					p.draw = () => {
 						try {
-							draw();
+							draw?.();
 							container.current
 								?.querySelector("canvas")
 								?.removeAttribute("style");
@@ -58,7 +63,7 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 			disposed = true;
 			remove?.();
 		};
-	}, []);
+	}, [generation]);
 	const save = async () => {
 		const canvas = container.current?.querySelector("canvas");
 		if (!canvas) throw new Error("Image is not ready.");
@@ -94,14 +99,31 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 			submittingLabel="Saving…"
 			cancelLabel="Cancel"
 		>
+			<div className={styles.controls}>
+				<button
+					type="button"
+					className={styles.regenerate}
+					onClick={() => setGeneration((current) => current + 1)}
+				>
+					Regenerate
+				</button>
+			</div>
 			<div
 				className={styles.preview}
 				ref={container}
 				role="img"
-				aria-label="White square with a centered black rectangle"
+				aria-label="Generated DJ artwork"
 			/>
-			{!ready && !error && <p role="status">Loading generator…</p>}
-			{error && <p role="alert">{error}</p>}
+			{!ready && !error && (
+				<p className={styles.message} role="status">
+					Loading generator…
+				</p>
+			)}
+			{error && (
+				<p className={styles.message} role="alert">
+					{error}
+				</p>
+			)}
 		</FormModal>
 	);
 };

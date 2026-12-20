@@ -1104,7 +1104,8 @@ existing image follows the same rule. Cancel preserves the draft and previous
 image selection. Failed saves retain the generator for retry. The underlying
 form stays inert while the generator is open.
 
-The placeholder is a static 400 × 400 white square with a centered black 200 ×
-100 rectangle. It exports WebP through the ordinary DJ upload flow without
-cropping. p5 loads only when opened; closing disposes the sketch. Existing
-image-less records are unchanged until saved through the admin forms.
+The sketch lives in its own module and supports setup-only artwork. It produces
+400 × 400 images; the preview shrinks to fit the modal. WebP exports use the
+ordinary DJ upload flow without cropping. p5 loads only when opened; closing or
+regenerating disposes the previous sketch. Existing image-less records are
+unchanged until saved through the admin forms.

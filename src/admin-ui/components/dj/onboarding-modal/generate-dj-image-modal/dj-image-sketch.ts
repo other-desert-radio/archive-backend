@@ -26,12 +26,15 @@ export const djImageSketch = (p: P5) => {
 		p.loadPixels();
 
 		for (let i = 0; i < p.pixels.length; i += 4) {
-			let grain = p.random(-25, 25);
+			const grain = p.random(-25, 25);
+			const red = p.pixels[i];
+			const green = p.pixels[i + 1];
+			const blue = p.pixels[i + 2];
 
-			if (p.pixels[i]) {
-				p.pixels[i] += grain;
-				p.pixels[i + 1] += grain;
-				p.pixels[i + 2] += grain;
+			if (red !== undefined && green !== undefined && blue !== undefined) {
+				p.pixels[i] = red + grain;
+				p.pixels[i + 1] = green + grain;
+				p.pixels[i + 2] = blue + grain;
 			}
 		}
 
