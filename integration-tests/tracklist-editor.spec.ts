@@ -370,3 +370,68 @@ test("empty tracklists start in Automatic, preserve Manual until discard, and re
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("alertdialog")).toBeVisible();
 });
+
+for (const width of [1280, 390, 320]) {
+	test(`paste controls retain source and format across modes at ${width}px`, async ({
+		page,
+		show,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		const parent = await openShowEditor(page, show.id);
+		await parent
+			.getByRole("button", { name: "Add tracklist", exact: true })
+			.click();
+		const editor = page.getByRole("dialog", {
+			name: "Add tracklist",
+			exact: true,
+		});
+		const source = editor.getByRole("textbox", {
+			name: "Paste tracklist",
+			exact: true,
+		});
+		const format = editor.getByRole("combobox", {
+			name: "Format",
+			exact: true,
+		});
+		await expect(source).toHaveValue("");
+		await expect(format).toHaveValue("Song - Artist");
+		await expect(
+			editor.getByRole("button", { name: "Save", exact: true }),
+		).toBeDisabled();
+		await format.selectOption("Artist - Song");
+		await source.fill("JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003");
+		await editor.getByRole("button", { name: "Manual", exact: true }).click();
+		await expect(source).toBeHidden();
+		await editor
+			.getByRole("button", { name: "Automatic", exact: true })
+			.click();
+		await expect(source).toHaveValue(
+			"JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003",
+		);
+		await expect(format).toHaveValue("Artist - Song");
+		await expect(source).toBeInViewport();
+		await expect(format).toBeInViewport();
+		await expect(
+			editor.getByRole("button", { name: "Cancel", exact: true }),
+		).toBeInViewport();
+		expect(
+			await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+		).toBe(true);
+		await page.evaluate(() => document.fonts.ready);
+		await page.screenshot({ path: `/tmp/tracklist-paste-${width}.png` });
+		await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+		const discard = page.getByRole("alertdialog");
+		await expect(discard).toBeVisible();
+		await discard.getByRole("button", { name: "Keep editing" }).click();
+		await expect(source).toHaveValue(
+			"JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003",
+		);
+		await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+		await discard.getByRole("button", { name: "Discard changes" }).click();
+		await parent
+			.getByRole("button", { name: "Add tracklist", exact: true })
+			.click();
+		await expect(source).toHaveValue("");
+		await expect(format).toHaveValue("Song - Artist");
+	});
+}

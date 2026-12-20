@@ -7,6 +7,7 @@ import {
 } from "../../shared/modal/index.js";
 import { SegmentedPicker } from "../../shared/resource-views/index.js";
 import styles from "./tracklist-editor-modal.module.css";
+import { type TracklistParser, tracklistParsers } from "./tracklist-parser.js";
 import { formatTrackTime, parseTrackTime } from "./tracklist-utils.js";
 
 type DraftRow = {
@@ -29,6 +30,8 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 		entries.length === 0 ? "automatic" : "manual",
 	);
 	const [confirmAutomatic, setConfirmAutomatic] = useState(false);
+	const [source, setSource] = useState("");
+	const [parser, setParser] = useState<TracklistParser>(tracklistParsers[0]);
 	const [opening] = useState<DraftRow[]>(() =>
 		entries.length === 0
 			? [{ id: 0, type: "song", artist: "", title: "", time: "" }]
@@ -123,6 +126,7 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 				submitLabel="Save"
 				cancelLabel="Cancel"
 				hasUnsavedChanges={
+					source !== "" ||
 					JSON.stringify(values(rows)) !== JSON.stringify(values(opening))
 				}
 				onSubmit={async () => {
@@ -153,6 +157,37 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 					onSave(result);
 				}}
 			>
+				{mode === "automatic" && (
+					<div className={styles.paste}>
+						<div className={styles.pasteHeader}>
+							<label htmlFor={`${prefix}-source`}>Paste tracklist</label>
+							<div className={styles.format}>
+								<label htmlFor={`${prefix}-format`}>Format</label>
+								<select
+									id={`${prefix}-format`}
+									className={styles.select}
+									value={parser.title}
+									onChange={(event) => {
+										const selected = tracklistParsers.find(
+											(item) => item.title === event.target.value,
+										);
+										if (selected) setParser(selected);
+									}}
+								>
+									{tracklistParsers.map((item) => (
+										<option key={item.title}>{item.title}</option>
+									))}
+								</select>
+							</div>
+						</div>
+						<textarea
+							id={`${prefix}-source`}
+							value={source}
+							onChange={(event) => setSource(event.target.value)}
+							spellCheck={false}
+						/>
+					</div>
+				)}
 				{mode === "manual" && (
 					<div className={styles.editor}>
 						<div className={styles.tracks}>

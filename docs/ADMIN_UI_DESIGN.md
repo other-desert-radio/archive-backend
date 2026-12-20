@@ -268,28 +268,30 @@ Cancel outside the scrolling list. It uses numbered song/chapter rows, removal,
 and left-aligned, borderless + Add track (appending a song), centered when the
 list is empty. The header contains an Automatic/Manual segmented picker. Empty
 tracklists open in Automatic; existing tracklists open in Manual. Save and
-Cancel remain outside both panes. Automatic is currently a blank intake pane
-with Save disabled; paste controls and parsing are planned in the next chunks.
-Manual retains one blank song row for new lists. The untouched row is not an
-unsaved change; actions remain available if all rows are removed. Returning to
-Automatic warns only when manual content would be lost, using Keep editing and
-Discard changes. Discard returns to the empty Automatic pane; Keep editing
-preserves the Manual draft. Row removal uses the shared Close visual treatment:
-a square gray hover background and a thicker cross. Type changes clear text
-while preserving time. Column labels appear on the first row and whenever the
-entry type changes; consecutive rows of the same type keep accessible labels
-without repeating them visually. Matching rows have a 4px vertical gap; type
-changes retain a 20px gap. Row numbers align vertically with the first input,
-and the remove column sits near the container’s right edge. Song artist/title
-and chapter title must be nonblank. Timestamps accept m:ss or h:mm:ss, with an
-“optional” placeholder in empty fields and `m:ss or h:mm:ss` guidance above the
-rows. Blank means unknown; 0:00 is the start. Known times need not increase or
-fit within Show duration. Rows retain their order; no reordering controls are
-provided. All rows may be removed. Save trims text and returns the draft to Edit
-Show; only the parent Save persists it. Both dialogs use the existing
-dirty-discard behavior, with the parent inert while covered and focus restored
-to the tracklist action on return. Rows stack on phones, and the modal remains
-scrollable by keyboard.
+Cancel remain outside both panes. Automatic shows a Paste tracklist textarea
+with a trailing Format select, defaulting to Song - Artist and also offering
+Artist - Song. Source text and format are retained across mode switches. Pasted
+text counts as an unsaved change. Automatic Save remains disabled until parsed
+row integration is complete. Manual retains one blank song row for new lists.
+The untouched row is not an unsaved change; actions remain available if all rows
+are removed. Returning to Automatic warns only when manual content would be
+lost, using Keep editing and Discard changes. Discard returns to the Automatic
+pane, retaining its source text and format; Keep editing preserves the Manual
+draft. Row removal uses the shared Close visual treatment: a square gray hover
+background and a thicker cross. Type changes clear text while preserving time.
+Column labels appear on the first row and whenever the entry type changes;
+consecutive rows of the same type keep accessible labels without repeating them
+visually. Matching rows have a 4px vertical gap; type changes retain a 20px gap.
+Row numbers align vertically with the first input, and the remove column sits
+near the container’s right edge. Song artist/title and chapter title must be
+nonblank. Timestamps accept m:ss or h:mm:ss, with an “optional” placeholder in
+empty fields and `m:ss or h:mm:ss` guidance above the rows. Blank means unknown;
+0:00 is the start. Known times need not increase or fit within Show duration.
+Rows retain their order; no reordering controls are provided. All rows may be
+removed. Save trims text and returns the draft to Edit Show; only the parent
+Save persists it. Both dialogs use the existing dirty-discard behavior, with the
+parent inert while covered and focus restored to the tracklist action on return.
+Rows stack on phones, and the modal remains scrollable by keyboard.
 
 ### Optional form navigation and helpers
 

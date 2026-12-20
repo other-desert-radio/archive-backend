@@ -39,13 +39,18 @@
 
 ## Implementation chunks
 
-1. Mode control and shared actions: in progress; verification pending. Automatic
-   is blank until chunk 2. Manual and discard confirmation are functional.
-2. Paste controls and regex helper: pending.
+1. Mode control and shared actions: complete; user reviewed and approved.
+   Verified with 60 browser tests plus desktop/390px/320px visual inspection.
+2. Paste controls and regex helper: complete; user review pending. Added
+   retained source/format controls and a unit-tested pure helper. Verified: 8
+   unit tests, 9 browser tests, typecheck, admin build, lint,
+   desktop/390px/320px screenshots and agent-browser inspection. Docs check
+   still reports four pre-existing links in mixcloud-outbound-edits.md.
+   Rendering parsed rows and enabling Automatic Save belong to chunk 3.
 3. Generated row variants and integrated parsing: pending.
 
 Follow the repository's chunked workflow; review each unit before advancing.
-User review is pending for all chunks.
+User review is complete for chunk 1 only. Stop after each chunk for review.
 
 ## Files
 

@@ -50,7 +50,8 @@
 	display: grid;
 	gap: 4px;
 }
-.type select {
+.type select,
+.select {
 	width: 100%;
 	min-width: 0;
 	min-height: var(--modal-control-height);
@@ -60,6 +61,40 @@
 	font: inherit;
 	color: inherit;
 	background: #fff;
+}
+.paste {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+.pasteHeader {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+.format {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-left: auto;
+	min-width: 0;
+}
+.select {
+	width: auto;
+}
+.paste textarea {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	min-height: 240px;
+	max-height: 50dvh;
+	padding: var(--modal-control-padding);
+	border: 1px solid #000;
+	border-radius: 0;
+	font: inherit;
+	resize: vertical;
 }
 .number,
 .remove {
