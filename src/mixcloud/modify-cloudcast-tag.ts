@@ -4,10 +4,16 @@ import type { MixcloudClient } from "./client.js";
 import type { MixcloudCloudcastDetails } from "./cloudcast.js";
 import type { MixcloudEditResult } from "./edit.js";
 
-export type CloudcastTagChange = {
-	operation: "delete";
-	tag: { title: string; mixcloud_key?: string };
-};
+export type CloudcastTagChange =
+	| {
+			operation: "delete";
+			tag: { title: string; mixcloud_key?: string };
+	  }
+	| {
+			operation: "rename";
+			tag: { title: string; mixcloud_key?: string };
+			new_title: string;
+	  };
 
 export type ModifyCloudcastTagParams = {
 	/** Mixcloud API methods used to read and edit the cloudcast. */
@@ -38,7 +44,12 @@ export const modifyCloudcastTag = async ({
 	cloudcastKey,
 	change,
 }: ModifyCloudcastTagParams): Promise<ModifyCloudcastTagResult> => {
-	// TODO: Add rename when its matching and partial-failure behavior are defined.
+	switch (change.operation) {
+		case "rename":
+			throw new Error("Tag rename is not implemented");
+		case "delete":
+			break;
+	}
 	const before = await client.getCloudcast(cloudcastKey, token);
 	const { tag } = change;
 	const matchesTarget = (remote: MixcloudCloudcastDetails["tags"][number]) => {
