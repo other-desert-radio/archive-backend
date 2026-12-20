@@ -20,31 +20,40 @@ const setup = async (
 		structuredClone(original),
 		{ ...original, id: 2, title: " House " },
 	];
+	const selectFrom = (table: string) => {
+		let id = 0;
+		let operator = "=";
+		const query = {
+			select: () => query,
+			innerJoin: () => query,
+			leftJoin: () => query,
+			distinct: () => query,
+			orderBy: () => query,
+			limit: () => query,
+			where: (_: string, op: string, value: number) => {
+				id = value;
+				operator = op;
+				return query;
+			},
+			forUpdate: () => query,
+			executeTakeFirst: async () =>
+				table === "tags" ? rows.find((row) => row.id === id) : undefined,
+			executeTakeFirstOrThrow: async () => ({ id: 1 }),
+			execute: async () =>
+				(table === "tags" ? rows : []).filter((row) =>
+					operator === "!=" ? row.id !== id : row.id === id,
+				),
+		};
+		return query;
+	};
 	const database = {
+		selectFrom,
 		transaction: () => ({
 			execute: async (callback: (db: never) => Promise<unknown>) => {
 				const snapshot = structuredClone(rows);
 				try {
 					return await callback({
-						selectFrom: () => {
-							let id = 0;
-							let operator = "=";
-							const query = {
-								select: () => query,
-								where: (_: string, op: string, value: number) => {
-									id = value;
-									operator = op;
-									return query;
-								},
-								forUpdate: () => query,
-								executeTakeFirst: async () => rows.find((row) => row.id === id),
-								execute: async () =>
-									rows.filter((row) =>
-										operator === "!=" ? row.id !== id : row.id === id,
-									),
-							};
-							return query;
-						},
+						selectFrom,
 						updateTable: () => {
 							let values: object;
 							let id: number;
@@ -58,6 +67,11 @@ const setup = async (
 									return query;
 								},
 								returningAll: () => query,
+								executeTakeFirstOrThrow: async () => {
+									const row = await query.executeTakeFirst();
+									if (!row) throw new Error("Missing test tag");
+									return row;
+								},
 								executeTakeFirst: async () => {
 									if (deleteBeforeUpdate)
 										rows.splice(

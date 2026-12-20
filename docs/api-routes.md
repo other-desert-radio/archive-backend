@@ -614,8 +614,9 @@ updates the existing row, preserving ID, creation timestamp, and all
 relationships. Success returns `200` with the list endpoint's `TagsJSON` item
 shape; an unknown ID returns `404`, invalid fields or conflicting titles return
 actionable `400` errors, and unexpected failures roll back and return `500`.
-Lifecycle logs omit form values. Matching remains application-level; no global
-uniqueness constraint or migration is added.
+Lifecycle logs omit form values. Migration `0035_unique_tag_titles` also
+enforces case-insensitive title uniqueness in PostgreSQL; this endpoint adds no
+migration.
 
 For `edit_type: "review"`, the request is
 `{ edit_type: "review", id, reviewed: boolean }`. It updates only `reviewed`,
@@ -642,6 +643,52 @@ response, logging, and error behavior, preserving identity, creation timestamp,
 and relationships. For example,
 `{ edit_type: "partial_edit", id: 1, color: "#abcdef" }` changes only color and
 review status. No migration is needed.
+
+### Sync tag renames to Mixcloud
+
+For full and partial metadata edits, a changed normalized title also updates the
+tag lists on existing linked Mixcloud Shows. Linkage comes from
+`mixcloud_import.show_id` and its cloudcast key; a URL-only Show is unlinked.
+The acting editor's Mixcloud connection supplies credentials. Before credential
+or provider access, the endpoint validates the proposed local edit and checks
+title conflicts. Review, color-only, other metadata-only, and normalized no-op
+edits stay local. DJ records and all archive assignments are preserved.
+
+Each Show's current remote tags are read and the matching old tag is replaced,
+using the saved pre-rename Mixcloud tag key when available and otherwise its
+trimmed, case-insensitive name. Unrelated tags are preserved and the new name is
+deduplicated. An absent old tag, including an already-applied rename, succeeds
+without a provider write and is logged. Readback confirms provider changes and
+reconciles eligible tracking snapshots. The archive tag and all submitted
+metadata are saved only after all current linked Shows succeed. The renamed
+identity's key and URL come from the existing cloudcast readback and override
+submitted Mixcloud metadata. Signed retries retain this confirmed identity.
+If synchronized Shows do not confirm one consistent identity, or another archive
+tag already owns its key, the saved key and URL are cleared so future operations
+match by title. Edits with no linked Shows retain the submitted metadata.
+Identity, assignments, links, and title conflicts are rechecked before saving.
+
+Partial failure returns `409 { error, failures, retryToken }`, with safe
+per-Show details matching tag deletion's failure contract. Local fields remain
+unchanged; successful remote changes are already visible and cannot be rolled
+back by cancelling the local edit. Rate limits stop subsequent provider reads
+and writes; remaining Shows are reported as pending.
+
+Retry submits the same metadata request plus `retryToken`. The signed state
+binds the editor, old tag identity, complete proposed edit, and confirmed Show
+links for 15 minutes. The endpoint verifies ownership, expiry, current identity,
+and the normalized edit before reusing successes. Changed or new links still
+need sync. Invalid, expired, mismatched, or stale retries return actionable
+`400` errors; missing tags return `404`. Browser claims of successful Shows are
+never used as retry state.
+
+To finish locally, submit the metadata request with `action: "rename_anyway"`
+and no retry token. It validates and saves the local edit without credential
+storage access or provider reads/writes. Review requests cannot carry either
+sync control; unsupported actions and combined Rename anyway/retry controls
+return `400`. Successful saves retain the existing `200 TagsJSON` response. All
+responses use `Cache-Control: no-store` and inherit the admin/editor session and
+same-origin mutation guards.
 
 ## Tag hard deletion
 

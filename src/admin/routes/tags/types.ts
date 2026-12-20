@@ -2,8 +2,8 @@ import { P } from "ts-pattern";
 import type { TagsJSON } from "../../../json-transformers/index.js";
 import type { ValidateTagsResult } from "../../../utils/validate-tags.js";
 import type { AdminApiReply } from "../types.js";
-import type { TagDeletionFailure } from "./coordinate-tag-deletion.js";
 import type { CreatedTag } from "./tag-service.js";
+import type { TagSyncFailure } from "./tag-sync-types.js";
 
 export const RemoveTagRequestPattern = P.union(
 	{
@@ -21,7 +21,7 @@ export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
 export type RemoveTagResponse = { id: number };
 export type TagDeletionNeedsAttentionResponse = {
 	error: string;
-	failures: TagDeletionFailure[];
+	failures: TagSyncFailure[];
 	retryToken: string;
 };
 export type RemoveTagRoute = {
@@ -106,6 +106,36 @@ export const ModifyTagRequestPattern = P.union(
 );
 export type ModifyTagRequest = P.infer<typeof ModifyTagRequestPattern>;
 
+/** Keep sync controls separate from the metadata stored in retry tokens. */
+export const ModifyTagApiRequestPattern = P.union(
+	P.intersection(
+		P.union(
+			ModifyTagFullEditRequestPattern,
+			ModifyTagPartialEditRequestPattern,
+		),
+		P.union(
+			{
+				action: P.optional(undefined),
+				retryToken: P.optional(P.string.minLength(1)),
+			},
+			{ action: "rename_anyway", retryToken: P.optional(undefined) },
+		),
+	),
+	{
+		...ModifyTagReviewRequestPattern,
+		action: P.optional(undefined),
+		retryToken: P.optional(undefined),
+	},
+);
+export type ModifyTagApiRequest = P.infer<typeof ModifyTagApiRequestPattern>;
+
+/** Failed remote updates leave the archive tag unchanged and return server-signed retry state. */
+export type TagRenameNeedsAttentionResponse = {
+	error: string;
+	failures: TagSyncFailure[];
+	retryToken: string;
+};
+
 /** Existing title validation and Mixcloud key resolution share one endpoint. */
 export const ValidateTagsRequestPattern = P.union(
 	{ tags: P.array(P.string), mixcloud_keys: P.optional(undefined) },
@@ -135,8 +165,8 @@ export type CreateTagsRoute = {
 };
 
 export type ModifyTagRoute = {
-	Body: ModifyTagRequest;
-	Reply: AdminApiReply<TagsJSON>;
+	Body: ModifyTagApiRequest;
+	Reply: AdminApiReply<TagsJSON> & { 409: TagRenameNeedsAttentionResponse };
 };
 
 export type GetTagDeleteImpactRoute = {

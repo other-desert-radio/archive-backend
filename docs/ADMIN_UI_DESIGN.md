@@ -243,6 +243,11 @@ resetting metadata edits or drafts. Failed saves retain values; successful saves
 close directly and refresh Shows, DJs, and tags. Show upload control IDs remain
 stable, while edit controls use the `edit-show` prefix.
 
+Preview Mixcloud changes renders proposed tags as wrapping chips using archive
+tag colors when available. Title comparisons ignore first-letter case because
+Mixcloud can capitalize that letter; displayed and submitted titles retain their
+original case.
+
 ### Tracklist editing
 
 Show upload, edit, and uploaded-show review display the `tracklist` label beside
@@ -468,16 +473,26 @@ beside the color input; no visible preview label is shown. Invalid colors
 replace the chip with guidance. Helper text and the review note have no trailing
 periods. The shared shell's optional action helper explains that saving marks
 the tag reviewed. There is no reviewed checkbox. Dirty comparison uses opening
-values; failed saves retain edits, successful saves close and reload Tags.
-Returning to DJs or Shows reloads their tag dictionary through their normal
-loaders. The Tags toolbar’s “+ tag” action opens onboarding with the same
-metadata fields, native color picker, and live chip. Title and color are
-required; color starts at `#cccccc`. Optional blank metadata is omitted from
-creation requests. New tags are reviewed; existing titles reuse their current
-tag without changing its metadata. Success closes and refreshes Tags, clearing
-the search so the tag can be found. Failed submissions retain values; dirty
-dismissal requires confirmation. Merging remains outside this workflow; the grid
-behavior is described below.
+values; failed saves retain edits, successful local saves close and reload Tags.
+Partial Mixcloud rename failures cover the form with a recovery message dialog,
+keeping the submitted metadata fixed. It initially focuses Cancel and offers
+Retry, Rename anyway, and failed Show URLs. Retry uses the latest signed token;
+Rename anyway submits the original edit without another provider request.
+Rate-limit countdowns disable Retry while keeping Rename anyway available.
+Pending recovery requests disable actions and dismissal. Errors retain the
+recovery state; cancelling closes the edit without a local save and does not
+undo successful remote changes. `TagSyncFailures` shares the failure copy, URL
+list, and countdown presentation with tag deletion. The loader validates both
+saved and partial responses; Tags refreshes only after a saved result. Returning
+to DJs or Shows reloads their tag dictionary through their normal loaders. The
+Tags toolbar’s “+ tag” action opens onboarding with the same metadata fields,
+native color picker, and live chip. Title and color are required; color starts
+at `#cccccc`. Optional blank metadata is omitted from creation requests. New
+tags are reviewed; existing titles reuse their current tag without changing its
+metadata. Success closes and refreshes Tags, clearing the search so the tag can
+be found. Failed submissions retain values; dirty dismissal requires
+confirmation. Merging remains outside this workflow; the grid behavior is
+described below.
 
 ### Inline Tag review
 
@@ -775,6 +790,18 @@ Its height follows content up to the viewport limit, with longer forms scrolling
 inside the panel. Ordinary Show create/edit forms keep empty DJ fields neutral.
 
 ### Tags grid and inline color editing
+
+Edit Tag shows the gray subtitle “Renaming here will attempt to rename on
+mixcloud as well.” beneath its heading, followed inline by “X shows will be
+impacted.” The count loads from the tag impact endpoint when opened and includes
+all assigned archive Shows. Loading and unavailable feedback replace the count
+until it is known; reopening retries failed reads. This advisory count does not
+block editing or saving and wraps on phones. Nonempty impact previews also list
+Show titles below the subtitle in a keyboard-scrollable view showing at most
+five rows. Titles are indented and light gray; linked Shows open their Mixcloud
+page in a new tab through a title link with a ↗ arrow. Shows without a Mixcloud
+key remain plain text. Long titles truncate visually, with the full title
+available on hover and to assistive technology.
 
 Tags uses the same ResourceGrid/card renderer and saved table/grid preference as
 Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,

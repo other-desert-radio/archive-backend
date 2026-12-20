@@ -1,7 +1,7 @@
 import { isMatching } from "ts-pattern";
 import {
+	type ModifyTagFullEditRequest,
 	ModifyTagFullEditRequestPattern,
-	type ModifyTagRequest,
 } from "../../../../../admin/routes/tags/types.js";
 import { isHttpUrl } from "../../../../../utils/index.js";
 
@@ -34,7 +34,7 @@ export const buildTagFields = (fields: TagFormValues): TagFormValues => {
 export const buildModifyTagRequest = (
 	id: number,
 	fields: TagFormValues,
-): ModifyTagRequest => {
+): ModifyTagFullEditRequest => {
 	const request = {
 		edit_type: "full_edit" as const,
 		id,

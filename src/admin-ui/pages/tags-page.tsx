@@ -39,11 +39,15 @@ export const TagsPage = () => {
 		setViewMode(mode);
 	};
 	const handleColorSave = async (tag: TagsAdminRow, color: string) => {
-		const saved = await modifyTag({
+		const result = await modifyTag({
 			edit_type: "partial_edit",
 			id: tag.id,
 			color,
 		});
+		if (result.status !== "saved") {
+			throw new Error(result.error);
+		}
+		const saved = result.tag;
 		setTags((current) =>
 			current.map((row) => (row.id === saved.id ? saved : row)),
 		);
@@ -150,7 +154,11 @@ export const TagsPage = () => {
 							onEdit={setEditingTag}
 							onDelete={setDeletingTag}
 							onReviewSave={async (request) => {
-								const saved = await modifyTag(request);
+								const result = await modifyTag(request);
+								if (result.status !== "saved") {
+									throw new Error(result.error);
+								}
+								const saved = result.tag;
 								setTags((current) =>
 									current.map((tag) =>
 										tag.id === saved.id
@@ -197,8 +205,11 @@ export const TagsPage = () => {
 					tag={editingTag}
 					onClose={() => setEditingTag(undefined)}
 					onSubmit={async (request) => {
-						await modifyTag(request);
-						refreshTags();
+						const result = await modifyTag(request);
+						if (result.status === "saved") {
+							refreshTags();
+						}
+						return result;
 					}}
 				/>
 			)}

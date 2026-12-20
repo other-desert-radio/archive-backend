@@ -4,6 +4,7 @@ export { tagRoutes } from "./tags-routes.js";
 export type {
 	CreateTagRequest,
 	CreateTagsRequest,
+	ModifyTagApiRequest,
 	ModifyTagFullEditRequest,
 	ModifyTagPartialEditRequest,
 	ModifyTagRequest,
@@ -13,11 +14,13 @@ export type {
 	ResolveMixcloudTagsResponse,
 	TagDeleteImpact,
 	TagDeletionNeedsAttentionResponse,
+	TagRenameNeedsAttentionResponse,
 	ValidateTagsRequest,
 } from "./types.js";
 export {
 	CreateTagRequestPattern,
 	CreateTagsRequestPattern,
+	ModifyTagApiRequestPattern,
 	ModifyTagFullEditRequestPattern,
 	ModifyTagPartialEditRequestPattern,
 	ModifyTagRequestPattern,

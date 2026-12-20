@@ -5,39 +5,24 @@ import { isDatabaseId } from "../../../utils/index.js";
 import type { TypedDatabase } from "../types.js";
 import { loadTagDeleteImpact } from "./delete-impact.js";
 import {
-	type SyncShowTagDeletionParams,
-	syncShowTagDeletion,
-} from "./sync-show-tag-deletion.js";
+	type SyncShowTagChangeParams,
+	syncShowTagChange,
+} from "./sync-show-tag-change.js";
+import type {
+	ConfirmedTagSyncTarget,
+	TagSyncFailure,
+} from "./tag-sync-types.js";
 import type { TagDeleteImpact } from "./types.js";
-
-export type ConfirmedTagDeletionTarget = {
-	showId: number;
-	cloudcastKey: string;
-};
-
-export type TagDeletionFailure = {
-	showId: number;
-	title: string;
-	url: string;
-	reason:
-		| "failed"
-		| "unconfirmed"
-		| "stale"
-		| "pending"
-		| "unavailable"
-		| "rate_limited";
-	retryAfter?: string;
-};
 
 export type CoordinateTagDeletionParams = {
 	database: TypedDatabase;
-	client?: SyncShowTagDeletionParams["client"] | undefined;
+	client?: SyncShowTagChangeParams["client"] | undefined;
 	token?: string | undefined;
 	logger: FastifyBaseLogger;
 	tagId: number;
 	action: "sync" | "delete_anyway";
 	/** Server-verified successes bound to this tag's identity; never raw browser input. */
-	confirmed?: readonly ConfirmedTagDeletionTarget[] | undefined;
+	confirmed?: readonly ConfirmedTagSyncTarget[] | undefined;
 	confirmedForTag?:
 		| { title: string; mixcloud_key?: string | undefined }
 		| undefined;
@@ -49,8 +34,8 @@ export type CoordinateTagDeletionResult =
 	| {
 			status: "needs_attention";
 			tag: { id: number; title: string; mixcloud_key?: string };
-			confirmed: ConfirmedTagDeletionTarget[];
-			failures: TagDeletionFailure[];
+			confirmed: ConfirmedTagSyncTarget[];
+			failures: TagSyncFailure[];
 	  };
 
 /** Coordinates best-effort remote edits before local deletion.
@@ -140,11 +125,11 @@ export const coordinateTagDeletion = async ({
 			target.cloudcastKey,
 		]),
 	);
-	const failures = new Map<number, TagDeletionFailure>();
+	const failures = new Map<number, TagSyncFailure>();
 	const failureFor = (
 		show: TagDeleteImpact["shows"][number],
-		reason: TagDeletionFailure["reason"],
-	): TagDeletionFailure => ({
+		reason: TagSyncFailure["reason"],
+	): TagSyncFailure => ({
 		showId: show.id,
 		title: show.title,
 		url: `https://www.mixcloud.com${show.mixcloud_key}`,
@@ -185,17 +170,21 @@ export const coordinateTagDeletion = async ({
 				{ tagId, showId: show.id },
 				`[Tag Deletion] Show sync started -- tag: ${tagId}, Show: ${show.id}`,
 			);
-			const result = await syncShowTagDeletion({
+			const result = await syncShowTagChange({
 				database,
+				logger,
 				client,
 				token,
 				showId: show.id,
 				cloudcastKey,
-				tag: {
-					title: tag.title,
-					...(tag.mixcloud_key === null
-						? {}
-						: { mixcloud_key: tag.mixcloud_key }),
+				change: {
+					operation: "delete",
+					tag: {
+						title: tag.title,
+						...(tag.mixcloud_key === null
+							? {}
+							: { mixcloud_key: tag.mixcloud_key }),
+					},
 				},
 			});
 			if (isMatching({ status: "confirmed" }, result)) {
@@ -322,8 +311,8 @@ export const coordinateTagDeletion = async ({
 				);
 				return { status: "not_found" };
 			}
-			const currentConfirmed: ConfirmedTagDeletionTarget[] = [];
-			const currentFailures: TagDeletionFailure[] = [];
+			const currentConfirmed: ConfirmedTagSyncTarget[] = [];
+			const currentFailures: TagSyncFailure[] = [];
 			for (const show of current.shows) {
 				if (show.mixcloud_key === undefined) {
 					continue;

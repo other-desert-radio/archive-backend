@@ -1,0 +1,13 @@
+.failures {
+	margin: 20px 0;
+	overflow-wrap: anywhere;
+}
+.failures ul {
+	max-height: 160px;
+	overflow-y: auto;
+	margin: 8px 0;
+	padding-left: 24px;
+}
+.failures li + li {
+	margin-top: 8px;
+}
