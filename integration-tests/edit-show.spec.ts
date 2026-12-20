@@ -384,7 +384,7 @@ for (const width of [1280, 390, 320]) {
 		});
 		await expect(
 			editor.getByRole("group", { name: /^Tracklist row / }),
-		).toHaveCount(1);
+		).toHaveCount(0);
 		expect(
 			await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
 		).toBe(true);
@@ -700,6 +700,7 @@ test("previews complete tag and tracklist replacements", async ({
 		.getByRole("button", { name: "Add tracklist", exact: true })
 		.click();
 	const editor = page.getByRole("dialog", { name: "Add tracklist" });
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
 	const first = editor.getByRole("group", { name: "Tracklist row 1" });
 	await first.getByLabel("type", { exact: true }).selectOption("chapter");
 	await first.getByLabel("chapter", { exact: true }).fill("Intro");

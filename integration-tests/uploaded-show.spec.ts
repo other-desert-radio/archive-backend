@@ -310,6 +310,7 @@ async function upload(page: Page, specialOnly = false) {
 		name: "Add tracklist",
 		exact: true,
 	});
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
 	await editor
 		.getByRole("textbox", { name: "artist", exact: true })
 		.fill("Track artist");
