@@ -122,8 +122,9 @@ export const modifyTagHandler =
 			});
 			// STEP 4: Real renames use the coordinator; Rename anyway bypasses credentials and all provider access.
 			if (result.status === "requires_sync") {
-				if (input.edit_type === "review")
+				if (input.edit_type === "review") {
 					throw new Error("Review cannot rename a tag");
+				}
 				const { action, retryToken: _retryToken, ...edit } = input;
 				let token: string | undefined;
 				if (action !== "rename_anyway") {
@@ -176,12 +177,14 @@ export const modifyTagHandler =
 						}),
 					});
 				}
-				if (outcome.status === "not_found")
+				if (outcome.status === "not_found") {
 					return reply.code(404).send({ error: "Not Found" });
-				if (outcome.status === "stale")
+				}
+				if (outcome.status === "stale") {
 					return reply
 						.code(400)
 						.send({ error: "The tag changed. Reload it before retrying." });
+				}
 				result = outcome;
 			}
 			if (result.status !== "saved") {

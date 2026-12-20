@@ -33,9 +33,6 @@ test.skipIf(!databaseUrl)(
 			}),
 		});
 		const app = Fastify();
-		app.addHook("onError", async (request, _reply, error) => {
-			console.error("TAG_API_DEBUG", request.id, error);
-		});
 		const secret = "tag-rename-endpoint-test-secret";
 		let userId = "editor";
 		let role: string | null = "editor";
