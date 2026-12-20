@@ -1097,15 +1097,18 @@ Excluded rows leave both queues, counts, and missing-DJ warnings.
 
 DJ onboarding and editing place a square-cornered, single-line **generate
 image** button after the image dropzone. It opens **Generate DJ image**, a
-client-side p5 preview with Save and Cancel. Manual Save attaches a generated
-image to the draft. Submitting a valid DJ form without a selected or retained
-image opens the generator; its Save then completes the DJ save. Removing an
-existing image follows the same rule. Cancel preserves the draft and previous
-image selection. Failed saves retain the generator for retry. The underlying
-form stays inert while the generator is open.
+client-side p5 preview with Save and Cancel. Regenerate sits below the preview
+on the left, uses square corners, and starts a fresh sketch. Generator errors
+span the form width. Manual Save attaches a generated image to the draft.
+Submitting a valid DJ form without a selected or retained image opens the
+generator; its Save then completes the DJ save. Removing an existing image
+follows the same rule. Cancel preserves the draft and previous image selection.
+Failed saves retain the generator for retry. The underlying form stays inert
+while the generator is open.
 
 The sketch lives in its own module and supports setup-only artwork. It produces
 400 × 400 images; the preview shrinks to fit the modal. WebP exports use the
-ordinary DJ upload flow without cropping. p5 loads only when opened; closing or
-regenerating disposes the previous sketch. Existing image-less records are
-unchanged until saved through the admin forms.
+ordinary DJ upload flow without cropping. The build splits p5 into lazily loaded
+chunks; they load only when the generator opens. Closing or regenerating
+disposes the previous sketch. Existing image-less records are unchanged until
+saved through the admin forms.

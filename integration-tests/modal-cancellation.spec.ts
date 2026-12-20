@@ -501,8 +501,13 @@ for (const width of [1280, 390, 320]) {
 	test(`DJ generator manual selection and automatic save at ${width}px`, async ({
 		page,
 	}) => {
+		const p5Requests: string[] = [];
+		page.on("request", (request) => {
+			if (request.url().includes("/assets/p5-")) p5Requests.push(request.url());
+		});
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto("/#djs");
+		expect(p5Requests).toHaveLength(0);
 		await page.getByRole("button", { name: "+ DJ", exact: true }).click();
 		const form = page.getByRole("dialog", { name: "Onboard DJ", exact: true });
 		await form.getByLabel("title", { exact: true }).fill("Generated DJ");
@@ -535,6 +540,7 @@ for (const width of [1280, 390, 320]) {
 			centerAlpha: 255,
 			cornerAlpha: 255,
 		});
+		expect(p5Requests.length).toBeGreaterThan(0);
 		await expect(generator.getByRole("alert")).toHaveCount(0);
 		await generator.locator("canvas").evaluate((canvas) => {
 			canvas.dataset.previous = "true";
@@ -544,6 +550,15 @@ for (const width of [1280, 390, 320]) {
 			exact: true,
 		});
 		await expect(regenerate).toHaveCSS("border-radius", "0px");
+		const regenerateBounds = await regenerate.boundingBox();
+		const canvasBounds = await generator.locator("canvas").boundingBox();
+		const fieldBounds = await generator.locator("fieldset").boundingBox();
+		if (!regenerateBounds || !canvasBounds || !fieldBounds)
+			throw new Error("Generator controls are missing");
+		expect(regenerateBounds.y).toBeGreaterThanOrEqual(
+			canvasBounds.y + canvasBounds.height,
+		);
+		expect(regenerateBounds.x).toBe(fieldBounds.x);
 		await regenerate.click();
 		await expect(generator.locator("canvas")).toHaveCount(1);
 		await expect(generator.locator("canvas")).not.toHaveAttribute(
@@ -615,12 +630,18 @@ test("DJ generator retries failed automatic saves without losing the draft", asy
 });
 
 test("DJ generator render errors span the form width", async ({ page }) => {
-	await page.route("**/assets/app-*.js", (route) =>
-		route.fulfill({
-			contentType: "application/javascript",
-			body: "export default class { constructor(sketch) { const p = { noLoop() {} }; sketch(p); p.setup(); p.draw(); } remove() {} }",
-		}),
-	);
+	await page.addInitScript(() => {
+		HTMLCanvasElement.prototype.getContext = new Proxy(
+			HTMLCanvasElement.prototype.getContext,
+			{
+				apply(target, canvas, args) {
+					if (canvas.width === 400 && canvas.height === 400)
+						throw new Error("Test render failure");
+					return Reflect.apply(target, canvas, args);
+				},
+			},
+		);
+	});
 	await page.goto("/#djs");
 	await page.getByRole("button", { name: "+ DJ", exact: true }).click();
 	await page

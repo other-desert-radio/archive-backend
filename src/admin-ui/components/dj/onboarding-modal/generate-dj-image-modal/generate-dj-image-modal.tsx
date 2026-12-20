@@ -99,15 +99,6 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 			submittingLabel="Saving…"
 			cancelLabel="Cancel"
 		>
-			<div className={styles.controls}>
-				<button
-					type="button"
-					className={styles.regenerate}
-					onClick={() => setGeneration((current) => current + 1)}
-				>
-					Regenerate
-				</button>
-			</div>
 			<div
 				className={styles.preview}
 				ref={container}
@@ -124,6 +115,15 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 					{error}
 				</p>
 			)}
+			<div className={styles.controls}>
+				<button
+					type="button"
+					className={styles.regenerate}
+					onClick={() => setGeneration((current) => current + 1)}
+				>
+					Regenerate
+				</button>
+			</div>
 		</FormModal>
 	);
 };
