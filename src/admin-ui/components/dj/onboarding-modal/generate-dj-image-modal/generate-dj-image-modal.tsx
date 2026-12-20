@@ -27,9 +27,6 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 					p.setup = () => {
 						try {
 							setup();
-							container.current
-								?.querySelector("canvas")
-								?.removeAttribute("style");
 						} catch {
 							if (!disposed)
 								setError("Image could not be rendered. Close and try again.");
@@ -38,6 +35,9 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 					p.draw = () => {
 						try {
 							draw();
+							container.current
+								?.querySelector("canvas")
+								?.removeAttribute("style");
 							if (!disposed) setReady(true);
 						} catch {
 							if (!disposed)

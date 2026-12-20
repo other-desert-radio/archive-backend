@@ -1095,14 +1095,14 @@ Excluded rows leave both queues, counts, and missing-DJ warnings.
 
 ### Generated DJ images
 
-DJ onboarding and editing place a square **generate image** button after the
-image dropzone. It opens **Generate DJ image**, a client-side p5 preview with
-Save and Cancel. Manual Save attaches a generated image to the draft. Submitting
-a valid DJ form without a selected or retained image opens the generator; its
-Save then completes the DJ save. Removing an existing image follows the same
-rule. Cancel preserves the draft and previous image selection. Failed saves
-retain the generator for retry. The underlying form stays inert while the
-generator is open.
+DJ onboarding and editing place a square-cornered, single-line **generate
+image** button after the image dropzone. It opens **Generate DJ image**, a
+client-side p5 preview with Save and Cancel. Manual Save attaches a generated
+image to the draft. Submitting a valid DJ form without a selected or retained
+image opens the generator; its Save then completes the DJ save. Removing an
+existing image follows the same rule. Cancel preserves the draft and previous
+image selection. Failed saves retain the generator for retry. The underlying
+form stays inert while the generator is open.
 
 The placeholder is a static 400 × 400 white square with a centered black 200 ×
 100 rectangle. It exports WebP through the ordinary DJ upload flow without
