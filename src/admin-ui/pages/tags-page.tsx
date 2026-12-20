@@ -197,8 +197,10 @@ export const TagsPage = () => {
 					tag={editingTag}
 					onClose={() => setEditingTag(undefined)}
 					onSubmit={async (request) => {
-						await modifyTag(request);
+						const saved = await modifyTag(request);
 						refreshTags();
+						// Scaffold adapter: the loader still resolves only after a successful local save.
+						return { status: "saved", tag: saved };
 					}}
 				/>
 			)}

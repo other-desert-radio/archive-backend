@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import type { ModifyTagRequest } from "../../../../../admin/routes/tags/index.js";
+import type { ModifyTagApiRequest } from "../../../../../admin/routes/tags/index.js";
+import type { TagRenameResult } from "../../../../loaders/modify-tag.js";
 import type { TagsAdminRow } from "../../../../loaders/tags.js";
 import { FormModal, hasFormChanges } from "../../../shared/modal/index.js";
 import { TagMetadataFields } from "../tag-metadata-fields/index.js";
@@ -8,7 +9,7 @@ import { buildModifyTagRequest, type TagFormValues } from "./edit-tag-utils.js";
 type Props = {
 	tag: TagsAdminRow;
 	onClose: () => void;
-	onSubmit: (request: ModifyTagRequest) => Promise<void>;
+	onSubmit: (request: ModifyTagApiRequest) => Promise<TagRenameResult>;
 };
 export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 	const baseline = useRef<TagFormValues>({
@@ -23,7 +24,16 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 			isOpen
 			title="Edit Tag"
 			onClose={onClose}
-			onSubmit={async () => onSubmit(buildModifyTagRequest(tag.id, fields))}
+			onSubmit={async () => {
+				// STEP 1: Capture the validated edit that retry and Rename anyway will reuse.
+				const request = buildModifyTagRequest(tag.id, fields);
+				const result = await onSubmit(request);
+				// STEP 2: Recovery must be implemented before partial results can close this form.
+				if (result.status === "needs_attention") {
+					throw new Error("Tag rename recovery is not implemented");
+				}
+				// STEP 3: The existing FormModal lifecycle closes after an actual local save.
+			}}
 			hasUnsavedChanges={hasFormChanges(fields, baseline.current)}
 			submitLabel="Save"
 			submittingLabel="Saving…"

@@ -1,5 +1,6 @@
+import { isMatching, P } from "ts-pattern";
 import type {
-	ModifyTagRequest,
+	ModifyTagApiRequest,
 	TagRenameNeedsAttentionResponse,
 } from "../../admin/routes/tags/index.js";
 import { isHttpUrl } from "../../utils/index.js";
@@ -118,9 +119,10 @@ export const readTagRenameResponse = async (
 };
 
 export const modifyTag = async (
-	request: ModifyTagRequest,
+	request: ModifyTagApiRequest,
 	fetcher: typeof fetch = apiFetch,
 ): Promise<TagsAdminRow> => {
+	// Scaffold: switch to readTagRenameResponse once the modal can recover from partial results.
 	const response = await fetcher("/api/admin/modify-tag", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
@@ -137,5 +139,3 @@ export const modifyTag = async (
 		);
 	return (await response.json()) as TagsAdminRow;
 };
-
-import { isMatching, P } from "ts-pattern";

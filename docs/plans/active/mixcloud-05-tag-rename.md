@@ -12,9 +12,8 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. API implementation is complete; UI response-parser
-  implementation is ready for review. Renames sync through the API; UI recovery
-  is pending.
+  between stages. UI parser reviewed; combined loader/modal recovery scaffolding
+  is ready for review. Renames sync through the API; UI recovery is pending.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -87,8 +86,16 @@ whose remote list already contains the new name.
 - Parser verification: 38 rename/deletion loader tests passed with 74
   assertions. Typecheck, scoped Biome, and admin build passed. The build emitted
   the existing PostCSS missing-from warning. No interaction/layout changes yet.
-- Next after review: propose the recovery UI structure and complete mandatory
-  browser acceptance after implementing the controls. User review of the
+- Combined UI scaffold accepts the API request type in the loader and changes
+  EditTagModal's submission contract to return TagRenameResult. The page adapts
+  the existing successful loader response into the saved branch. Partial results
+  explicitly throw until recovery is implemented; the live loader still throws
+  on 409, so existing behavior stays intact. STEP comments describe the handoff.
+- Scaffold verification: 24 loader/parser tests, typecheck, scoped Biome, and
+  admin build passed. Browser scenarios are outlined; no visual changes yet.
+- Next after scaffold review: connect the parser, retain submitted edits, add
+  recovery actions and rate-limit guards, then run browser acceptance. Shared
+  failure presentation with deletion remains a later chunk. User review of the
   completed API checkpoint remains outstanding.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The

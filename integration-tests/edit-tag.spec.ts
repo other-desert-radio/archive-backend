@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 import { test as base } from "./auth-fixtures.js";
 
+// Recovery implementation checkpoint: verify frozen edits, failed URLs, Retry,
+// Rename anyway, cancellation, pending guards, rate limits, and modal focus/layout.
+
 type Tag = {
 	id: number;
 	title: string;
