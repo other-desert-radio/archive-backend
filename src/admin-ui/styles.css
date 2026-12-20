@@ -91,3 +91,34 @@ h1 {
 		--modal-padding: 20px;
 	}
 }
+
+.dj-image-generation-field {
+	display: contents;
+}
+.dj-image-controls {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+.dj-image-controls > div {
+	display: contents;
+}
+.dj-image-controls section {
+	flex: 1;
+}
+.dj-generate-image-button {
+	flex: 0 0 64px;
+	width: 64px;
+	height: 64px;
+	font: inherit;
+	font-size: var(--modal-helper-size);
+	color: inherit;
+	background: white;
+	border: 1px solid black;
+	padding: 6px;
+	cursor: pointer;
+}
+.dj-generate-image-button:hover:not(:disabled) {
+	background: #eee;
+}

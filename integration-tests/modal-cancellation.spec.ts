@@ -3,6 +3,12 @@ import { test } from "./auth-fixtures.js";
 
 // Upload controls require an established provider connection.
 test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			"odr-admin-user-preferences",
+			JSON.stringify({ djsViewMode: "table", showsViewMode: "table" }),
+		),
+	);
 	await page.route("**/api/admin/mixcloud/status", (route) =>
 		route.fulfill({
 			json: {
@@ -489,4 +495,103 @@ test("Show DJ picker matches alternate titles but keeps main labels and completi
 	await expect(
 		form.getByRole("button", { name: "Remove Modal test DJ", exact: true }),
 	).toBeVisible();
+});
+
+for (const width of [1280, 390, 320]) {
+	test(`DJ generator manual selection and automatic save at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto("/#djs");
+		await page.getByRole("button", { name: "+ DJ", exact: true }).click();
+		const form = page.getByRole("dialog", { name: "Onboard DJ", exact: true });
+		await form.getByLabel("title", { exact: true }).fill("Generated DJ");
+		await form
+			.getByRole("button", { name: "generate image", exact: true })
+			.click();
+		const generator = page.getByRole("dialog", {
+			name: "Generate DJ image",
+			exact: true,
+		});
+		await expect(
+			generator.getByRole("button", { name: "Save", exact: true }),
+		).toBeEnabled();
+		expect(
+			await generator
+				.locator("canvas")
+				.evaluate((canvas: HTMLCanvasElement) => {
+					const ctx = canvas.getContext("2d");
+					if (!ctx) throw new Error("Canvas is unavailable");
+					return {
+						width: canvas.width,
+						height: canvas.height,
+						center: Array.from(ctx.getImageData(200, 200, 1, 1).data),
+						corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+					};
+				}),
+		).toEqual({
+			width: 400,
+			height: 400,
+			center: [0, 0, 0, 255],
+			corner: [255, 255, 255, 255],
+		});
+		await page.screenshot({ path: `/tmp/dj-generator-${width}.png` });
+		await page.keyboard.press("Escape");
+		await expect(generator).toBeHidden();
+		await expect(form.getByLabel("title", { exact: true })).toHaveValue(
+			"Generated DJ",
+		);
+		await form.locator('button[type="submit"]').click();
+		await expect(generator).toBeVisible();
+		await generator
+			.getByRole("button", { name: "Cancel", exact: true })
+			.click();
+		await form
+			.getByRole("button", { name: "generate image", exact: true })
+			.click();
+		await generator.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(generator).toBeHidden();
+		await expect(
+			form.getByRole("img", { name: "Selected preview" }),
+		).toBeVisible();
+		await expect(form).toBeVisible();
+	});
+}
+
+test("DJ generator retries failed automatic saves without losing the draft", async ({
+	page,
+}) => {
+	let calls = 0;
+	await page.route("**/api/admin/create-dj", async (route) => {
+		calls++;
+		expect(
+			route
+				.request()
+				.postDataBuffer()
+				?.includes(Buffer.from("generated-dj.webp")),
+		).toBeTruthy();
+		await route.fulfill(
+			calls === 1
+				? { status: 500, json: { error: "Try again" } }
+				: {
+						status: 201,
+						json: { id: 500, title: "Generated DJ", tags: [], shows: [] },
+					},
+		);
+	});
+	await page.goto("/#djs");
+	await page.getByRole("button", { name: "+ DJ", exact: true }).click();
+	const form = page.getByRole("dialog", { name: "Onboard DJ", exact: true });
+	await form.getByLabel("title", { exact: true }).fill("Generated DJ");
+	await form.locator('button[type="submit"]').click();
+	const generator = page.getByRole("dialog", {
+		name: "Generate DJ image",
+		exact: true,
+	});
+	await generator.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(generator.getByRole("alert")).toBeVisible();
+	await generator.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(generator).toBeHidden();
+	await expect(form).toBeHidden();
+	expect(calls).toBe(2);
 });

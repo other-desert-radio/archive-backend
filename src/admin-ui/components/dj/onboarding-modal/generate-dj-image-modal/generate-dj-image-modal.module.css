@@ -1,0 +1,11 @@
+.preview canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.preview {
+	grid-column: 1 / -1;
+	width: min(400px, 100%);
+	min-width: 0;
+	justify-self: center;
+}
