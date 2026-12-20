@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { validateImageFile } from "../../../shared/modal/image/utils/index.js";
 import { FormModal } from "../../../shared/modal/index.js";
+import { djImageSketch } from "./dj-image-sketch.js";
 import styles from "./generate-dj-image-modal.module.css";
 
 type Props = {
@@ -20,18 +21,23 @@ export const GenerateDJImageModal = ({ onSave, onClose }: Props) => {
 				const { default: P5 } = await import("p5");
 				if (disposed || !container.current) return;
 				const instance = new P5((p) => {
+					djImageSketch(p);
+					const setup = p.setup;
+					const draw = p.draw;
 					p.setup = () => {
 						try {
-							p.pixelDensity(1);
-							p.createCanvas(400, 400);
+							setup();
 							container.current
 								?.querySelector("canvas")
 								?.removeAttribute("style");
-							p.background(255);
-							p.noStroke();
-							p.fill(0);
-							p.rect(100, 150, 200, 100);
-							p.noLoop();
+						} catch {
+							if (!disposed)
+								setError("Image could not be rendered. Close and try again.");
+						}
+					};
+					p.draw = () => {
+						try {
+							draw();
 							if (!disposed) setReady(true);
 						} catch {
 							if (!disposed)
