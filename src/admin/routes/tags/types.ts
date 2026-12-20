@@ -2,8 +2,8 @@ import { P } from "ts-pattern";
 import type { TagsJSON } from "../../../json-transformers/index.js";
 import type { ValidateTagsResult } from "../../../utils/validate-tags.js";
 import type { AdminApiReply } from "../types.js";
-import type { TagDeletionFailure } from "./coordinate-tag-deletion.js";
 import type { CreatedTag } from "./tag-service.js";
+import type { TagSyncFailure } from "./tag-sync-types.js";
 
 export const RemoveTagRequestPattern = P.union(
 	{
@@ -21,7 +21,7 @@ export type RemoveTagRequest = P.infer<typeof RemoveTagRequestPattern>;
 export type RemoveTagResponse = { id: number };
 export type TagDeletionNeedsAttentionResponse = {
 	error: string;
-	failures: TagDeletionFailure[];
+	failures: TagSyncFailure[];
 	retryToken: string;
 };
 export type RemoveTagRoute = {
