@@ -61,9 +61,13 @@
    many parse errors appear. Docs check retains the four unrelated broken links
    noted above.
 
-4. Configurable literal divider, inline control labels, renamed paste label,
-   synchronized line numbers, and whole-editor focus border: in progress;
-   verification and user review pending.
+4. Configurable literal divider, inline control labels, gray vertically centered
+   paste label, synchronized line numbers, and whole-editor focus border:
+   complete; user review pending. Verified: 12 unit tests, 13 tracklist browser
+   tests, typecheck, admin build, lint, and desktop/390px/320px visual checks.
+   Divider changes regenerate rows and retain literal regex characters; line
+   numbers follow scrolling in both directions. Docs check retains the four
+   unrelated broken links noted above.
 
 Follow the repository's chunked workflow; review each unit before advancing.
 User review is complete for chunks 1 and 2. Stop after each chunk for review.

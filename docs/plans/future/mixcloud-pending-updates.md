@@ -1,6 +1,6 @@
 # PR 6 — Persist pending Mixcloud show updates
 
-Status: planned for after [PRs 1–5](../active/mixcloud-outbound-edits.md).
+Status: planned for after [PRs 1–5](../archive/mixcloud-outbound-edits.md).
 
 Add **Pending Mixcloud updates** to the Shows page so editors can resume an
 outbound show edit after closing the dialog. Start with show edits and manual
