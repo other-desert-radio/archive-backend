@@ -29,17 +29,24 @@ test.skipIf(!databaseUrl)(
 			await sql`CREATE TABLE tags (id serial PRIMARY KEY, "createdAt" timestamptz NOT NULL DEFAULT now(), title text NOT NULL, color text, reviewed boolean NOT NULL DEFAULT false, mixcloud_key text UNIQUE, mixcloud_url text)`.execute(
 				db,
 			);
-			for (const table of [
-				"djs",
-				"shows",
-				"show_djs",
-				"show_tags",
-				"dj_tags",
-			]) {
-				await sql`CREATE TABLE ${sql.id(table)} (id serial PRIMARY KEY)`.execute(
+			// The live rename route also reads assignments; keep these empty tables structurally valid.
+			for (const table of ["djs", "shows"]) {
+				await sql`CREATE TABLE ${sql.id(table)} (id serial PRIMARY KEY, title text NOT NULL)`.execute(
 					db,
 				);
 			}
+			for (const [table, columns] of [
+				["show_djs", ["show_id", "dj_id"]],
+				["show_tags", ["show_id", "tag_id"]],
+				["dj_tags", ["dj_id", "tag_id"]],
+			] as const) {
+				await sql`CREATE TABLE ${sql.id(table)} (id serial PRIMARY KEY, ${sql.id(columns[0])} integer, ${sql.id(columns[1])} integer)`.execute(
+					db,
+				);
+			}
+			await sql`CREATE TABLE mixcloud_import (id serial PRIMARY KEY, show_id integer, key text)`.execute(
+				db,
+			);
 			await db.transaction().execute(addPublication);
 			await sql`INSERT INTO tags (title, color) VALUES ('House', '#123456'), ('house', '#abcdef')`.execute(
 				db,

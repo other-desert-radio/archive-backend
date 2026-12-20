@@ -12,8 +12,9 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Retry tokens reviewed; API scaffolding is ready for review.
-  Rename is not live.
+  between stages. API implementation is complete; UI structure is the next
+  checkpoint. Renames now sync through the API; UI recovery controls are
+  pending.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -40,7 +41,8 @@ whose remote list already contains the new name.
 - The coordinator now syncs linked Shows sequentially, logs absent-tag skips,
   stops on rate limits, retains safe failure URLs, and reuses server-verified
   successes for unchanged links. Retry callers must bind successes to the
-  proposed edit as well as the old tag identity. No live callers yet.
+  proposed edit as well as the old tag identity. The modify-tag route now calls
+  it.
 - Local validation precedes remote requests. Partial failure preserves all
   submitted local fields; Rename anyway validates and saves without provider
   access. Color/no-op edits stay local. Final checks use publication-first lock
@@ -55,26 +57,31 @@ whose remote list already contains the new name.
   tag identity, complete proposed metadata edit, confirmed Show links, and a
   15-minute expiry. Signing uses the existing HMAC pattern with a
   rename-specific purpose; reading verifies signature, payload shape, and
-  agreement between edit/tag IDs. No live callers. As with deletion, the route
-  must check owner, expiry, current identity, and normalized proposed edit
-  before reusing successes.
+  agreement between edit/tag IDs. The route checks owner, expiry, current
+  identity, and normalized proposed edit before reusing successes.
 - Retry-token verification: 28 tests passed with 51 assertions across rename and
   deletion token suites. Covers full/partial edits, empty/omitted metadata,
   tampering, malformed payloads, mismatched IDs, and separate token purposes.
   Typecheck and scoped Biome passed.
-- API scaffold adds a separate `ModifyTagApiRequest` contract for metadata edits
-  with an optional retry token or Rename anyway action; review requests cannot
-  carry sync controls. The existing live request contract remains in use until
-  implementation. The response type includes a future typed 409 result.
-- The route passes Mixcloud/auth dependencies into the handler, currently
-  unused. STEP comments explain the scaffold boundary; existing local behavior
-  is intact. Endpoint database test coverage is outlined but not implemented.
-- Scaffold checks: typecheck, scoped Biome, and docs checks passed. Focused
-  route, token, and loader checks: 35 passed, 2 route tests failed with
-  `ERR_HTTP_HEADERS_SENT` (deleted target and uniqueness-error mapping). Both
-  failures reproduce using pre-scaffold HEAD files in a temporary baseline copy.
-- Next after scaffold review: implement endpoint orchestration and checks,
-  update authoritative API docs, then proceed to the edit UI.
+- API uses a separate `ModifyTagApiRequest` contract for metadata edits with an
+  optional retry token or Rename anyway action; review requests cannot carry
+  sync controls. Success remains 200 with TagsJSON; partial failure is 409 with
+  safe failures and a signed retry token. Invalid/stale retries return 400;
+  missing tags return 404. Rename anyway bypasses credential/provider access.
+- Numbered STEP comments explain API validation, retry verification, local-only
+  saves, coordinator calls, and responses. Authoritative API docs are updated.
+- API verification: 92 tests passed with 557 assertions across 11 files,
+  including real disposable-database endpoint, coordinator, snapshot, and title
+  concurrency checks. Updated the title-concurrency fixture's placeholder
+  relationship tables for the route's assignment reads. Typecheck, scoped Biome,
+  docs checks, and Markdown lint passed.
+- Local Bun 1.3.8 produces response-header failures also seen before this work.
+  All checks above passed with the project's pinned Bun 1.4.2 in the cached
+  integration Docker image. Auth code is unchanged. Provider calls were
+  simulated.
+- Next: propose the UI structure, then scaffold and implement recovery controls
+  and complete mandatory browser acceptance. User review of the API checkpoint
+  is still outstanding.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.
