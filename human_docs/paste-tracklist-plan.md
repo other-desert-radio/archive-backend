@@ -41,16 +41,23 @@
 
 1. Mode control and shared actions: complete; user reviewed and approved.
    Verified with 60 browser tests plus desktop/390px/320px visual inspection.
-2. Paste controls and regex helper: complete; user review pending. Added
+2. Paste controls and regex helper: complete; user reviewed and approved. Added
    retained source/format controls and a unit-tested pure helper. Verified: 8
    unit tests, 9 browser tests, typecheck, admin build, lint,
    desktop/390px/320px screenshots and agent-browser inspection. Docs check
    still reports four pre-existing links in mixcloud-outbound-edits.md.
    Rendering parsed rows and enabling Automatic Save belong to chunk 3.
-3. Generated row variants and integrated parsing: pending.
+3. Generated row variants and integrated parsing: complete; user review pending.
+   Live regeneration, partial errors, parser-dependent timestamp visibility,
+   source-based discard comparison, and ts-pattern blank-row normalization are
+   implemented. Verified: 8 unit tests, 12 tracklist browser tests, 54
+   edit/upload browser regressions, typecheck, admin build, lint, and
+   agent-browser/screenshots at desktop/390px/320px. Fixed action overflow when
+   many parse errors appear. Docs check retains the four unrelated broken links
+   noted above.
 
 Follow the repository's chunked workflow; review each unit before advancing.
-User review is complete for chunk 1 only. Stop after each chunk for review.
+User review is complete for chunks 1 and 2. Stop after each chunk for review.
 
 ## Files
 

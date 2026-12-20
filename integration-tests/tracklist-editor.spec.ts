@@ -400,6 +400,18 @@ for (const width of [1280, 390, 320]) {
 		).toBeDisabled();
 		await format.selectOption("Artist - Song");
 		await source.fill("JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003");
+		await expect(
+			editor.getByRole("group", { name: /^Tracklist row / }),
+		).toHaveCount(2);
+		await expect(
+			editor.getByRole("textbox", { name: "timestamp" }),
+		).toHaveCount(0);
+		await expect(
+			editor.getByRole("button", { name: /^Remove row / }),
+		).toHaveCount(0);
+		await expect(
+			editor.getByRole("button", { name: "+ Add track", exact: true }),
+		).toHaveCount(0);
 		await editor.getByRole("button", { name: "Manual", exact: true }).click();
 		await expect(source).toBeHidden();
 		await editor
@@ -419,6 +431,39 @@ for (const width of [1280, 390, 320]) {
 		).toBe(true);
 		await page.evaluate(() => document.fonts.ready);
 		await page.screenshot({ path: `/tmp/tracklist-paste-${width}.png` });
+		await source.fill(
+			[
+				...Array.from(
+					{ length: 12 },
+					(_, index) => `Long artist ${index + 1} - Song ${index + 1}`,
+				),
+				...Array.from({ length: 20 }, () => "Missing separator"),
+			].join("\n"),
+		);
+		await expect(
+			editor.getByRole("group", { name: /^Tracklist row / }),
+		).toHaveCount(12);
+		await expect(
+			editor.getByRole("button", { name: "Save", exact: true }),
+		).toBeDisabled();
+		const errors = editor.getByRole("alert", {
+			name: "Tracklist parsing errors",
+		});
+		await source.press("Tab");
+		await expect(errors).toBeFocused();
+		expect(
+			await errors.evaluate((node) => node.scrollHeight > node.clientHeight),
+		).toBe(true);
+		await expect(
+			editor.getByRole("button", { name: "Save", exact: true }),
+		).toBeInViewport();
+		await expect(
+			editor.getByRole("button", { name: "Cancel", exact: true }),
+		).toBeInViewport();
+		await page.screenshot({
+			path: `/tmp/tracklist-parsed-errors-${width}.png`,
+		});
+		await source.fill("JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003");
 		await editor.getByRole("button", { name: "Cancel", exact: true }).click();
 		const discard = page.getByRole("alertdialog");
 		await expect(discard).toBeVisible();
@@ -435,3 +480,197 @@ for (const width of [1280, 390, 320]) {
 		await expect(format).toHaveValue("Song - Artist");
 	});
 }
+
+test("Automatic replaces edited rows from source and format, reports errors and saves the reviewed draft", async ({
+	page,
+	request,
+	show,
+}) => {
+	const parent = await openShowEditor(page, show.id);
+	await parent
+		.getByRole("button", { name: "Add tracklist", exact: true })
+		.click();
+	const editor = page.getByRole("dialog", {
+		name: "Add tracklist",
+		exact: true,
+	});
+	const source = editor.getByRole("textbox", {
+		name: "Paste tracklist",
+		exact: true,
+	});
+	const format = editor.getByRole("combobox", { name: "Format", exact: true });
+	const rows = editor.getByRole("group", { name: /^Tracklist row / });
+	const save = editor.getByRole("button", { name: "Save", exact: true });
+	await source.fill(
+		"Song - Artist\n\nMissing separator\nLast song - Last artist",
+	);
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(0).getByLabel("artist", { exact: true })).toHaveValue(
+		"Artist",
+	);
+	await expect(rows.nth(1).getByLabel("song", { exact: true })).toHaveValue(
+		"Last song",
+	);
+	await expect(editor.getByRole("alert")).toContainText(
+		"Line 3: Expected Song - Artist.",
+	);
+	await expect(source).toHaveAttribute("aria-invalid", "true");
+	await expect(save).toBeDisabled();
+	await source.fill("Song - Artist\nLast song - Last artist");
+	await expect(editor.getByRole("alert")).toHaveCount(0);
+	await expect(save).toBeEnabled();
+	await rows.nth(0).getByLabel("artist", { exact: true }).fill("Edited artist");
+	await source.fill(
+		"Song - Artist\nLast song - Last artist\nThird song - Third artist",
+	);
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(0).getByLabel("artist", { exact: true })).toHaveValue(
+		"Artist",
+	);
+	await format.selectOption("Artist - Song");
+	await expect(rows.nth(0).getByLabel("artist", { exact: true })).toHaveValue(
+		"Song",
+	);
+	await expect(rows.nth(0).getByLabel("song", { exact: true })).toHaveValue(
+		"Artist",
+	);
+	await source.fill("");
+	await expect(rows).toHaveCount(0);
+	await expect(save).toBeDisabled();
+	await source.fill("Artist - Song\nHost - Intro");
+	await rows.nth(1).getByLabel("type", { exact: true }).selectOption("chapter");
+	await expect(rows.nth(1).getByLabel("chapter", { exact: true })).toHaveValue(
+		"",
+	);
+	await rows.nth(1).getByLabel("chapter", { exact: true }).fill("Intro");
+	await save.click();
+	expect((await loadShow(request, show.id)).tracklist).toEqual([]);
+	await saveShow(page);
+	expect((await loadShow(request, show.id)).tracklist).toEqual([
+		{ artist: "Artist", song: "Song", start_time: null },
+		{ chapter: "Intro", start_time: null },
+	]);
+	await page.reload();
+	await openShowEditor(page, show.id);
+	await parent.getByRole("button", { name: "edit", exact: true }).click();
+	await expect(
+		page
+			.getByRole("dialog", { name: "Edit Tracklist" })
+			.getByRole("button", { name: "Manual", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Manual preserves parsed rows, warns only on differences, and discard regenerates the retained source", async ({
+	page,
+	show,
+}) => {
+	const parent = await openShowEditor(page, show.id);
+	await parent
+		.getByRole("button", { name: "Add tracklist", exact: true })
+		.click();
+	const editor = page.getByRole("dialog", {
+		name: "Add tracklist",
+		exact: true,
+	});
+	const source = editor.getByRole("textbox", {
+		name: "Paste tracklist",
+		exact: true,
+	});
+	const manual = editor.getByRole("button", { name: "Manual", exact: true });
+	const automatic = editor.getByRole("button", {
+		name: "Automatic",
+		exact: true,
+	});
+	const song = editor.getByRole("textbox", { name: "song", exact: true });
+	const confirm = page.getByRole("alertdialog");
+	await source.fill("Song - Artist");
+	await manual.click();
+	await expect(song).toHaveValue("Song");
+	await expect(
+		editor.getByRole("textbox", { name: "timestamp", exact: true }),
+	).toHaveValue("");
+	await automatic.click();
+	await expect(confirm).toBeHidden();
+	await manual.click();
+	await song.fill("Changed");
+	await song.fill("Song");
+	await automatic.click();
+	await expect(confirm).toBeHidden();
+	await manual.click();
+	await song.fill("Changed");
+	await editor
+		.getByRole("textbox", { name: "timestamp", exact: true })
+		.fill("0:30");
+	await automatic.click();
+	await expect(confirm).toBeVisible();
+	await expect(
+		confirm.getByRole("button", { name: "Keep editing" }),
+	).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(song).toHaveValue("Changed");
+	await expect(automatic).toBeFocused();
+	await automatic.click();
+	await confirm.getByRole("button", { name: "Keep editing" }).click();
+	await expect(song).toHaveValue("Changed");
+	await automatic.click();
+	await confirm.getByRole("button", { name: "Discard changes" }).click();
+	await expect(source).toHaveValue("Song - Artist");
+	await expect(song).toHaveValue("Song");
+	await expect(
+		editor.getByRole("textbox", { name: "timestamp", exact: true }),
+	).toHaveCount(0);
+	await manual.click();
+	await expect(
+		editor.getByRole("textbox", { name: "timestamp", exact: true }),
+	).toHaveValue("");
+	await editor
+		.getByRole("button", { name: "Remove row 1", exact: true })
+		.click();
+	await automatic.click();
+	await expect(confirm).toBeVisible();
+	await confirm.getByRole("button", { name: "Discard changes" }).click();
+	await expect(song).toHaveValue("Song");
+});
+
+test("existing tracklists require confirmation before replacing them with an empty source", async ({
+	page,
+	request,
+	show,
+}) => {
+	await request.post("/api/admin/modify-show", {
+		data: {
+			...showRequest(show),
+			tracklist: [{ chapter: "Opening", start_time: 0 }],
+		},
+	});
+	await page.reload();
+	const parent = await openShowEditor(page, show.id);
+	await parent.getByRole("button", { name: "edit", exact: true }).click();
+	const editor = page.getByRole("dialog", {
+		name: "Edit Tracklist",
+		exact: true,
+	});
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	const confirm = page.getByRole("alertdialog");
+	await expect(confirm).toBeVisible();
+	await confirm.getByRole("button", { name: "Keep editing" }).click();
+	await expect(
+		editor.getByRole("textbox", { name: "chapter", exact: true }),
+	).toHaveValue("Opening");
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	await confirm.getByRole("button", { name: "Discard changes" }).click();
+	await expect(
+		editor.getByRole("group", { name: /^Tracklist row / }),
+	).toHaveCount(0);
+	await expect(
+		editor.getByRole("button", { name: "Save", exact: true }),
+	).toBeDisabled();
+	await editor
+		.getByRole("textbox", { name: "Paste tracklist", exact: true })
+		.fill("New song - New artist");
+	await editor.getByRole("button", { name: "Save", exact: true }).click();
+	await saveShow(page);
+	expect((await loadShow(request, show.id)).tracklist).toEqual([
+		{ song: "New song", artist: "New artist", start_time: null },
+	]);
+});

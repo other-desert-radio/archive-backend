@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { match } from "ts-pattern";
 import type { ShowTracklistEntry } from "../../../../db/types.js";
 import {
 	FormModal,
@@ -9,6 +10,7 @@ import { SegmentedPicker } from "../../shared/resource-views/index.js";
 import styles from "./tracklist-editor-modal.module.css";
 import {
 	defaultTracklistParser,
+	parseTracklist,
 	tracklistParsers,
 } from "./tracklist-parser.js";
 import { formatTrackTime, parseTrackTime } from "./tracklist-utils.js";
@@ -20,6 +22,14 @@ type DraftRow = {
 	title: string;
 	time: string;
 };
+const draftRow = (entry: ShowTracklistEntry, id: number): DraftRow => ({
+	id,
+	type: entry.chapter === undefined ? "song" : "chapter",
+	artist: entry.artist ?? "",
+	title: entry.chapter ?? entry.song ?? "",
+	time: formatTrackTime(entry.start_time),
+});
+
 type Props = {
 	entries: ShowTracklistEntry[];
 	onSave: (entries: ShowTracklistEntry[]) => void;
@@ -35,17 +45,7 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 	const [confirmAutomatic, setConfirmAutomatic] = useState(false);
 	const [source, setSource] = useState("");
 	const [parser, setParser] = useState(defaultTracklistParser);
-	const [opening] = useState<DraftRow[]>(() =>
-		entries.length === 0
-			? [{ id: 0, type: "song", artist: "", title: "", time: "" }]
-			: entries.map((entry, id) => ({
-					id,
-					type: entry.chapter === undefined ? "song" : "chapter",
-					artist: entry.artist ?? "",
-					title: entry.chapter ?? entry.song ?? "",
-					time: formatTrackTime(entry.start_time),
-				})),
-	);
+	const [opening] = useState(() => entries.map(draftRow));
 	const [rows, setRows] = useState(opening);
 	const nextId = useRef(opening.length);
 	const update = (id: number, changes: Partial<DraftRow>) => {
@@ -54,7 +54,18 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 		);
 	};
 	const values = (draft: DraftRow[]) =>
-		draft.map(({ id: _id, ...value }) => value);
+		match(draft)
+			.with([{ type: "song", artist: "", title: "", time: "" }], () => [])
+			.otherwise(() => draft.map(({ id: _id, ...value }) => value));
+	const parsed = parseTracklist(source, parser);
+	const showTimestamps = mode === "manual" || parser.hasTimestamps;
+	const replaceFromSource = (text = source, selected = parser) => {
+		setRows(
+			parseTracklist(text, selected).entries.map((entry) =>
+				draftRow(entry, nextId.current++),
+			),
+		);
+	};
 	const timeErrors = rows.map((row) => {
 		try {
 			parseTrackTime(row.time);
@@ -64,7 +75,7 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 		}
 	});
 	const switchToAutomatic = () => {
-		setRows(entries.length === 0 ? opening : []);
+		replaceFromSource();
 		setMode("automatic");
 		setConfirmAutomatic(false);
 	};
@@ -93,13 +104,8 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 								if (nextMode === mode) return;
 								if (nextMode === "automatic") {
 									if (
-										rows.some(
-											(row) =>
-												row.artist ||
-												row.title ||
-												row.time ||
-												row.type === "chapter",
-										)
+										JSON.stringify(values(rows)) !==
+										JSON.stringify(values(parsed.entries.map(draftRow)))
 									)
 										setConfirmAutomatic(true);
 									else switchToAutomatic();
@@ -122,7 +128,8 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 					</div>
 				)}
 				isSubmitDisabled={
-					mode === "automatic" ||
+					(mode === "automatic" &&
+						(parsed.errors.length > 0 || rows.length === 0)) ||
 					timeErrors.some((error) => error !== undefined)
 				}
 				onClose={onClose}
@@ -174,7 +181,10 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 										const selected = tracklistParsers.find(
 											(item) => item.title === event.target.value,
 										);
-										if (selected) setParser(selected);
+										if (selected) {
+											setParser(selected);
+											replaceFromSource(source, selected);
+										}
 									}}
 								>
 									{tracklistParsers.map((item) => (
@@ -186,13 +196,38 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 						<textarea
 							id={`${prefix}-source`}
 							value={source}
-							onChange={(event) => setSource(event.target.value)}
+							onChange={(event) => {
+								setSource(event.target.value);
+								replaceFromSource(event.target.value);
+							}}
+							aria-invalid={parsed.errors.length > 0}
+							aria-describedby={
+								parsed.errors.length > 0 ? `${prefix}-parse-errors` : undefined
+							}
 							spellCheck={false}
 						/>
+						{parsed.errors.length > 0 && (
+							<ul
+								id={`${prefix}-parse-errors`}
+								className={styles.parseErrors}
+								role="alert"
+								aria-label="Tracklist parsing errors"
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable parsing errors must be keyboard accessible
+								tabIndex={0}
+							>
+								{parsed.errors.map((error) => (
+									<li key={error.line}>
+										Line {error.line}: {error.message}
+									</li>
+								))}
+							</ul>
+						)}
 					</div>
 				)}
-				{mode === "manual" && (
-					<div className={styles.editor}>
+				{(mode === "manual" || rows.length > 0) && (
+					<div
+						className={`${styles.editor} ${mode === "automatic" ? styles.automatic : ""}`}
+					>
 						<div className={styles.tracks}>
 							{rows.map((row, index) => (
 								<fieldset
@@ -224,19 +259,21 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 											required
 										/>
 									</div>
-									<div className={styles.timestamp}>
-										<LabeledFormControl
-											id={`${prefix}-${row.id}-time`}
-											name="timestamp"
-											label="timestamp"
-											placeholder="optional"
-											value={row.time}
-											onChange={(time) => update(row.id, { time })}
-											{...(timeErrors[index] === undefined
-												? {}
-												: { error: timeErrors[index] })}
-										/>
-									</div>
+									{showTimestamps && (
+										<div className={styles.timestamp}>
+											<LabeledFormControl
+												id={`${prefix}-${row.id}-time`}
+												name="timestamp"
+												label="timestamp"
+												placeholder="optional"
+												value={row.time}
+												onChange={(time) => update(row.id, { time })}
+												{...(timeErrors[index] === undefined
+													? {}
+													: { error: timeErrors[index] })}
+											/>
+										</div>
+									)}
 									<div className={styles.type}>
 										<label htmlFor={`${prefix}-${row.id}-type`}>type</label>
 										<select
@@ -257,47 +294,51 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 											<option value="chapter">chapter</option>
 										</select>
 									</div>
-									<button
-										className={styles.remove}
-										type="button"
-										aria-label={`Remove row ${index + 1}`}
-										onClick={() =>
-											setRows((current) =>
-												current.filter((item) => item.id !== row.id),
-											)
-										}
-									>
-										<svg
-											width="16"
-											height="16"
-											viewBox="0 0 24 24"
-											aria-hidden="true"
+									{mode === "manual" && (
+										<button
+											className={styles.remove}
+											type="button"
+											aria-label={`Remove row ${index + 1}`}
+											onClick={() =>
+												setRows((current) =>
+													current.filter((item) => item.id !== row.id),
+												)
+											}
 										>
-											<path d="M5 5 19 19M19 5 5 19" />
-										</svg>
-									</button>
+											<svg
+												width="16"
+												height="16"
+												viewBox="0 0 24 24"
+												aria-hidden="true"
+											>
+												<path d="M5 5 19 19M19 5 5 19" />
+											</svg>
+										</button>
+									)}
 								</fieldset>
 							))}
 						</div>
-						<button
-							className={styles.add}
-							type="button"
-							onClick={() => {
-								const id = nextId.current++;
-								setRows((current) => [
-									...current,
-									{
-										id,
-										type: "song",
-										artist: "",
-										title: "",
-										time: "",
-									},
-								]);
-							}}
-						>
-							+ Add track
-						</button>
+						{mode === "manual" && (
+							<button
+								className={styles.add}
+								type="button"
+								onClick={() => {
+									const id = nextId.current++;
+									setRows((current) => [
+										...current,
+										{
+											id,
+											type: "song",
+											artist: "",
+											title: "",
+											time: "",
+										},
+									]);
+								}}
+							>
+								+ Add track
+							</button>
+						)}
 					</div>
 				)}
 			</FormModal>
