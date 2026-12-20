@@ -33,3 +33,47 @@
 	font-size: var(--modal-helper-size);
 	padding: 0;
 }
+
+.impactedShows {
+	max-height: 10em;
+	margin: 0;
+	padding: 0 0 0 16px;
+	color: #888;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+	font-size: var(--modal-helper-size);
+}
+
+.impactedShows li {
+	box-sizing: border-box;
+	height: 2em;
+	padding: 0.25em 0;
+	line-height: 1.5;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.impactedShows a {
+	display: flex;
+	gap: 0.5em;
+	width: fit-content;
+	max-width: 100%;
+	color: inherit;
+	text-decoration: none;
+}
+
+.impactedShows a:hover {
+	text-decoration: underline;
+}
+
+.impactedShows a span:first-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.impactedShows a span:last-child {
+	flex-shrink: 0;
+}

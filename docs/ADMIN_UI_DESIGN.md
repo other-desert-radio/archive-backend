@@ -796,7 +796,12 @@ mixcloud as well.” beneath its heading, followed inline by “X shows will be
 impacted.” The count loads from the tag impact endpoint when opened and includes
 all assigned archive Shows. Loading and unavailable feedback replace the count
 until it is known; reopening retries failed reads. This advisory count does not
-block editing or saving and wraps on phones.
+block editing or saving and wraps on phones. Nonempty impact previews also list
+Show titles below the subtitle in a keyboard-scrollable view showing at most
+five rows. Titles are indented and light gray; linked Shows open their Mixcloud
+page in a new tab through a title link with a ↗ arrow. Shows without a Mixcloud
+key remain plain text. Long titles truncate visually, with the full title
+available on hover and to assistive technology.
 
 Tags uses the same ResourceGrid/card renderer and saved table/grid preference as
 Shows and DJs, defaulting to grid. Grid columns have a 32rem minimum,

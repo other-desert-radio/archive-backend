@@ -133,7 +133,7 @@ for (const [field, value] of [
 		await expect(page.locator(`#edit-tag-${field}`)).toHaveValue(next);
 	});
 }
-for (const count of [0, 1, 3]) {
+for (const count of [0, 1, 3, 7]) {
 	test(`shows ${count} impacted shows inline in the edit subtitle`, async ({
 		page,
 		tag,
@@ -157,6 +157,78 @@ for (const count of [0, 1, 3]) {
 				{ exact: true },
 			),
 		).toBeVisible();
+		const list = form.getByRole("list", { name: "Impacted shows" });
+		if (count === 0) {
+			await expect(list).toHaveCount(0);
+		} else {
+			await expect(list.getByRole("listitem")).toHaveText(
+				Array.from({ length: count }, (_, id) => `Show ${id}`),
+			);
+		}
+	});
+}
+
+for (const width of [1280, 390, 320]) {
+	test(`impacted shows scroll after five rows at ${width}px`, async ({
+		page,
+		tag,
+	}) => {
+		await page.setViewportSize({ width, height: 844 });
+		const shows = Array.from({ length: 8 }, (_, id) => ({
+			id,
+			title: `Show ${id} ${"long title ".repeat(12)}`,
+			mixcloud_key: `/odr/impacted-show-${id}/`,
+		}));
+		await page.route(`**/api/admin/tags/${tag.id}/delete-impact`, (route) =>
+			route.fulfill({ json: { tag, shows, djs: [] } }),
+		);
+		const form = await open(page, tag.id);
+		const list = form.getByRole("list", { name: "Impacted shows" });
+		await expect(list.getByRole("listitem")).toHaveCount(8);
+		await page.evaluate(() => document.fonts.ready);
+		const dimensions = await list.evaluate((node) => ({
+			height: node.clientHeight,
+			rowHeight: node.firstElementChild?.getBoundingClientRect().height ?? 0,
+			scrollHeight: node.scrollHeight,
+			width: node.clientWidth,
+			scrollWidth: node.scrollWidth,
+		}));
+		expect(dimensions.height).toBeCloseTo(dimensions.rowHeight * 5, 0);
+		expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
+		expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.width);
+		await expect(form.getByText(/8 shows will be impacted/)).toBeVisible();
+		const link = list.getByRole("link").first();
+		await expect(link).toHaveAttribute(
+			"href",
+			"https://www.mixcloud.com/odr/impacted-show-0/",
+		);
+		await expect(link).toHaveAttribute("target", "_blank");
+		await expect(link).toHaveAttribute("rel", "noreferrer");
+		await expect(link).toContainText("↗");
+		await expect(link).toHaveCSS("color", "rgb(136, 136, 136)");
+		await expect(list.getByRole("listitem").first()).toHaveAttribute(
+			"title",
+			shows[0].title,
+		);
+		await page.screenshot({ path: `/tmp/edit-tag-impact-${width}.png` });
+		await list.focus();
+		await list.press("End");
+		await expect
+			.poll(() => list.evaluate((node) => node.scrollTop))
+			.toBeGreaterThan(0);
+		const last = await list.getByRole("listitem").last().boundingBox();
+		const bounds = await list.boundingBox();
+		expect(
+			last && bounds && last.y + last.height <= bounds.y + bounds.height + 1,
+		).toBe(true);
+		await expect
+			.poll(() => form.evaluate((node) => node.scrollWidth <= node.clientWidth))
+			.toBe(true);
+		const cancel = form.getByRole("button", { name: "Cancel", exact: true });
+		await cancel.scrollIntoViewIfNeeded();
+		await expect(cancel).toBeInViewport();
+		await cancel.click();
+		await expect(form).toBeHidden();
 	});
 }
 

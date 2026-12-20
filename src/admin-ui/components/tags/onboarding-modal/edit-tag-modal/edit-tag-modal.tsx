@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { ModifyTagApiRequest } from "../../../../../admin/routes/tags/index.js";
+import type {
+	ModifyTagApiRequest,
+	TagDeleteImpact,
+} from "../../../../../admin/routes/tags/index.js";
 import type { TagRenameResult } from "../../../../loaders/modify-tag.js";
 import { loadTagDeleteImpact } from "../../../../loaders/remove-tag.js";
 import type { TagsAdminRow } from "../../../../loaders/tags.js";
@@ -11,6 +14,7 @@ import {
 import styles from "../../delete-modal/delete-tag-modal.module.css";
 import { TagSyncFailures } from "../../tag-sync-failures/index.js";
 import { TagMetadataFields } from "../tag-metadata-fields/index.js";
+import editStyles from "./edit-tag-modal.module.css";
 import { buildModifyTagRequest, type TagFormValues } from "./edit-tag-utils.js";
 
 type Props = {
@@ -27,12 +31,17 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 	});
 	const [fields, setFields] = useState(baseline.current);
 	const [showImpact, setShowImpact] = useState("Loading show impact…");
+	const [impactedShows, setImpactedShows] = useState<TagDeleteImpact["shows"]>(
+		[],
+	);
 	useEffect(() => {
 		let active = true;
 		setShowImpact("Loading show impact…");
+		setImpactedShows([]);
 		loadTagDeleteImpact(tag.id)
 			.then(({ shows }) => {
 				if (active) {
+					setImpactedShows(shows);
 					setShowImpact(
 						`${shows.length} ${shows.length === 1 ? "show" : "shows"} will be impacted.`,
 					);
@@ -111,6 +120,34 @@ export const EditTagModal = ({ tag, onClose, onSubmit }: Props) => {
 				isCovered={followup !== undefined}
 				title="Edit Tag"
 				subtitle={`Renaming here will attempt to rename on mixcloud as well. ${showImpact}`}
+				subheading={
+					impactedShows.length > 0 ? (
+						<ul
+							className={editStyles.impactedShows}
+							aria-label="Impacted shows"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable show list must be reachable by keyboard.
+							tabIndex={0}
+						>
+							{impactedShows.map((show) => (
+								<li key={show.id} title={show.title}>
+									{show.mixcloud_key ? (
+										<a
+											href={`https://www.mixcloud.com${show.mixcloud_key}`}
+											target="_blank"
+											rel="noreferrer"
+											aria-label={`${show.title} (opens Mixcloud in a new tab)`}
+										>
+											<span>{show.title}</span>
+											<span aria-hidden="true">↗</span>
+										</a>
+									) : (
+										show.title
+									)}
+								</li>
+							))}
+						</ul>
+					) : undefined
+				}
 				onClose={onClose}
 				onSubmit={async () => {
 					// STEP 1: Capture the validated edit that retry and Rename anyway will reuse.
