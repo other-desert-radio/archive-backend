@@ -12,8 +12,8 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Chunks 1 and 2 reviewed; coordinator implementation is ready
-  for review. Rename is not live.
+  between stages. Coordinator reviewed; retry-token scaffolding is ready for
+  review. Rename is not live.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -50,8 +50,12 @@ whose remote list already contains the new name.
   Tests cover partial failure/retry, local-only saves, metadata validation,
   absent-tag logs, rate limits, new assignments, relinked Shows, concurrent tag
   edits, duplicate-name races, and propagated local save errors.
-- Next after review: propose rename retry-token structure, then endpoint
-  integration and the edit UI.
+- Retry-token scaffolding defines `TagRenameRetryState`, `signTagRenameRetry`,
+  and `readTagRenameRetry`. The payload binds editor, old tag identity, complete
+  proposed metadata edit, confirmed Show links, and expiry. Both functions
+  explicitly throw; no live callers. The test file records planned coverage.
+- Next after scaffold review: implement and test retry tokens, then propose
+  endpoint integration and the edit UI.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.
