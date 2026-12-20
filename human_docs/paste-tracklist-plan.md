@@ -7,17 +7,22 @@
 - Empty tracklists default to Automatic; existing tracklists default to Manual.
 - Shared Save/Cancel actions live outside the panes; Manual retains the current
   editor.
-- Automatic shows Paste tracklist leading, a format dropdown trailing, then a
-  textarea.
+- Automatic shows gray “Paste tracklist below” vertically centered with trailing
+  Divider/text field and Format/dropdown pairs. Labels sit beside their
+  controls.
+- The textarea has synchronized line numbers, including blank lines. Numbers are
+  excluded from copying and assistive technology; long lines scroll
+  horizontally. Focus thickens the border around the entire editor, including
+  the gutter.
 - Formats: Song - Artist (default) and Artist - Song. Display parser titles.
 - Frontend-only parser helper beside the modal; no backend or database changes.
-- One track per line, trim fields, ignore blank lines, and split at the first
-  spaced hyphen.
-- Regex presets use named captures:
-  - Song - Artist: `^(?<song>.+?)\s+-\s+(?<artist>.+)$`
-  - Artist - Song: `^(?<artist>.+?)\s+-\s+(?<song>.+)$`
-- Regenerate on source or format changes, replacing the rows; source is
-  authoritative.
+- One track per line; trim fields, ignore blank lines, and split at the first
+  exact divider. Divider defaults to `—` including surrounding spaces and
+  accepts arbitrary literal text. Escape regex characters before insertion;
+  reject empty dividers. Format titles reflect the chosen divider.
+- Regex presets take the escaped divider and use named artist/song captures.
+- Regenerate on source, divider, or format changes, replacing the rows; source
+  is authoritative.
 - Show valid rows and original-line errors; block Automatic Save on errors or no
   entries.
 - Automatic starts without rows. Generated rows show artist/song/type (song by
@@ -26,8 +31,8 @@
   Automatic.
 - Timestamp visibility follows parser capability; both initial presets hide it.
 - Missing timestamps are null; no timestamp parsing in this version.
-- Preserve rows on Automatic → Manual; retain source text and format across
-  modes.
+- Preserve rows on Automatic → Manual; retain source text, divider, and format
+  across modes.
 - Manual → Automatic warns only if rows differ from the parsed source result.
 - Confirmation: “Changes made in Manual won’t persist if you return to
   Automatic. In Automatic mode, the pasted tracklist is the source of truth.”
@@ -56,6 +61,10 @@
    many parse errors appear. Docs check retains the four unrelated broken links
    noted above.
 
+4. Configurable literal divider, inline control labels, renamed paste label,
+   synchronized line numbers, and whole-editor focus border: in progress;
+   verification and user review pending.
+
 Follow the repository's chunked workflow; review each unit before advancing.
 User review is complete for chunks 1 and 2. Stop after each chunk for review.
 
@@ -79,4 +88,5 @@ User review is complete for chunks 1 and 2. Stop after each chunk for review.
 
 ## Known limit
 
-Names containing the spaced separator are ambiguous; correct them in Manual.
+Names containing the selected divider are ambiguous; choose another divider or
+correct them in Manual.

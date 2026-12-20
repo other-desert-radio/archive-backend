@@ -268,13 +268,21 @@ Cancel outside the scrolling list. It uses numbered song/chapter rows, removal,
 and left-aligned, borderless + Add track (appending a song), centered when the
 list is empty. The header contains an Automatic/Manual segmented picker. Empty
 tracklists open in Automatic; existing tracklists open in Manual. Save and
-Cancel remain outside both panes. Automatic shows a Paste tracklist textarea
-with a trailing Format select, defaulting to Song - Artist and also offering
-Artist - Song. Source text and format are retained across mode switches. Pasted
-text counts as an unsaved change. Each nonblank line is parsed immediately when
-text or format changes, splitting at the first hyphen with whitespace on both
-sides. Unicode and unspaced hyphens in names are preserved. Source or format
-changes replace all rows, including row edits. Valid lines render editable
+Cancel remain outside both panes. Automatic shows a gray “Paste tracklist below”
+label vertically centered with trailing Divider and Format controls. Each
+control has its label beside it; Divider comes before Format. The divider is
+arbitrary literal text, defaulting to `—` including surrounding spaces. Regex
+characters are escaped before insertion into the parser; empty dividers prevent
+parsing. Format offers song/artist and artist/song order, displaying the
+selected divider in each title. Source text, divider, and format are retained
+across mode switches. Source or divider edits count as unsaved changes. Each
+nonblank line is parsed immediately when text, divider, or format changes,
+splitting at the first exact occurrence of the divider. Unicode and other
+punctuation in names are preserved. Changes replace all rows, including row
+edits. The textarea has a line-number gutter that includes blank lines, scrolls
+with the text, and is excluded from copying and assistive technology. Lines
+scroll horizontally rather than wrapping. Focusing the textarea thickens the
+border around the whole box, including its gutter. Valid lines render editable
 artist/song/type rows underneath the paste box; blank source has no rows. Type
 defaults to song and retains the existing chapter behavior. Automatic omits
 Remove and Add track; timestamp visibility follows the parser capability, and
@@ -286,17 +294,17 @@ Manual retains one blank song row for new lists. The untouched row is not an
 unsaved change; actions remain available if all rows are removed. Switching to
 Manual preserves generated rows. Returning to Automatic compares the rows with
 the parsed source result and warns only when changes would be lost, using Keep
-editing and Discard changes. Discard regenerates from the retained source text
-and format; Keep editing preserves the Manual draft. Existing tracklists open
-without pasted source, so switching to Automatic requires confirmation before
-clearing them. Source is local to this modal opening and is not persisted. Row
-removal uses the shared Close visual treatment: a square gray hover background
-and a thicker cross. Type changes clear text while preserving time. Column
-labels appear on the first row and whenever the entry type changes; consecutive
-rows of the same type keep accessible labels without repeating them visually.
-Matching rows have a 4px vertical gap; type changes retain a 20px gap. Row
-numbers align vertically with the first input, and the remove column sits near
-the container’s right edge. Song artist/title and chapter title must be
+editing and Discard changes. Discard regenerates from the retained source text,
+divider, and format; Keep editing preserves the Manual draft. Existing
+tracklists open without pasted source, so switching to Automatic requires
+confirmation before clearing them. Source is local to this modal opening and is
+not persisted. Row removal uses the shared Close visual treatment: a square gray
+hover background and a thicker cross. Type changes clear text while preserving
+time. Column labels appear on the first row and whenever the entry type changes;
+consecutive rows of the same type keep accessible labels without repeating them
+visually. Matching rows have a 4px vertical gap; type changes retain a 20px gap.
+Row numbers align vertically with the first input, and the remove column sits
+near the container’s right edge. Song artist/title and chapter title must be
 nonblank. Timestamps accept m:ss or h:mm:ss, with an “optional” placeholder in
 empty fields and `m:ss or h:mm:ss` guidance above the rows. Blank means unknown;
 0:00 is the start. Known times need not increase or fit within Show duration.

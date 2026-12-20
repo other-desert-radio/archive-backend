@@ -9,6 +9,7 @@ import {
 import { SegmentedPicker } from "../../shared/resource-views/index.js";
 import styles from "./tracklist-editor-modal.module.css";
 import {
+	defaultTracklistDivider,
 	defaultTracklistParser,
 	parseTracklist,
 	tracklistParsers,
@@ -44,7 +45,10 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 	);
 	const [confirmAutomatic, setConfirmAutomatic] = useState(false);
 	const [source, setSource] = useState("");
+	const [divider, setDivider] = useState(defaultTracklistDivider);
 	const [parser, setParser] = useState(defaultTracklistParser);
+	const lineNumbersRef = useRef<HTMLPreElement>(null);
+	const lineCount = source.split("\n").length;
 	const [opening] = useState(() => entries.map(draftRow));
 	const [rows, setRows] = useState(opening);
 	const nextId = useRef(opening.length);
@@ -57,11 +61,15 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 		match(draft)
 			.with([{ type: "song", artist: "", title: "", time: "" }], () => [])
 			.otherwise(() => draft.map(({ id: _id, ...value }) => value));
-	const parsed = parseTracklist(source, parser);
+	const parsed = parseTracklist(source, parser, divider);
 	const showTimestamps = mode === "manual" || parser.hasTimestamps;
-	const replaceFromSource = (text = source, selected = parser) => {
+	const replaceFromSource = (
+		text = source,
+		selected = parser,
+		separator = divider,
+	) => {
 		setRows(
-			parseTracklist(text, selected).entries.map((entry) =>
+			parseTracklist(text, selected, separator).entries.map((entry) =>
 				draftRow(entry, nextId.current++),
 			),
 		);
@@ -137,6 +145,7 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 				cancelLabel="Cancel"
 				hasUnsavedChanges={
 					source !== "" ||
+					divider !== defaultTracklistDivider ||
 					JSON.stringify(values(rows)) !== JSON.stringify(values(opening))
 				}
 				onSubmit={async () => {
@@ -170,42 +179,83 @@ export const TracklistEditorModal = ({ entries, onSave, onClose }: Props) => {
 				{mode === "automatic" && (
 					<div className={styles.paste}>
 						<div className={styles.pasteHeader}>
-							<label htmlFor={`${prefix}-source`}>Paste tracklist</label>
-							<div className={styles.format}>
-								<label htmlFor={`${prefix}-format`}>Format</label>
-								<select
-									id={`${prefix}-format`}
-									className={styles.select}
-									value={parser.title}
-									onChange={(event) => {
-										const selected = tracklistParsers.find(
-											(item) => item.title === event.target.value,
-										);
-										if (selected) {
-											setParser(selected);
-											replaceFromSource(source, selected);
-										}
-									}}
-								>
-									{tracklistParsers.map((item) => (
-										<option key={item.title}>{item.title}</option>
-									))}
-								</select>
+							<label htmlFor={`${prefix}-source`}>Paste tracklist below</label>
+							<div className={styles.pasteSettings}>
+								<div className={styles.divider}>
+									<LabeledFormControl
+										id={`${prefix}-divider`}
+										name="divider"
+										label="Divider"
+										value={divider}
+										onChange={(value) => {
+											setDivider(value);
+											replaceFromSource(source, parser, value);
+										}}
+										required
+									/>
+								</div>
+								<div className={styles.format}>
+									<label htmlFor={`${prefix}-format`}>Format</label>
+									<select
+										id={`${prefix}-format`}
+										className={styles.select}
+										value={parser.title}
+										onChange={(event) => {
+											const selected = tracklistParsers.find(
+												(item) => item.title === event.target.value,
+											);
+											if (selected) {
+												setParser(selected);
+												replaceFromSource(source, selected);
+											}
+										}}
+									>
+										{tracklistParsers.map((item) => (
+											<option key={item.title} value={item.title}>
+												{item.title.replace(" - ", () => divider)}
+											</option>
+										))}
+									</select>
+								</div>
 							</div>
 						</div>
-						<textarea
-							id={`${prefix}-source`}
-							value={source}
-							onChange={(event) => {
-								setSource(event.target.value);
-								replaceFromSource(event.target.value);
-							}}
-							aria-invalid={parsed.errors.length > 0}
-							aria-describedby={
-								parsed.errors.length > 0 ? `${prefix}-parse-errors` : undefined
-							}
-							spellCheck={false}
-						/>
+						<div className={styles.sourceEditor}>
+							<pre
+								ref={lineNumbersRef}
+								className={styles.lineNumbers}
+								aria-hidden="true"
+								style={{ width: `calc(${String(lineCount).length}ch + 24px)` }}
+							>
+								{Array.from(
+									{ length: lineCount },
+									(_, index) => index + 1,
+								).join("\n")}
+							</pre>
+							<textarea
+								id={`${prefix}-source`}
+								value={source}
+								onChange={(event) => {
+									setSource(event.target.value);
+									replaceFromSource(event.target.value);
+								}}
+								aria-invalid={parsed.errors.length > 0}
+								aria-describedby={
+									parsed.errors.length > 0
+										? `${prefix}-parse-errors`
+										: undefined
+								}
+								spellCheck={false}
+								wrap="off"
+								style={{
+									paddingLeft: `calc(${String(lineCount).length}ch + 36px)`,
+								}}
+								onScroll={(event) => {
+									if (lineNumbersRef.current)
+										lineNumbersRef.current.scrollTop =
+											event.currentTarget.scrollTop;
+								}}
+							/>
+						</div>
 						{parsed.errors.length > 0 && (
 							<ul
 								id={`${prefix}-parse-errors`}

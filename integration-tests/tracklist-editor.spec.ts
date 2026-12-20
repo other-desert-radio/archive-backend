@@ -386,7 +386,7 @@ for (const width of [1280, 390, 320]) {
 			exact: true,
 		});
 		const source = editor.getByRole("textbox", {
-			name: "Paste tracklist",
+			name: "Paste tracklist below",
 			exact: true,
 		});
 		const format = editor.getByRole("combobox", {
@@ -398,6 +398,12 @@ for (const width of [1280, 390, 320]) {
 		await expect(
 			editor.getByRole("button", { name: "Save", exact: true }),
 		).toBeDisabled();
+		const divider = editor.getByRole("textbox", {
+			name: "Divider",
+			exact: true,
+		});
+		await expect(divider).toHaveValue(" — ");
+		await divider.fill(" - ");
 		await format.selectOption("Artist - Song");
 		await source.fill("JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003");
 		await expect(
@@ -421,6 +427,7 @@ for (const width of [1280, 390, 320]) {
 			"JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003",
 		);
 		await expect(format).toHaveValue("Artist - Song");
+		await expect(divider).toHaveValue(" - ");
 		await expect(source).toBeInViewport();
 		await expect(format).toBeInViewport();
 		await expect(
@@ -478,8 +485,106 @@ for (const width of [1280, 390, 320]) {
 			.click();
 		await expect(source).toHaveValue("");
 		await expect(format).toHaveValue("Song - Artist");
+		await expect(divider).toHaveValue(" — ");
 	});
 }
+
+test("custom dividers regenerate literal matches and line numbers follow source scrolling", async ({
+	page,
+	show,
+}) => {
+	const parent = await openShowEditor(page, show.id);
+	await parent
+		.getByRole("button", { name: "Add tracklist", exact: true })
+		.click();
+	const editor = page.getByRole("dialog", {
+		name: "Add tracklist",
+		exact: true,
+	});
+	const source = editor.getByRole("textbox", {
+		name: "Paste tracklist below",
+		exact: true,
+	});
+	const divider = editor.getByRole("textbox", { name: "Divider", exact: true });
+	const format = editor.getByRole("combobox", { name: "Format", exact: true });
+	const save = editor.getByRole("button", { name: "Save", exact: true });
+	const rows = editor.getByRole("group", { name: /^Tracklist row / });
+	const numbers = editor.locator("pre[aria-hidden=true]");
+	await expect(divider).toHaveValue(" — ");
+	await expect(format.locator("option:checked")).toHaveText("Song — Artist");
+	await expect(numbers).toHaveText("1");
+	await source.fill("Song — Artist\n\nMissing divider");
+	await expect(numbers).toHaveText("1\n2\n3");
+	await expect(editor.getByRole("alert")).toContainText(
+		"Line 3: Expected Song — Artist.",
+	);
+	await expect(rows).toHaveCount(1);
+	await source.focus();
+	await expect(source.locator("..")).toHaveCSS("outline-style", "solid");
+	await expect(source.locator("..")).toHaveCSS("outline-width", "1px");
+	await divider.fill("$&");
+	await expect(rows).toHaveCount(0);
+	await expect(save).toBeDisabled();
+	await expect(format.locator("option:checked")).toHaveText("Song$&Artist");
+	await source.fill("Song$&Artist");
+	await expect(rows.nth(0).getByLabel("song", { exact: true })).toHaveValue(
+		"Song",
+	);
+	await expect(rows.nth(0).getByLabel("artist", { exact: true })).toHaveValue(
+		"Artist",
+	);
+	await expect(save).toBeEnabled();
+	await format.selectOption("Artist - Song");
+	await expect(rows.nth(0).getByLabel("artist", { exact: true })).toHaveValue(
+		"Song",
+	);
+	await divider.fill("");
+	await expect(rows).toHaveCount(0);
+	await expect(save).toBeDisabled();
+	await expect(editor.getByRole("alert")).toContainText("Enter a divider.");
+	await divider.fill(" / ");
+	await source.fill(
+		Array.from(
+			{ length: 40 },
+			(_, index) => `Artist ${index + 1} / Song ${index + 1}`,
+		).join("\n"),
+	);
+	await expect(rows).toHaveCount(40);
+	await expect(numbers).toHaveText(
+		Array.from({ length: 40 }, (_, index) => index + 1).join("\n"),
+	);
+	await source.press("ControlOrMeta+End");
+	await expect
+		.poll(() => source.evaluate((node) => node.scrollTop))
+		.toBeGreaterThan(0);
+	await expect
+		.poll(async () =>
+			Math.abs(
+				(await source.evaluate((node) => node.scrollTop)) -
+					(await numbers.evaluate((node) => node.scrollTop)),
+			),
+		)
+		.toBeLessThan(1);
+	await expect(source).toHaveAttribute("wrap", "off");
+	const bottomScroll = await source.evaluate((node) => node.scrollTop);
+	await source.press("ControlOrMeta+Home");
+	await expect
+		.poll(() => source.evaluate((node) => node.scrollTop))
+		.toBeLessThan(bottomScroll);
+	await expect
+		.poll(async () =>
+			Math.abs(
+				(await source.evaluate((node) => node.scrollTop)) -
+					(await numbers.evaluate((node) => node.scrollTop)),
+			),
+		)
+		.toBeLessThan(1);
+	await editor.getByRole("button", { name: "Manual", exact: true }).click();
+	await editor.getByRole("button", { name: "Automatic", exact: true }).click();
+	await expect(page.getByRole("alertdialog")).toBeHidden();
+	await expect(divider).toHaveValue(" / ");
+	await expect(rows).toHaveCount(40);
+});
 
 test("Automatic replaces edited rows from source and format, reports errors and saves the reviewed draft", async ({
 	page,
@@ -495,12 +600,15 @@ test("Automatic replaces edited rows from source and format, reports errors and 
 		exact: true,
 	});
 	const source = editor.getByRole("textbox", {
-		name: "Paste tracklist",
+		name: "Paste tracklist below",
 		exact: true,
 	});
 	const format = editor.getByRole("combobox", { name: "Format", exact: true });
 	const rows = editor.getByRole("group", { name: /^Tracklist row / });
 	const save = editor.getByRole("button", { name: "Save", exact: true });
+	await editor
+		.getByRole("textbox", { name: "Divider", exact: true })
+		.fill(" - ");
 	await source.fill(
 		"Song - Artist\n\nMissing separator\nLast song - Last artist",
 	);
@@ -573,7 +681,7 @@ test("Manual preserves parsed rows, warns only on differences, and discard regen
 		exact: true,
 	});
 	const source = editor.getByRole("textbox", {
-		name: "Paste tracklist",
+		name: "Paste tracklist below",
 		exact: true,
 	});
 	const manual = editor.getByRole("button", { name: "Manual", exact: true });
@@ -583,6 +691,9 @@ test("Manual preserves parsed rows, warns only on differences, and discard regen
 	});
 	const song = editor.getByRole("textbox", { name: "song", exact: true });
 	const confirm = page.getByRole("alertdialog");
+	await editor
+		.getByRole("textbox", { name: "Divider", exact: true })
+		.fill(" - ");
 	await source.fill("Song - Artist");
 	await manual.click();
 	await expect(song).toHaveValue("Song");
@@ -666,8 +777,8 @@ test("existing tracklists require confirmation before replacing them with an emp
 		editor.getByRole("button", { name: "Save", exact: true }),
 	).toBeDisabled();
 	await editor
-		.getByRole("textbox", { name: "Paste tracklist", exact: true })
-		.fill("New song - New artist");
+		.getByRole("textbox", { name: "Paste tracklist below", exact: true })
+		.fill("New song — New artist");
 	await editor.getByRole("button", { name: "Save", exact: true }).click();
 	await saveShow(page);
 	expect((await loadShow(request, show.id)).tracklist).toEqual([

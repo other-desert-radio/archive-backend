@@ -2,13 +2,15 @@ import type { ShowTracklistEntry } from "../../../../db/types.js";
 
 export type TracklistParser = {
 	title: string;
-	expression: RegExp;
+	expression: (divider: string) => RegExp;
 	hasTimestamps: boolean;
 };
 
+export const defaultTracklistDivider = " — ";
+
 export const defaultTracklistParser: TracklistParser = {
 	title: "Song - Artist",
-	expression: /^(?<song>.+?)\s+-\s+(?<artist>.+)$/,
+	expression: (divider) => new RegExp(`^(?<song>.+?)${divider}(?<artist>.+)$`),
 	hasTimestamps: false,
 };
 
@@ -16,23 +18,38 @@ export const tracklistParsers: TracklistParser[] = [
 	defaultTracklistParser,
 	{
 		title: "Artist - Song",
-		expression: /^(?<artist>.+?)\s+-\s+(?<song>.+)$/,
+		expression: (divider) =>
+			new RegExp(`^(?<artist>.+?)${divider}(?<song>.+)$`),
 		hasTimestamps: false,
 	},
 ];
 
-export const parseTracklist = (text: string, parser: TracklistParser) => {
+export const parseTracklist = (
+	text: string,
+	parser: TracklistParser,
+	divider = defaultTracklistDivider,
+) => {
 	const entries: ShowTracklistEntry[] = [];
 	const errors: { line: number; message: string }[] = [];
-	// shortcut: names containing a spaced hyphen are ambiguous; correct them in Manual.
+	const expression =
+		divider === ""
+			? undefined
+			: parser.expression(divider.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	// shortcut: names containing the divider are ambiguous; choose another divider or correct them in Manual.
 	for (const [index, input] of text.split(/\r\n|\r|\n/).entries()) {
 		const line = input.trim();
 		if (line === "") continue;
-		const match = parser.expression.exec(line);
+		const match = expression?.exec(line);
 		const artist = match?.groups?.artist?.trim();
 		const song = match?.groups?.song?.trim();
 		if (!artist || !song) {
-			errors.push({ line: index + 1, message: `Expected ${parser.title}.` });
+			errors.push({
+				line: index + 1,
+				message:
+					divider === ""
+						? "Enter a divider."
+						: `Expected ${parser.title.replace(" - ", () => divider)}.`,
+			});
 			continue;
 		}
 		entries.push({ artist, song, start_time: null });
