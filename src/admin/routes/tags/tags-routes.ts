@@ -38,7 +38,10 @@ export const tagRoutes =
 		// input: [{ title: string } | { title: string, color: string }]
 		app.post<CreateTagsRoute>("/create-tags", createTagsHandler(database));
 
-		app.post<ModifyTagRoute>("/modify-tag", modifyTagHandler(database));
+		app.post<ModifyTagRoute>(
+			"/modify-tag",
+			modifyTagHandler(database, mixcloud, auth),
+		);
 
 		app.get<GetTagDeleteImpactRoute>(
 			"/tags/:id/delete-impact",

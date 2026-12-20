@@ -106,6 +106,36 @@ export const ModifyTagRequestPattern = P.union(
 );
 export type ModifyTagRequest = P.infer<typeof ModifyTagRequestPattern>;
 
+/** API scaffold: keep sync controls separate from the metadata stored in retry tokens. */
+export const ModifyTagApiRequestPattern = P.union(
+	P.intersection(
+		P.union(
+			ModifyTagFullEditRequestPattern,
+			ModifyTagPartialEditRequestPattern,
+		),
+		P.union(
+			{
+				action: P.optional(undefined),
+				retryToken: P.optional(P.string.minLength(1)),
+			},
+			{ action: "rename_anyway", retryToken: P.optional(undefined) },
+		),
+	),
+	{
+		...ModifyTagReviewRequestPattern,
+		action: P.optional(undefined),
+		retryToken: P.optional(undefined),
+	},
+);
+export type ModifyTagApiRequest = P.infer<typeof ModifyTagApiRequestPattern>;
+
+/** Failed remote updates leave the archive tag unchanged and return server-signed retry state. */
+export type TagRenameNeedsAttentionResponse = {
+	error: string;
+	failures: TagSyncFailure[];
+	retryToken: string;
+};
+
 /** Existing title validation and Mixcloud key resolution share one endpoint. */
 export const ValidateTagsRequestPattern = P.union(
 	{ tags: P.array(P.string), mixcloud_keys: P.optional(undefined) },
@@ -135,8 +165,9 @@ export type CreateTagsRoute = {
 };
 
 export type ModifyTagRoute = {
+	// Keep the existing live request contract until sync orchestration is implemented.
 	Body: ModifyTagRequest;
-	Reply: AdminApiReply<TagsJSON>;
+	Reply: AdminApiReply<TagsJSON> & { 409: TagRenameNeedsAttentionResponse };
 };
 
 export type GetTagDeleteImpactRoute = {

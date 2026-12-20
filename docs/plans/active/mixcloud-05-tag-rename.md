@@ -12,8 +12,8 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Coordinator reviewed; retry-token implementation is ready for
-  review. Rename is not live.
+  between stages. Retry tokens reviewed; API scaffolding is ready for review.
+  Rename is not live.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -62,7 +62,19 @@ whose remote list already contains the new name.
   deletion token suites. Covers full/partial edits, empty/omitted metadata,
   tampering, malformed payloads, mismatched IDs, and separate token purposes.
   Typecheck and scoped Biome passed.
-- Next after review: propose endpoint integration, then the edit UI.
+- API scaffold adds a separate `ModifyTagApiRequest` contract for metadata edits
+  with an optional retry token or Rename anyway action; review requests cannot
+  carry sync controls. The existing live request contract remains in use until
+  implementation. The response type includes a future typed 409 result.
+- The route passes Mixcloud/auth dependencies into the handler, currently
+  unused. STEP comments explain the scaffold boundary; existing local behavior
+  is intact. Endpoint database test coverage is outlined but not implemented.
+- Scaffold checks: typecheck, scoped Biome, and docs checks passed. Focused
+  route, token, and loader checks: 35 passed, 2 route tests failed with
+  `ERR_HTTP_HEADERS_SENT` (deleted target and uniqueness-error mapping). Both
+  failures reproduce using pre-scaffold HEAD files in a temporary baseline copy.
+- Next after scaffold review: implement endpoint orchestration and checks,
+  update authoritative API docs, then proceed to the edit UI.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.
