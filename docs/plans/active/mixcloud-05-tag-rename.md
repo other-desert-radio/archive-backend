@@ -12,15 +12,20 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Chunk 1 scaffolding is ready for review; rename is not live.
+  between stages. Chunk 1 implementation is ready for review; rename is not
+  live.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
-  the destination in `new_title`. Rename throws before provider access until
-  implementation; deletion behavior is preserved.
-- Next: implement and test the remote rename operation after scaffold approval.
-  Later chunks cover shared per-show reconciliation, coordination/retries,
-  endpoint integration, and the edit UI.
+  the destination in `new_title`. The remote operation replaces and deduplicates
+  matching tags, preserves unrelated tags, and verifies readback. Deletion
+  behavior is preserved.
+- Focused operation checks: 25 tests passed, including absent matches, retained
+  provider keys, unexpected readback, and timeout confirmation. Typecheck and
+  scoped Biome checks passed. No live provider requests were made.
+- Next after review: propose shared per-show reconciliation structure. Later
+  chunks cover coordination/retries, endpoint integration, and the edit UI.
 - If neither remote name exists, leave tags unchanged, count the Show as
-  successful, and log the skip with tag/Show identity in the coordinator.
+  successful, and log the skip with tag/Show identity in the coordinator. The
+  operation returns `skipped: "target_absent"` for that later logging.
 - Editor review and live-provider acceptance remain outstanding.
 
 ## Handoff
