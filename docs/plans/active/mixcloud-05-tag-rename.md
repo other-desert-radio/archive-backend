@@ -12,8 +12,8 @@ whose remote list already contains the new name.
 ## Current checkpoint
 
 - Work in small chunks: structure, scaffolding, then implementation, with review
-  between stages. Chunks 1 and 2 reviewed; coordinator scaffolding is ready for
-  review. Rename is not live.
+  between stages. Chunks 1 and 2 reviewed; coordinator implementation is ready
+  for review. Rename is not live.
 - `CloudcastTagChange` now includes rename with the old identity in `tag` and
   the destination in `new_title`. The remote operation replaces and deduplicates
   matching tags, preserves unrelated tags, and verifies readback. Deletion
@@ -35,10 +35,23 @@ whose remote list already contains the new name.
 - Shared per-Show outcome types now live in `tag-sync-types.ts`; deletion
   imports them without changing its behavior. `coordinateTagRename` has named
   contracts and comments explaining remote Show tag-list updates and the local
-  rename. It explicitly throws and has no live callers at this scaffold
-  checkpoint.
-- Next after scaffold review: implement and test the rename coordinator. Later
-  chunks cover retry tokens, endpoint integration, and the edit UI.
+  rename. Numbered STEP comments explain validation, old identity, duplicate
+  checks, per-Show sync, locked rechecks, and the local commit.
+- The coordinator now syncs linked Shows sequentially, logs absent-tag skips,
+  stops on rate limits, retains safe failure URLs, and reuses server-verified
+  successes for unchanged links. Retry callers must bind successes to the
+  proposed edit as well as the old tag identity. No live callers yet.
+- Local validation precedes remote requests. Partial failure preserves all
+  submitted local fields; Rename anyway validates and saves without provider
+  access. Color/no-op edits stay local. Final checks use publication-first lock
+  order and recheck identity, duplicate names, assignments, and provider links.
+- Coordinator verification: 43 focused tests passed with 231 assertions across
+  five files, including real disposable-database rename/deletion regressions.
+  Tests cover partial failure/retry, local-only saves, metadata validation,
+  absent-tag logs, rate limits, new assignments, relinked Shows, concurrent tag
+  edits, duplicate-name races, and propagated local save errors.
+- Next after review: propose rename retry-token structure, then endpoint
+  integration and the edit UI.
 - If neither remote name exists, leave tags unchanged, count the Show as
   successful, and log the skip with tag/Show identity in the coordinator. The
   operation returns `skipped: "target_absent"` for that later logging.
