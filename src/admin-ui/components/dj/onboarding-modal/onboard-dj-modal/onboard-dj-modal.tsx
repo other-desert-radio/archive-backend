@@ -10,6 +10,7 @@ import {
 	useTagOptions,
 } from "../../../shared/modal/index.js";
 import { DJMetadataFields } from "../dj-metadata-fields/index.js";
+import { GenerateDJImageModal } from "../generate-dj-image-modal/index.js";
 import { buildCreateDJRequest, type CreateDJForm } from "./onboard-dj-utils.js";
 
 type OnboardDJModalProps = {
@@ -47,6 +48,8 @@ export const OnboardDJModal = ({
 		tagDraft: "",
 		image: undefined as File | undefined,
 	});
+	const [generatorMode, setGeneratorMode] = useState<"manual" | "submit">();
+	const generationPending = useRef(false);
 	const [title, setTitle] = useState("");
 	const [altTitle, setAltTitle] = useState("");
 	const [tags, setTags] = useState<TagsInputValue>({ tags: [], draft: "" });
@@ -57,6 +60,8 @@ export const OnboardDJModal = ({
 
 	useEffect(() => {
 		if (!isOpen) return;
+		setGeneratorMode(undefined);
+		generationPending.current = false;
 		initialValues.current = {
 			title: "",
 			alt_title: "",
@@ -77,11 +82,17 @@ export const OnboardDJModal = ({
 		setBio("");
 	}, [isOpen]);
 
-	const submit = async () => {
+	const submit = async (generatedImage?: File) => {
 		if (title.trim() === "") {
 			throw new Error("Title is required.");
 		}
 		if (imageError !== undefined) throw new Error(imageError);
+		if (generatedImage === undefined && image === undefined) {
+			generationPending.current = true;
+			setGeneratorMode("submit");
+			return;
+		}
+		const selectedImage = generatedImage ?? image;
 		await onSubmit(
 			buildCreateDJRequest({
 				title,
@@ -92,7 +103,7 @@ export const OnboardDJModal = ({
 				tagDraft: tags.draft,
 				socials,
 				bio,
-				...(image === undefined ? {} : { image }),
+				...(selectedImage === undefined ? {} : { image: selectedImage }),
 			}),
 		);
 	};
@@ -115,10 +126,13 @@ export const OnboardDJModal = ({
 					},
 					initialValues.current,
 				)}
-				isCovered={imageCandidate !== undefined}
+				isCovered={imageCandidate !== undefined || generatorMode !== undefined}
 				title="Onboard DJ"
 				onClose={onClose}
-				onSubmit={submit}
+				onSubmit={() => submit()}
+				onSubmitted={() => {
+					if (!generationPending.current) onClose();
+				}}
 				cancelLabel="Cancel"
 			>
 				<DJMetadataFields
@@ -133,14 +147,27 @@ export const OnboardDJModal = ({
 					socials={{ value: socials, onChange: setSocials }}
 					bio={{ value: bio, onChange: setBio }}
 				>
-					<ImageDropzone
-						id="onboard-dj-image-input"
-						name="image"
-						key={imageDropzoneKey}
-						{...(image === undefined ? {} : { file: image })}
-						onFileSelected={selectImageCandidate}
-						onError={setImageError}
-					/>
+					<div className="dj-image-generation-field">
+						<label htmlFor="onboard-dj-image-input">image</label>
+						<div className="dj-image-controls">
+							<ImageDropzone
+								showLabel={false}
+								id="onboard-dj-image-input"
+								name="image"
+								key={imageDropzoneKey}
+								{...(image === undefined ? {} : { file: image })}
+								onFileSelected={selectImageCandidate}
+								onError={setImageError}
+							/>
+							<button
+								className="dj-generate-image-button"
+								type="button"
+								onClick={() => setGeneratorMode("manual")}
+							>
+								generate image
+							</button>
+						</div>
+					</div>
 					{imageError !== undefined && (
 						<p
 							className="form-modal-helper form-modal-field-error"
@@ -160,6 +187,23 @@ export const OnboardDJModal = ({
 					/>
 				</DJMetadataFields>
 			</FormModal>
+			{generatorMode !== undefined && (
+				<GenerateDJImageModal
+					onClose={() => {
+						generationPending.current = false;
+						setGeneratorMode(undefined);
+					}}
+					onSave={async (file) => {
+						if (generatorMode === "submit") {
+							await submit(file);
+							onClose();
+						} else {
+							setImageError(undefined);
+							confirmImageCandidate(file);
+						}
+					}}
+				/>
+			)}
 			{imageCandidate !== undefined && (
 				<ImageCropModal
 					file={imageCandidate}

@@ -12,6 +12,7 @@ import {
 import { Tag, TagsContainer } from "../../../shared/resource-views/index.js";
 import { DJMetadataFields } from "../dj-metadata-fields/index.js";
 import { EditDJImageField } from "../edit-dj-image-field/index.js";
+import { GenerateDJImageModal } from "../generate-dj-image-modal/index.js";
 import styles from "./edit-dj-modal.module.css";
 import {
 	buildEditDJRequest,
@@ -74,6 +75,8 @@ export const EditDJModal = ({
 		image: undefined as File | undefined,
 		removeImage: false,
 	});
+	const [generatorMode, setGeneratorMode] = useState<"manual" | "submit">();
+	const generationPending = useRef(false);
 	const [title, setTitle] = useState("");
 	const [altTitle, setAltTitle] = useState("");
 	const [tags, setTags] = useState<TagsInputValue>({ tags: [], draft: "" });
@@ -84,6 +87,8 @@ export const EditDJModal = ({
 
 	useEffect(() => {
 		if (!isOpen || dj === undefined) return;
+		setGeneratorMode(undefined);
+		generationPending.current = false;
 		initialValues.current = {
 			title: dj.title,
 			alt_title: dj.alt_title ?? "",
@@ -108,10 +113,20 @@ export const EditDJModal = ({
 		setBio(safeHtmlToPlainText(dj.bio));
 	}, [dj, isOpen]);
 
-	const submit = async () => {
+	const submit = async (generatedImage?: File) => {
 		if (dj === undefined) throw new Error("The DJ could not be loaded.");
 		if (title.trim() === "") throw new Error("Title is required.");
 		if (imageError !== undefined) throw new Error(imageError);
+		if (
+			generatedImage === undefined &&
+			image === undefined &&
+			(dj.image === undefined || isExistingImageRemoved)
+		) {
+			generationPending.current = true;
+			setGeneratorMode("submit");
+			return;
+		}
+		const selectedImage = generatedImage ?? image;
 		await onSubmit(
 			buildEditDJRequest({
 				id: dj.id,
@@ -123,8 +138,8 @@ export const EditDJModal = ({
 				socials,
 				showTitle,
 				showDescription,
-				...(image === undefined ? {} : { image }),
-				removeImage: isExistingImageRemoved,
+				...(selectedImage === undefined ? {} : { image: selectedImage }),
+				removeImage: generatedImage === undefined && isExistingImageRemoved,
 			}),
 		);
 	};
@@ -149,10 +164,13 @@ export const EditDJModal = ({
 					},
 					initialValues.current,
 				)}
-				isCovered={imageCandidate !== undefined}
+				isCovered={imageCandidate !== undefined || generatorMode !== undefined}
 				title="Edit DJ"
 				onClose={onClose}
-				onSubmit={submit}
+				onSubmit={() => submit()}
+				onSubmitted={() => {
+					if (!generationPending.current) onClose();
+				}}
 				submitLabel="Save"
 				submittingLabel="Saving…"
 				cancelLabel="Cancel"
@@ -171,6 +189,7 @@ export const EditDJModal = ({
 					bio={{ value: bio, onChange: setBio }}
 				>
 					<EditDJImageField
+						onGenerate={() => setGeneratorMode("manual")}
 						title={dj?.title ?? "DJ"}
 						existingImage={existingImage}
 						image={image}
@@ -206,6 +225,23 @@ export const EditDJModal = ({
 					)}
 				</DJMetadataFields>
 			</FormModal>
+			{generatorMode !== undefined && (
+				<GenerateDJImageModal
+					onClose={() => {
+						generationPending.current = false;
+						setGeneratorMode(undefined);
+					}}
+					onSave={async (file) => {
+						if (generatorMode === "submit") {
+							await submit(file);
+							onClose();
+						} else {
+							setImageError(undefined);
+							confirmImageCandidate(file);
+						}
+					}}
+				/>
+			)}
 			{imageCandidate !== undefined && (
 				<ImageCropModal
 					file={imageCandidate}

@@ -1,0 +1,38 @@
+.preview canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.preview {
+	grid-column: 1 / -1;
+	width: min(400px, 100%);
+	min-width: 0;
+	justify-self: center;
+}
+
+.controls {
+	grid-column: 1 / -1;
+	display: flex;
+	justify-content: flex-start;
+}
+.regenerate {
+	padding: 10px 12px;
+	border: 1px solid black;
+	border-radius: 0;
+	background: white;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.regenerate:hover:not(:disabled) {
+	background: #eee;
+}
+.message {
+	grid-column: 1 / -1;
+	width: 100%;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.message[role="alert"] {
+	color: #ff2c2c;
+}

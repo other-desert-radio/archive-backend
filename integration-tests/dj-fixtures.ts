@@ -108,6 +108,13 @@ export const save = async (page: Page) => {
 		.getByRole("dialog", { name: "Edit DJ", exact: true })
 		.getByRole("button", { name: "Save", exact: true })
 		.click();
+	const generator = page.getByRole("dialog", {
+		name: "Generate DJ image",
+		exact: true,
+	});
+	if (await generator.isVisible()) {
+		await generator.getByRole("button", { name: "Save", exact: true }).click();
+	}
 	expect((await response).status()).toBe(200);
 	await expect(
 		page.getByRole("dialog", { name: "Edit DJ", exact: true }),
@@ -134,6 +141,15 @@ export const selectImage = async (page: Page) => {
 	).toBeVisible();
 };
 export const test = base.extend<{ dj: DJ }>({
+	page: async ({ page }, use) => {
+		await page.addInitScript(() =>
+			localStorage.setItem(
+				"odr-admin-user-preferences",
+				JSON.stringify({ djsViewMode: "table" }),
+			),
+		);
+		await use(page);
+	},
 	dj: async ({ request }, use) => {
 		await expect
 			.poll(

@@ -230,7 +230,7 @@ for (const withImage of [true, false]) {
 	});
 }
 
-test("undoes removal, cancels cropping, then removes both image variants", async ({
+test("undoes removal, cancels cropping, then generates replacement image variants", async ({
 	page,
 	request,
 	dj,
@@ -257,14 +257,12 @@ test("undoes removal, cancels cropping, then removes both image variants", async
 	await save(page);
 	await page.reload();
 	for (const variant of ["small", "large"]) {
-		await expect(await cellFor(page, dj.id, `image_${variant}`)).toHaveText(
-			"-",
+		expect((await imageBytes(request, dj.id, variant)).length).toBeGreaterThan(
+			0,
 		);
-		expect(
-			(await request.get(`/api/admin/djs/${dj.id}/image/${variant}`)).status(),
-		).toBe(404);
 	}
-	await expect((await openEditor(page, dj.id)).getByRole("img")).toHaveCount(0);
+	expect(await imageBytes(request, dj.id)).not.toEqual(before);
+	await expect((await openEditor(page, dj.id)).getByRole("img")).toHaveCount(1);
 });
 
 for (const label of ["title"])
@@ -423,6 +421,10 @@ test("creates a DJ with only a title", async ({ page, request }) => {
 			response.request().method() === "POST",
 	);
 	await dialog.getByRole("button", { name: "Submit", exact: true }).click();
+	await page
+		.getByRole("dialog", { name: "Generate DJ image", exact: true })
+		.getByRole("button", { name: "Save", exact: true })
+		.click();
 	const response = await responsePromise;
 	expect(response.status()).toBe(201);
 	const dj = await response.json();

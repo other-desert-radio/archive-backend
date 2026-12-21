@@ -3,6 +3,7 @@ import fieldStyles from "../../../shared/modal/labeled-form-control/labeled-form
 import styles from "./edit-dj-image-field.module.css";
 
 type Props = {
+	onGenerate: () => void;
 	title: string;
 	existingImage: string | undefined;
 	image: File | undefined;
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export const EditDJImageField = ({
+	onGenerate,
 	title,
 	existingImage,
 	image,
@@ -31,7 +33,7 @@ export const EditDJImageField = ({
 			{existingImage !== undefined &&
 				image === undefined &&
 				!isExistingImageRemoved && (
-					<div className={styles.imageActions}>
+					<div className={`${styles.imageActions} dj-image-controls`}>
 						<img
 							className={styles.currentImage}
 							src={existingImage}
@@ -53,12 +55,19 @@ export const EditDJImageField = ({
 						>
 							Remove
 						</button>
+						<button
+							className="dj-generate-image-button"
+							type="button"
+							onClick={onGenerate}
+						>
+							generate image
+						</button>
 					</div>
 				)}
 			{(existingImage === undefined ||
 				image !== undefined ||
 				isExistingImageRemoved) && (
-				<div className={styles.imageUploadActions}>
+				<div className={`${styles.imageUploadActions} dj-image-controls`}>
 					<ImageDropzone
 						name="image"
 						key={imageDropzoneKey}
@@ -77,6 +86,13 @@ export const EditDJImageField = ({
 							Undo
 						</button>
 					)}
+					<button
+						className="dj-generate-image-button"
+						type="button"
+						onClick={onGenerate}
+					>
+						generate image
+					</button>
 				</div>
 			)}
 			{isExistingImageRemoved && (

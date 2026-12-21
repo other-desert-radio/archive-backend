@@ -91,3 +91,40 @@ h1 {
 		--modal-padding: 20px;
 	}
 }
+
+.dj-image-generation-field {
+	display: contents;
+}
+.dj-image-controls {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+.dj-image-controls > div {
+	display: contents;
+}
+.dj-image-controls section {
+	flex: 1;
+}
+.dj-image-controls section img {
+	max-width: calc(100% - 24px);
+	height: auto;
+	aspect-ratio: 1;
+}
+.dj-generate-image-button {
+	flex: 0 0 auto;
+	min-height: var(--modal-control-height);
+	white-space: nowrap;
+	border-radius: 0;
+	font: inherit;
+	font-size: var(--modal-helper-size);
+	color: inherit;
+	background: white;
+	border: 1px solid black;
+	padding: 10px 12px;
+	cursor: pointer;
+}
+.dj-generate-image-button:hover:not(:disabled) {
+	background: #eee;
+}
