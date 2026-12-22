@@ -43,6 +43,22 @@ Cloudcast reads for upload review and edit reconciliation use the acting user's
 bearer token when connected. Bulk import refresh and linked-show refresh read
 public Mixcloud data anonymously.
 
+Outbound Mixcloud HTTP exchanges log `mixcloud.request` followed by
+`mixcloud.response` or `mixcloud.failure`, correlated by a provider `requestId`.
+The production client and paginated refresh (including `scripts/fetch-mixcloud`)
+record the method, URL, query parameters, explicitly supplied request headers,
+and every text form field. Multipart files record only filename, MIME type, and
+byte size; file bytes and local paths are never logged. Runtime-generated
+headers and multipart boundaries are omitted. Authorization headers, cookies,
+OAuth credentials/codes/state, and known credential echoes are redacted with a
+presence marker. Response logs contain only the provider request ID, HTTP
+status, and elapsed milliseconds until response headers arrive; response headers
+and bodies are omitted. Logging does not clone or consume provider responses.
+Browser authorization logs `mixcloud.authorization_prepared`; the server cannot
+observe that browser request's response. Transport failures log a safe
+classification without raw error text. Submitted titles, descriptions, and
+tracklists remain visible to log readers.
+
 Admins and editors use their own archive session for these routes. No route
 accepts a user or session ID from the browser. Responses use
 `Cache-Control: no-store`.
@@ -128,26 +144,26 @@ accepts a user or session ID from the browser. Responses use
   attempts without a recorded confirmation remain deferred to the
   [future recovery plan](plans/future/mixcloud-upload-recovery.md).
 
-  Diagnostic logs include the full provider response body and HTTP status, with
-  credential fields and the acting token redacted. Unknown response shapes are
-  logged and treated as unconfirmed; success currently requires HTTP success
-  plus JSON `{result:{success:true,key:"/account/slug/"}}` with no top-level or
-  nested error. Slugs accept percent-encoded non-ASCII bytes (for example,
-  `%C3%B6` for `ö`), retaining the provider key unchanged; encoded ASCII path
-  separators and traversal remain rejected. Upload lifecycle logs include byte
-  count, rejection reasons, detected codec/sample rate, cleanup, final status,
-  and elapsed milliseconds. The upload start records the declared request length
-  when available. Artwork receipt and validation are logged separately. Mixcloud
-  HTTP status is retained even if its response body cannot be read. Archive HTTP
-  413 responses and interrupted request bodies have their own events. Follow the
+  Diagnostic logs include the provider HTTP status and timing, without response
+  bodies or headers. Unknown response shapes are treated as unconfirmed; success
+  currently requires HTTP success plus JSON
+  `{result:{success:true,key:"/account/slug/"}}` with no top-level or nested
+  error. Slugs accept percent-encoded non-ASCII bytes (for example, `%C3%B6` for
+  `ö`), retaining the provider key unchanged; encoded ASCII path separators and
+  traversal remain rejected. Upload lifecycle logs include byte count, rejection
+  reasons, detected codec/sample rate, cleanup, final status, and elapsed
+  milliseconds. The upload start records the declared request length when
+  available. Artwork receipt and validation are logged separately. Mixcloud HTTP
+  status is retained even if its response body cannot be read. Archive HTTP 413
+  responses and interrupted request bodies have their own events. Follow the
   request ID in `docker compose logs -f api`. If the browser receives HTTP 413
   and there is no matching incoming request, check the production ingress logs
   for a rejection before the request reached the API; see the nginx upload limit
   guidance in [server installation](SERVER_INSTALL.md). MP3 receipt logs include
   the MIME type and byte limit; unexpected failures include the stage, error
   type, and error code when available, without raw error messages or paths.
-  Audio contents, request metadata values, token-bearing URLs, and temporary
-  paths are omitted.
+  Audio contents, credentials, token-bearing URLs, and temporary paths are
+  omitted. Provider request metadata is logged as described above.
 
 - `GET /api/admin/mixcloud/uploads/pending` returns all uploads with no linked
   archive Show, newest first, as `{uploadId,title,date,key,url}[]`. The date is
@@ -662,8 +678,8 @@ without a provider write and is logged. Readback confirms provider changes and
 reconciles eligible tracking snapshots. The archive tag and all submitted
 metadata are saved only after all current linked Shows succeed. The renamed
 identity's key and URL come from the existing cloudcast readback and override
-submitted Mixcloud metadata. Signed retries retain this confirmed identity.
-If synchronized Shows do not confirm one consistent identity, or another archive
+submitted Mixcloud metadata. Signed retries retain this confirmed identity. If
+synchronized Shows do not confirm one consistent identity, or another archive
 tag already owns its key, the saved key and URL are cleared so future operations
 match by title. Edits with no linked Shows retain the submitted metadata.
 Identity, assignments, links, and title conflicts are rechecked before saving.

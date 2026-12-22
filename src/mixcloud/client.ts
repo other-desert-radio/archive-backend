@@ -13,6 +13,11 @@ import {
 	type MixcloudEditResult,
 } from "./edit.js";
 import {
+	createLoggedMixcloudFetch,
+	logMixcloudAuthorization,
+	type MixcloudLog,
+} from "./request-logging.js";
+import {
 	type MixcloudUpload,
 	type MixcloudUploadResult,
 	uploadToMixcloud,
@@ -76,6 +81,7 @@ export class MixcloudClientError extends Error {
 }
 
 type ClientOptions = {
+	logger?: MixcloudLog;
 	fetcher?: (url: URL, options: RequestInit) => Promise<Response>;
 	timeoutMs?: number;
 };
@@ -84,12 +90,17 @@ type ClientOptions = {
 export const createMixcloudClient = (
 	config: MixcloudConfig,
 	{
-		fetcher = (url, options) => fetch(url, options),
+		fetcher: transport = (url, options) => fetch(url, options),
+		logger = () => undefined,
 		timeoutMs = 10_000,
 	}: ClientOptions = {},
 ): MixcloudClient => {
 	if (!Number.isFinite(timeoutMs) || timeoutMs < 1)
 		throw new Error("Mixcloud timeout must be a positive finite duration");
+	const fetcher = createLoggedMixcloudFetch(transport, logger, [
+		config.clientId,
+		config.clientSecret,
+	]);
 	const client: oauth.Client = { client_id: config.clientId };
 
 	return {
@@ -176,6 +187,7 @@ export const createMixcloudClient = (
 				response_type: "code",
 				state,
 			}).toString();
+			logMixcloudAuthorization(url, logger);
 			return url.toString();
 		},
 		async exchangeCode(parameters, expectedState) {

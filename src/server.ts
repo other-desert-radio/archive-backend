@@ -37,7 +37,9 @@ const start = async () => {
 	const mixcloudConfig = readMixcloudConfig(process.env);
 	const mixcloud = mixcloudConfig
 		? {
-				client: createMixcloudClient(mixcloudConfig),
+				client: createMixcloudClient(mixcloudConfig, {
+					logger: () => app?.log,
+				}),
 				store: createMixcloudStore(db, mixcloudConfig.tokenEncryptionKey),
 			}
 		: undefined;

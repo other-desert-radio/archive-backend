@@ -110,7 +110,6 @@ export const uploadMixcloudHandler =
 						elapsedMs: Date.now() - providerStartedAt,
 						failureStage: result.failureStage,
 						providerStatus: result.providerStatus,
-						responseBody: result.responseBody,
 					},
 					result.providerStatus === undefined
 						? `[Mixcloud Upload] no HTTP response from Mixcloud -- status: ${result.statusCode}`
