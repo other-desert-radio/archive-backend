@@ -346,7 +346,7 @@ test("cleans up artwork on provider failure", async () => {
 		const output = logs.join("");
 		expect(output).toContain("WebP artwork validated");
 		expect(output).toContain("Mixcloud responded -- HTTP 413");
-		expect(output).toContain("Request Entity Too Large");
+		expect(output).not.toContain("Request Entity Too Large");
 		expect(output).not.toContain("archive rejected the request");
 	} finally {
 		provider.mockRestore();

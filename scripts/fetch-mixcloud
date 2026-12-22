@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
+import Fastify from "fastify";
 import { fetchMixcloud } from "../src/admin/routes/mixcloud-imports/fetch-mixcloud.js";
 
-const source = await fetchMixcloud();
+const source = await fetchMixcloud(fetch, Fastify({ logger: true }).log);
 await Bun.write(new URL("../src/res/mixcloud.json", import.meta.url), `${JSON.stringify(source, null, 2)}\n`);
