@@ -402,11 +402,11 @@ Show transformer remains unchanged; `date` is a broadcast calendar date stored
 at midnight UTC and returned as an ISO timestamp for compatibility.
 
 `POST /api/admin/create-show` accepts JSON with required `title`, strict
-`YYYY-MM-DD` `date`, positive whole-second `duration`, absolute HTTP(S) `url`,
-an array of existing DJ IDs in `djs`, and required absolute HTTP(S)
-`mixcloud_image_small` and `mixcloud_image_large` URLs. Optional `tags` are
-titles. Optional `description` accepts up to 1000 characters and normalizes CRLF
-to LF. Like DJ bios, descriptions are edited as plain text and stored and
+`YYYY-MM-DD` `date`, positive whole-second `duration`, absolute HTTP(S) Mixcloud
+cloudcast `url`, an array of existing DJ IDs in `djs`, and required absolute
+HTTP(S) `mixcloud_image_small` and `mixcloud_image_large` URLs. Optional `tags`
+are titles. Optional `description` accepts up to 1000 characters and normalizes
+CRLF to LF. Like DJ bios, descriptions are edited as plain text and stored and
 returned as sanitized HTML with preserved line breaks. Omission preserves an
 existing description on edit; an empty string clears its text. The route trims
 text, validates real calendar dates and URLs, deduplicates DJ IDs and tag
