@@ -42,7 +42,7 @@ const adminApiRoutes = (
 		app.addHook("onRequest", accountAccessGuard(auth));
 		app.addHook("onRequest", requireSameOrigin);
 		app.addHook("onRequest", async (request) => {
-			request.log.info(
+			request.log.debug(
 				{
 					method: request.method,
 					url: requestPathForLog(request.url),

@@ -116,6 +116,17 @@ Edit `.env` before starting the stack:
   `3000`. Leave optional trusted origins empty unless additional browser origins
   are needed.
 
+PostgreSQL publishes its host port only on `127.0.0.1`; remote database clients
+need an SSH tunnel. The API uses the internal Compose network. After updating
+Compose, run `docker compose up -d --build` to recreate affected containers and
+apply the binding; do not remove the database volume.
+
+Routine HTTP request and admin request-received events, and missing static
+assets, log at debug level. The API logger defaults to info, so these events are
+omitted from `docker compose logs -f`. Unexpected errors and upload diagnostics
+remain visible. Existing log history is unchanged; use
+`docker compose logs -f --since 1m` to follow recent output.
+
 Host migration/admin commands connect to localhost using the PostgreSQL settings
 in `.env`. If `DATABASE_URL` is set in the shell, it takes precedence: ensure it
 targets this server's intended database. Compose supplies its own internal

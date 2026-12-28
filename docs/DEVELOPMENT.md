@@ -130,7 +130,9 @@ untracked; update `.env.example` when introducing required variables.
 
 Compose runs the API and PostgreSQL 16. Ports come from `PORT` and
 `POSTGRES_PORT` (normally 43827 and 5432). Database data persists in
-`archive_postgres_data`; container rebuilds do not apply migrations.
+`archive_postgres_data`; container rebuilds do not apply migrations. PostgreSQL
+is published only on host loopback (`127.0.0.1`), preserving local migration
+access without exposing the database port publicly.
 
 The API container uses the `postgres` service hostname. Host commands use
 `DATABASE_URL` when supplied; otherwise `src/db/db.ts` constructs a URL from
