@@ -359,8 +359,7 @@ export const ShowFormModal = ({
 								value={description}
 								onChange={setDescription}
 								textarea
-								maxLength={1000}
-								helper="Up to 1000 characters."
+								characterLimit={1000}
 							/>
 						</ShowTitleDateFields>
 						<ShowAssignmentFields
@@ -486,7 +485,13 @@ export const ShowFormModal = ({
 					}
 				}}
 				cancelLabel="Cancel"
+				validationError={
+					isNewShow && description.length > 1000
+						? "The description is too long."
+						: undefined
+				}
 				isSubmitDisabled={
+					(isNewShow && description.length > 1000) ||
 					(isNewShow &&
 						(!mixcloudConnected ||
 							mp3 === undefined ||

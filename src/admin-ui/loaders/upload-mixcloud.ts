@@ -30,6 +30,8 @@ export const uploadMixcloud = async (fields: {
 		body.set("tracklist", JSON.stringify(fields.tracklist));
 	body.set("mp3", fields.mp3);
 	if (fields.image !== undefined) body.set("image", fields.image);
+	const retryWarning =
+		"The upload outcome is unknown. Check Mixcloud before retrying to avoid a duplicate upload.";
 	let response: Response;
 	try {
 		response = await apiFetch("/api/admin/mixcloud/upload", {
@@ -38,7 +40,37 @@ export const uploadMixcloud = async (fields: {
 		});
 	} catch {
 		throw new Error(
-			"Unable to confirm upload. Check Mixcloud before trying again.",
+			`The archive could not receive the upload response. ${retryWarning}`,
+		);
+	}
+	const result: unknown = await response.json().catch(() => undefined);
+	if (isMatching({ success: false, uploaded: true, url: P.string }, result))
+		throw new Error(
+			`Uploaded to Mixcloud, but the pending show could not be saved. Do not upload again. Show: ${result.url}`,
+		);
+	if (isMatching({ success: false, source: "mixcloud" }, result)) {
+		if (isMatching({ providerStatus: P.number.int() }, result)) {
+			const rejected =
+				result.providerStatus >= 400 && result.providerStatus < 500;
+			const prefix = rejected
+				? `Mixcloud rejected the upload (HTTP ${result.providerStatus})`
+				: `Mixcloud upload returned HTTP ${result.providerStatus}`;
+			const warning = rejected ? "" : ` ${retryWarning}`;
+			if (isMatching({ failureStage: "response_body" }, result)) {
+				throw new Error(
+					`${prefix}. The response body could not be read. ${retryWarning}`,
+				);
+			}
+			if (
+				isMatching({ responseBody: P.string }, result) &&
+				result.responseBody.length > 0
+			) {
+				throw new Error(`${prefix} — ${result.responseBody}${warning}`);
+			}
+			throw new Error(`${prefix}. The response body was empty.${warning}`);
+		}
+		throw new Error(
+			`The archive received no HTTP response from Mixcloud. ${retryWarning}`,
 		);
 	}
 	if (response.status === 403)
@@ -48,15 +80,10 @@ export const uploadMixcloud = async (fields: {
 		throw new Error("Mixcloud rate limit reached. Wait before trying again.");
 	if (response.status === 502 || response.status === 504)
 		throw new Error(
-			"Unable to confirm Mixcloud upload. Check your Mixcloud account before retrying.",
+			`The archive upload endpoint returned HTTP ${response.status}. No Mixcloud response details are available. ${retryWarning}`,
 		);
 	if (response.status === 413)
 		throw new Error("The upload exceeds the allowed size or field limits.");
-	const result: unknown = await response.json();
-	if (isMatching({ success: false, uploaded: true, url: P.string }, result))
-		throw new Error(
-			`Uploaded to Mixcloud, but the pending show could not be saved. Do not upload again. Show: ${result.url}`,
-		);
 	if (
 		!response.ok ||
 		!isMatching(
@@ -70,7 +97,9 @@ export const uploadMixcloud = async (fields: {
 		)
 	)
 		throw new Error(
-			"Upload failed. Check your MP3, image, title, date, and tags.",
+			response.ok
+				? `The archive returned an invalid upload confirmation. ${retryWarning}`
+				: "Upload failed. Check your MP3, image, title, date, and tags.",
 		);
 	return result;
 };

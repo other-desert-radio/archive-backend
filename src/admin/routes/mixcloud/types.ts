@@ -47,7 +47,14 @@ export type DisconnectMixcloudRoute = {
 
 export type MixcloudUploadResponse =
 	| ({ success: true } & UploadedShowConfirmation)
-	| { success: false; uploaded?: true; key?: string; url?: string };
+	| { success: false; uploaded?: true; key?: string; url?: string }
+	| {
+			success: false;
+			source: "mixcloud";
+			providerStatus?: number;
+			responseBody?: string;
+			failureStage?: "request" | "response_body";
+	  };
 
 /** Provider upload and pending draft have both been confirmed. */
 export type UploadedShowConfirmation = {
