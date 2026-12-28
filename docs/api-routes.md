@@ -128,6 +128,14 @@ accepts a user or session ID from the browser. Responses use
   attempts without a recorded confirmation remain deferred to the
   [future recovery plan](plans/future/mixcloud-upload-recovery.md).
 
+  Failed provider uploads return `success: false`, `source: "mixcloud"`, and
+  optional `providerStatus`, credential-redacted `responseBody`, and
+  `failureStage` (`request` or `response_body`). The admin form displays the
+  upstream status and body for every provider failure, including HTTP success
+  with an invalid confirmation. Archive HTTP status mapping still applies, so
+  archive HTTP 502 can carry provider HTTP 413 or 500. Transport failures
+  without a provider response describe the upload outcome as unknown.
+
   Diagnostic logs include the full provider response body and HTTP status, with
   credential fields and the acting token redacted. Unknown response shapes are
   logged and treated as unconfirmed; success currently requires HTTP success
@@ -662,8 +670,8 @@ without a provider write and is logged. Readback confirms provider changes and
 reconciles eligible tracking snapshots. The archive tag and all submitted
 metadata are saved only after all current linked Shows succeed. The renamed
 identity's key and URL come from the existing cloudcast readback and override
-submitted Mixcloud metadata. Signed retries retain this confirmed identity.
-If synchronized Shows do not confirm one consistent identity, or another archive
+submitted Mixcloud metadata. Signed retries retain this confirmed identity. If
+synchronized Shows do not confirm one consistent identity, or another archive
 tag already owns its key, the saved key and URL are cleared so future operations
 match by title. Edits with no linked Shows retain the submitted metadata.
 Identity, assignments, links, and title conflicts are rechecked before saving.

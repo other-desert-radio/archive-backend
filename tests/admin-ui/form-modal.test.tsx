@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
 	FormModal,
+	LabeledFormControl,
 	SearchableMultiSelect,
 	TagsInput,
 } from "../../src/admin-ui/components/shared/modal/index.js";
@@ -142,4 +143,35 @@ test("hidden form actions retain Close but omit Save and Cancel", () => {
 	expect(markup).toContain('aria-label="Close"');
 	expect(markup).not.toContain('type="submit"');
 	expect(markup).not.toContain(">Cancel</button>");
+});
+
+test("description counter supports over-limit text and footer validation", () => {
+	for (const length of [1000, 1001]) {
+		const markup = renderToStaticMarkup(
+			<LabeledFormControl
+				id="description"
+				name="description"
+				label="description"
+				value={"a".repeat(length)}
+				onChange={() => undefined}
+				textarea
+				characterLimit={1000}
+			/>,
+		);
+		expect(markup).toContain(`${length} / 1000`);
+		expect(markup).not.toContain("maxLength");
+	}
+	const markup = renderToStaticMarkup(
+		<FormModal
+			{...defaults}
+			validationError="The description is too long."
+			isSubmitDisabled
+		>
+			<input />
+		</FormModal>,
+	);
+	expect(markup).toContain('role="alert">The description is too long.');
+	expect(markup.indexOf("The description is too long.")).toBeLessThan(
+		markup.indexOf('type="submit"'),
+	);
 });

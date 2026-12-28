@@ -73,3 +73,9 @@
 	border-color: #ff2c2c;
 	caret-color: #ff2c2c;
 }
+
+.counter {
+	margin: 4px 0 0;
+	text-align: right;
+	font-size: var(--modal-helper-size);
+}
