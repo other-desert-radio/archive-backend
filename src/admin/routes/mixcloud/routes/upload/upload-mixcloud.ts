@@ -7,6 +7,7 @@ import { AccountError, getAccountSession } from "../../../../../auth/access.js";
 import { sendFailure } from "../../send-failure.js";
 import type {
 	MixcloudRouteDependencies,
+	MixcloudUploadResponse,
 	UploadedShowConfirmation,
 	UploadMixcloudRoute,
 } from "../../types.js";
@@ -40,6 +41,9 @@ export const uploadMixcloudHandler =
 		let success = false;
 		let confirmation: UploadedShowConfirmation | undefined;
 		let providerKey: string | undefined;
+		let providerFailure:
+			| Extract<MixcloudUploadResponse, { source: "mixcloud" }>
+			| undefined;
 		try {
 			if (!integration) {
 				request.log.warn(
@@ -108,15 +112,36 @@ export const uploadMixcloudHandler =
 					{
 						statusCode: result.statusCode,
 						elapsedMs: Date.now() - providerStartedAt,
-						failureStage: result.failureStage,
-						providerStatus: result.providerStatus,
-						responseBody: result.responseBody,
+						...(result.failureStage === undefined
+							? {}
+							: { failureStage: result.failureStage }),
+						...(result.providerStatus === undefined
+							? {}
+							: { providerStatus: result.providerStatus }),
+						...(result.responseBody === undefined
+							? {}
+							: { responseBody: result.responseBody }),
 					},
 					result.providerStatus === undefined
 						? `[Mixcloud Upload] no HTTP response from Mixcloud -- status: ${result.statusCode}`
 						: `[Mixcloud Upload] Mixcloud responded -- HTTP ${result.providerStatus}`,
 				);
 				status = result.statusCode;
+				if (!result.success) {
+					providerFailure = {
+						success: false,
+						source: "mixcloud",
+						...(result.providerStatus === undefined
+							? {}
+							: { providerStatus: result.providerStatus }),
+						...(result.responseBody === undefined
+							? {}
+							: { responseBody: result.responseBody }),
+						...(result.failureStage === undefined
+							? {}
+							: { failureStage: result.failureStage }),
+					};
+				}
 				if (result.success) {
 					stage = "record_pending";
 					providerKey = result.key;
@@ -194,6 +219,7 @@ export const uploadMixcloudHandler =
 		);
 		if (confirmation)
 			return reply.code(200).send({ success: true, ...confirmation });
+		if (providerFailure) return reply.code(status).send(providerFailure);
 		return reply.code(status).send({
 			success: false,
 			...(providerKey

@@ -59,6 +59,7 @@ const send = async (
 	image?: File,
 	imageFirst = false,
 	logs?: string[],
+	expectedFailure: Record<string, unknown> = { success: false },
 ) => {
 	const app = Fastify({
 		logger: logs ? { stream: { write: (line) => logs.push(line) } } : false,
@@ -108,7 +109,7 @@ const send = async (
 				key: "/odr/show/",
 				url: "https://www.mixcloud.com/odr/show/",
 			});
-		else expect(response.json()).toEqual({ success: false });
+		else expect(response.json()).toEqual(expectedFailure);
 		expect(await temporaryUploads()).toEqual(before);
 		return response.statusCode;
 	} finally {
@@ -246,7 +247,18 @@ test("preserves provider rejection and cleans up the temporary file", async () =
 		statusCode: 502,
 	});
 	try {
-		expect(await send()).toBe(502);
+		expect(
+			await send(
+				{},
+				audio,
+				"show.mp3",
+				undefined,
+				undefined,
+				false,
+				undefined,
+				{ success: false, source: "mixcloud" },
+			),
+		).toBe(502);
 	} finally {
 		provider.mockRestore();
 	}
@@ -341,7 +353,12 @@ test("cleans up artwork on provider failure", async () => {
 	try {
 		const logs: string[] = [];
 		expect(
-			await send({}, audio, "show.mp3", undefined, cover, false, logs),
+			await send({}, audio, "show.mp3", undefined, cover, false, logs, {
+				success: false,
+				source: "mixcloud",
+				providerStatus: 413,
+				responseBody: "Request Entity Too Large",
+			}),
 		).toBe(502);
 		const output = logs.join("");
 		expect(output).toContain("WebP artwork validated");
@@ -424,7 +441,12 @@ test("distinguishes a pending-record failure after successful provider upload", 
 	try {
 		const logs: string[] = [];
 		expect(
-			await send({}, audio, "show.mp3", undefined, cover, false, logs),
+			await send({}, audio, "show.mp3", undefined, cover, false, logs, {
+				success: false,
+				source: "mixcloud",
+				providerStatus: 413,
+				responseBody: "Request Entity Too Large",
+			}),
 		).toBe(500);
 		const output = logs.join("");
 		expect(output).toContain('"errorCode":"08006"');
@@ -443,7 +465,18 @@ test("does not write pending records when the provider rejects the upload", asyn
 		statusCode: 502,
 	});
 	try {
-		expect(await send()).toBe(502);
+		expect(
+			await send(
+				{},
+				audio,
+				"show.mp3",
+				undefined,
+				undefined,
+				false,
+				undefined,
+				{ success: false, source: "mixcloud" },
+			),
+		).toBe(502);
 		expect(values).not.toHaveBeenCalled();
 	} finally {
 		provider.mockRestore();
@@ -540,3 +573,41 @@ test("validates and retains upload tracklists", async () => {
 		upload.mockRestore();
 	}
 });
+
+for (const failure of [
+	{
+		statusCode: 403,
+		providerStatus: 403,
+		responseBody: '{"error":"Forbidden"}',
+	},
+	{ statusCode: 502, providerStatus: 500, responseBody: "Provider failed" },
+	{ statusCode: 504, failureStage: "request" },
+] as const) {
+	test(`forwards provider diagnostics ${JSON.stringify(failure)}`, async () => {
+		const provider = spyOn(integration.client, "upload").mockResolvedValue({
+			success: false,
+			...failure,
+		});
+		try {
+			const { statusCode, ...diagnostics } = failure;
+			expect(
+				await send(
+					{},
+					audio,
+					"show.mp3",
+					undefined,
+					undefined,
+					false,
+					undefined,
+					{
+						success: false,
+						source: "mixcloud",
+						...diagnostics,
+					},
+				),
+			).toBe(statusCode);
+		} finally {
+			provider.mockRestore();
+		}
+	});
+}
