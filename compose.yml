@@ -1,5 +1,10 @@
 services:
   api:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "1"
     build:
       context: .
       args:
@@ -35,6 +40,11 @@ services:
         condition: service_healthy
 
   postgres:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "1"
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: "${POSTGRES_DB:?POSTGRES_DB is required}"

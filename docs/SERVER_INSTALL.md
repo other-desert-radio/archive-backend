@@ -121,6 +121,11 @@ need an SSH tunnel. The API uses the internal Compose network. After updating
 Compose, run `docker compose up -d --build` to recreate affected containers and
 apply the binding; do not remove the database volume.
 
+Docker keeps one JSON log file per API/PostgreSQL container, rotating at 20 MB
+and discarding older output (approximately 40 MB total for both services). Run
+`scripts/build-container-deployed` after updating to recreate the containers and
+apply these limits. `docker compose logs -f` continues to work.
+
 Routine HTTP request and admin request-received events, and missing static
 assets, log at debug level. The API logger defaults to info, so these events are
 omitted from `docker compose logs -f`. Unexpected errors and upload diagnostics
