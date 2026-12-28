@@ -1,0 +1,5 @@
+# Production-only scheduling; development and setup probes remain unscheduled.
+services:
+  api:
+    environment:
+      ARCHIVE_NIGHTLY_PUBLICATION: "true"

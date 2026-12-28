@@ -1,3 +1,4 @@
+export * from "./auto-publish.js";
 export * from "./checkout.js";
 export * from "./config.js";
 export * from "./git/index.js";

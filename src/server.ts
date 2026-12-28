@@ -9,20 +9,26 @@ import {
 	readMixcloudConfig,
 } from "./mixcloud/index.js";
 import {
+	createAutoPublishArchive,
 	createPublicationNotifications,
 	createPublicationRunner,
 	type PublicationNotifications,
 	type PublicationRunner,
 	readPublicationConfig,
+	readPublicationStatus,
 } from "./publication/index.js";
+
+import { startScheduler } from "./scheduler/index.js";
 
 const port = Number(process.env.PORT ?? 43827);
 let app: ReturnType<typeof buildApp> | undefined;
 let runner: PublicationRunner | undefined;
+let scheduler: ReturnType<typeof startScheduler> | undefined;
 let notifications: PublicationNotifications | undefined;
 
 const close = async () => {
 	try {
+		await scheduler?.close();
 		await notifications?.close();
 	} finally {
 		try {
@@ -53,6 +59,29 @@ const start = async () => {
 	app.addHook("onClose", close);
 	const address = await app.listen({ host: "0.0.0.0", port });
 	app.log.info(`Web server running at ${address}`);
+	if (process.env.ARCHIVE_NIGHTLY_PUBLICATION === "true") {
+		if (config.mode !== "remote") {
+			throw new Error(
+				"Nightly publication requires ARCHIVE_PUBLISH_MODE=remote",
+			);
+		}
+		scheduler = startScheduler(
+			[
+				{
+					name: "Auto publish archive",
+					entryPoint: createAutoPublishArchive({
+						readStatus: () => readPublicationStatus(db, config),
+						runner,
+						log: app.log,
+					}),
+					frequency: "daily",
+					time: "midnight",
+					timeZone: "America/Los_Angeles",
+				},
+			],
+			{ log: app.log },
+		);
+	}
 };
 
 start().catch(async (error: unknown) => {

@@ -516,11 +516,78 @@ another publisher or an interactive editing workflow.
 Apply reviewed database migrations before starting publication, then build and
 start the local API with `scripts/build-container`, which uses the base Compose
 file. For remote startup, use `scripts/build-container-deployed` to include the
-SSH credential mounts, or `scripts/setup-server` for initial setup. Publication
-is restricted to authenticated admins. The header appears for pending archive
-revisions; confirming Publish starts a durable server job. Closing or refreshing
-the page does not cancel it. Reopen the control to view progress and retained
-logs. Editors cannot read publication status, logs, or invoke jobs.
+SSH credential mounts and nightly publication, or `scripts/setup-server` for
+initial setup. Manual publication is restricted to authenticated admins. The
+header appears for pending archive revisions; confirming Publish starts a
+durable server job. Closing or refreshing the page does not cancel it. Reopen
+the control to view progress and retained logs. Editors cannot read publication
+status, logs, or invoke jobs.
+
+### Nightly publication
+
+`scripts/build-container-deployed` includes `compose.deployed.yml`, enabling
+`ARCHIVE_NIGHTLY_PUBLICATION=true` in the API container. Remote publication mode
+is required. The API checks once at midnight in `America/Los_Angeles`, including
+its daylight saving changes. Missed nights are skipped, including startup after
+midnight; there is no startup catch-up. Development containers and initial setup
+probes do not enable the scheduler.
+
+If no revisions are pending, no job is created. Otherwise the scheduler prepares
+a preview and publishes all pending edits through the existing runner, without
+human review, as `nightly-publication`. It respects existing publication locks,
+preview reservations, and checkout safeguards. Running jobs are skipped; failed
+or interrupted jobs remain blocked until an administrator uses Retry.
+Check/start errors are logged and are not retried that night.
+
+Startup, checks, skips, starts (with job IDs), and check errors appear in
+`docker compose logs --follow api`. Job stages, final results, and detailed
+publication errors remain in the admin publication history. The configured
+`ARCHIVE_PUBLISH_BRANCH` is used; use `main` to deploy the public site. When
+recreating deployed containers manually, include all three files:
+`-f compose.yml -f compose.remote.yml -f compose.deployed.yml`.
+
+### Scheduled functions
+
+`startScheduler` from `src/scheduler/index.ts` takes a list of named tasks and a
+logger. Each task supplies a synchronous or async `entryPoint`,
+`frequency: "daily"`, `time: "midnight"`, and an IANA timezone. These literal
+types support only the schedule currently needed; extend them when another
+schedule is required:
+
+```ts
+const scheduler = startScheduler(
+  [
+    {
+      name: "Auto publish archive",
+      entryPoint: autoPublishArchive,
+      frequency: "daily",
+      time: "midnight",
+      timeZone: "America/Los_Angeles",
+    },
+  ],
+  { log: app.log },
+);
+
+await scheduler.close(); // During server shutdown.
+```
+
+Each task has one timeout for its next occurrence; there is no clock polling.
+After the function finishes, the next future occurrence is calculated, so a
+function never overlaps itself and missed runs are not replayed. A timer may
+execute within its scheduled minute; waking 60 seconds or more late skips that
+occurrence. Startup always schedules a future occurrence, including when startup
+falls within the scheduled minute. Midnight is the next local calendar date
+boundary, so daylight saving changes do not require time-string parsing.
+
+The scheduler logs each task's name, next run, start, completion, missed run,
+and failure. Errors do not retry that occurrence or prevent future daily runs.
+Task-specific diagnostics belong in the task or its existing job history; raw
+thrown errors are excluded from generic logs. For publication, scheduler
+completion means the check finished and any durable job was started; the
+publication history records the eventual push result. `close()` cancels timers
+and awaits active functions before other services are shut down.
+
+### Publication results and recovery
 
 A successful local job means generated assets were written to the configured
 checkout. A successful remote job means generated files were pushed to GitHub,
