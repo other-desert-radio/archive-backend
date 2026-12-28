@@ -180,6 +180,7 @@ export type SpecialsTable = {
 };
 
 export type ShowsTable = {
+	mixcloud_key: ColumnType<string, never, never>;
 	special_id: number | null;
 	id: Generated<number>;
 	createdAt: Generated<Date>;

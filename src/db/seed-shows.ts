@@ -8,7 +8,7 @@ export const dummyShows = [
 		duration: 3600,
 		mixcloud_image_small: "https://placehold.co/400x400.webp",
 		mixcloud_image_large: "https://placehold.co/1024x1024.webp",
-		url: "https://example.com/shows/desert-frequencies",
+		url: "https://www.mixcloud.com/odr/desert-frequencies",
 	},
 	{
 		title: "Night Drive Radio",
@@ -16,7 +16,7 @@ export const dummyShows = [
 		duration: 5400,
 		mixcloud_image_small: "https://placehold.co/400x400.webp",
 		mixcloud_image_large: "https://placehold.co/1024x1024.webp",
-		url: "https://example.com/shows/night-drive-radio",
+		url: "https://www.mixcloud.com/odr/night-drive-radio",
 	},
 	{
 		title: "Cactus Bloom",
@@ -24,7 +24,7 @@ export const dummyShows = [
 		duration: 2700,
 		mixcloud_image_small: "https://placehold.co/400x400.webp",
 		mixcloud_image_large: "https://placehold.co/1024x1024.webp",
-		url: "https://example.com/shows/cactus-bloom",
+		url: "https://www.mixcloud.com/odr/cactus-bloom",
 	},
 	{
 		title: "Static on the Mesa",
@@ -32,7 +32,7 @@ export const dummyShows = [
 		duration: 4500,
 		mixcloud_image_small: "https://placehold.co/400x400.webp",
 		mixcloud_image_large: "https://placehold.co/1024x1024.webp",
-		url: "https://example.com/shows/static-on-the-mesa",
+		url: "https://www.mixcloud.com/odr/static-on-the-mesa",
 	},
 	{
 		title: "Afterhours Signal",
@@ -40,7 +40,7 @@ export const dummyShows = [
 		duration: 3600,
 		mixcloud_image_small: "https://placehold.co/400x400.webp",
 		mixcloud_image_large: "https://placehold.co/1024x1024.webp",
-		url: "https://example.com/shows/afterhours-signal",
+		url: "https://www.mixcloud.com/odr/afterhours-signal",
 	},
 ] as const;
 

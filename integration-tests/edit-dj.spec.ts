@@ -81,7 +81,7 @@ test("displays every column and preserves linked shows and inherited tags", asyn
 			title: `Show ${dj.title}`,
 			date: "2026-09-24",
 			duration: 3600,
-			url: "https://example.test/show",
+			url: "https://www.mixcloud.com/odr/show/",
 			djs: [dj.id],
 			tags: [inheritedTitle],
 		},

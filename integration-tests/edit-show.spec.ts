@@ -22,7 +22,7 @@ for (const [field, value] of [
 	["duration", "2:00:01"],
 	["mixcloud_image_small", "https://example.test/replacement-small.jpg"],
 	["mixcloud_image_large", "https://example.test/replacement.jpg"],
-	["url", "https://example.test/replacement"],
+	["url", "https://www.mixcloud.com/odr/replacement/"],
 ] as const) {
 	test(`edits ${field} and persists through reload and reopening`, async ({
 		page,

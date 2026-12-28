@@ -386,8 +386,15 @@ description text          -- nullable sanitized HTML
 tracklist   jsonb not null -- ordered array, default []
 mixcloud_image_large text not null -- Mixcloud image URL
 mixcloud_image_small text not null -- Mixcloud image URL
-url         text          -- audio source URL
+url         text          -- Mixcloud cloudcast URL
+mixcloud_key text not null -- stored, generated from url
 ```
+
+Migration `0055_add_show_mixcloud_key` backfills the stored key from the Show
+URL as `/account/slug/` and keeps it in sync with future URL edits. The URL must
+identify a cloudcast on `mixcloud.com` or `www.mixcloud.com`. Apply the
+migration after correcting any existing URLs that lack a recognized cloudcast
+path. Rollback drops the key and preserves the URL.
 
 `description` is nullable text containing sanitized HTML, using the DJ bio
 format. Migration `0038` adds the column; `0041` converts existing plain text
