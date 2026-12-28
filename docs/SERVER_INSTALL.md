@@ -211,6 +211,12 @@ for role and session details, including CLI recovery with
 
 ## 6. Archive publication setup
 
+`scripts/build-container-deployed` also enables nightly publication at midnight
+Los Angeles time inside the API container. It publishes all pending edits, skips
+unchanged or missed nights, and leaves failures for manual Retry. See
+[nightly publication](DEVELOPMENT.md#nightly-publication) for logs and
+operation.
+
 Before building or starting the API in step 4, follow the
 [publication checkout and SSH instructions](DEVELOPMENT.md#prepare-the-dedicated-checkout-and-ssh-files).
 Remote mode requires the dedicated checkout, deploy key, and verified

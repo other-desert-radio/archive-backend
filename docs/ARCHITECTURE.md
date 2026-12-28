@@ -28,6 +28,11 @@ exported files.
 - `src/publication/`: durable jobs, revision snapshots, advisory-lock ownership,
   safe Git publication/recovery, and notifications. Jobs continue independently
   of browser connections. Credentials belong to the runtime, outside the image.
+- `src/scheduler/`: named daily function tasks with timezone-aware one-shot
+  timers, lifecycle logs, and graceful shutdown; missed occurrences are skipped.
+- `src/publication/auto-publish.ts`: deployed-only midnight Los Angeles checks,
+  using the shared runner and previews for unattended publication. Failed jobs
+  retain manual recovery.
 - `src/publication/preview.ts`: short-lived, owner-scoped reviewed documents
   held in memory for both publication modes. `preview-diff.ts` summarizes added,
   changed, and removed names; `snapshot.ts` reads archive data and its revision
