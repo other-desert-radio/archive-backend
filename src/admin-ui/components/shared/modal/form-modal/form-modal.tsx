@@ -48,6 +48,7 @@ type FormModalProps = {
 	submittingLabel?: string;
 	cancelLabel: string;
 	actionHelper?: string;
+	validationError?: string | undefined;
 	headerContent?: ReactNode | HeaderContentRenderer;
 	navigationAction?: ModalAction;
 	previousNavigationAction?: ModalAction;
@@ -77,6 +78,7 @@ export const FormModal = ({
 	submittingLabel = "Submitting…",
 	cancelLabel,
 	actionHelper,
+	validationError,
 	headerContent,
 	navigationAction,
 	previousNavigationAction,
@@ -279,9 +281,9 @@ export const FormModal = ({
 							>
 								{children}
 							</fieldset>
-							{error !== undefined && (
+							{(validationError ?? error) !== undefined && (
 								<p className={styles.error} role="alert">
-									{error}
+									{validationError ?? error}
 								</p>
 							)}
 							{actionHelper !== undefined && (

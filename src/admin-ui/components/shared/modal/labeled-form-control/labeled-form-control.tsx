@@ -19,6 +19,7 @@ type LabeledFormControlProps = {
 	required?: boolean;
 	textarea?: boolean;
 	helper?: string;
+	characterLimit?: number;
 	trailingContent?: ReactNode;
 	error?: string;
 };
@@ -42,6 +43,7 @@ export const LabeledFormControl = ({
 	required = false,
 	textarea = false,
 	helper,
+	characterLimit,
 	trailingContent,
 	error,
 }: LabeledFormControlProps) => (
@@ -97,6 +99,14 @@ export const LabeledFormControl = ({
 						<div className={styles.trailing}>{trailingContent}</div>
 					)}
 				</div>
+			)}
+			{characterLimit !== undefined && (
+				<p
+					className={`${styles.counter} ${value.length > characterLimit ? styles.fieldError : ""}`}
+					aria-live="polite"
+				>
+					{value.length} / {characterLimit}
+				</p>
 			)}
 			{(helper !== undefined || error !== undefined) && (
 				<p
