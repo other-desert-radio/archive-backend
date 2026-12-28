@@ -394,7 +394,7 @@ for (const width of [1280, 390, 320]) {
 			exact: true,
 		});
 		await expect(source).toHaveValue("");
-		await expect(format).toHaveValue("Song - Artist");
+		await expect(format).toHaveValue("##. Song - Artist");
 		await expect(
 			editor.getByRole("button", { name: "Save", exact: true }),
 		).toBeDisabled();
@@ -402,7 +402,7 @@ for (const width of [1280, 390, 320]) {
 			name: "Divider",
 			exact: true,
 		});
-		await expect(divider).toHaveValue(" — ");
+		await expect(divider).toHaveValue("-");
 		await divider.fill(" - ");
 		await format.selectOption("Artist - Song");
 		await source.fill("JOE HARVEY-WHYTE - Rørvikelva\nXEXA - Kizomba 003");
@@ -484,8 +484,8 @@ for (const width of [1280, 390, 320]) {
 			.getByRole("button", { name: "Add tracklist", exact: true })
 			.click();
 		await expect(source).toHaveValue("");
-		await expect(format).toHaveValue("Song - Artist");
-		await expect(divider).toHaveValue(" — ");
+		await expect(format).toHaveValue("##. Song - Artist");
+		await expect(divider).toHaveValue("-");
 	});
 }
 
@@ -510,13 +510,13 @@ test("custom dividers regenerate literal matches and line numbers follow source 
 	const save = editor.getByRole("button", { name: "Save", exact: true });
 	const rows = editor.getByRole("group", { name: /^Tracklist row / });
 	const numbers = editor.locator("pre[aria-hidden=true]");
-	await expect(divider).toHaveValue(" — ");
-	await expect(format.locator("option:checked")).toHaveText("Song — Artist");
+	await expect(divider).toHaveValue("-");
+	await expect(format.locator("option:checked")).toHaveText("##. Song-Artist");
 	await expect(numbers).toHaveText("1");
-	await source.fill("Song — Artist\n\nMissing divider");
+	await source.fill("1. Song - Artist\n\nMissing divider");
 	await expect(numbers).toHaveText("1\n2\n3");
 	await expect(editor.getByRole("alert")).toContainText(
-		"Line 3: Expected Song — Artist.",
+		"Line 3: Expected ##. Song-Artist.",
 	);
 	await expect(rows).toHaveCount(1);
 	await source.focus();
@@ -525,7 +525,7 @@ test("custom dividers regenerate literal matches and line numbers follow source 
 	await divider.fill("$&");
 	await expect(rows).toHaveCount(0);
 	await expect(save).toBeDisabled();
-	await expect(format.locator("option:checked")).toHaveText("Song$&Artist");
+	await expect(format.locator("option:checked")).toHaveText("##. Song$&Artist");
 	await source.fill("Song$&Artist");
 	await expect(rows.nth(0).getByLabel("song", { exact: true })).toHaveValue(
 		"Song",
@@ -620,7 +620,7 @@ test("Automatic replaces edited rows from source and format, reports errors and 
 		"Last song",
 	);
 	await expect(editor.getByRole("alert")).toContainText(
-		"Line 3: Expected Song - Artist.",
+		"Line 3: Expected ##. Song - Artist.",
 	);
 	await expect(source).toHaveAttribute("aria-invalid", "true");
 	await expect(save).toBeDisabled();
