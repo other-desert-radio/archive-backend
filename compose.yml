@@ -1,5 +1,10 @@
 services:
   api:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "1"
     build:
       context: .
       args:
@@ -35,13 +40,18 @@ services:
         condition: service_healthy
 
   postgres:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "1"
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: "${POSTGRES_DB:?POSTGRES_DB is required}"
       POSTGRES_USER: "${POSTGRES_USER:?POSTGRES_USER is required}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
     ports:
-      - "${POSTGRES_PORT:?POSTGRES_PORT is required}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:?POSTGRES_PORT is required}:5432"
     volumes:
       - archive_postgres_data:/var/lib/postgresql/data
     healthcheck:

@@ -20,17 +20,18 @@ export const buildApp = (
 	const app = Fastify({
 		disableRequestLogging: true,
 		logger: {
+			level: "info",
 			timestamp: () => `,"timestamp":"${new Date().toISOString()}"`,
 			stream: new PrettyLogStream(),
 		},
 	});
 	app.addHook("onRequest", async (request) => {
-		request.log.info(
+		request.log.debug(
 			`[HTTP] incoming request -- method: ${request.method}, url: ${requestPathForLog(request.url)}`,
 		);
 	});
 	app.addHook("onResponse", async (request, reply) => {
-		request.log.info(
+		request.log.debug(
 			`[HTTP] request completed -- method: ${request.method}, url: ${requestPathForLog(request.url)}, status: ${reply.statusCode}`,
 		);
 	});

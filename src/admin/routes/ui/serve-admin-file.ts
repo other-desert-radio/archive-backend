@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isMatching } from "ts-pattern";
 export const serveAdminFile = async (
 	adminUiRoot: string,
 	request: FastifyRequest,
@@ -21,7 +22,11 @@ export const serveAdminFile = async (
 		const file = await readFile(filePath);
 		return reply.type(contentTypeFor(filePath)).send(file);
 	} catch (error) {
-		request.log.error(error, "Unable to load admin UI asset");
+		if (wildcard && isMatching({ code: "ENOENT" }, error)) {
+			request.log.debug("Admin UI asset not found");
+		} else {
+			request.log.error(error, "Unable to load admin UI asset");
+		}
 		return reply.code(wildcard ? 404 : 503).send({
 			error: wildcard ? "Not Found" : "Admin UI is unavailable",
 		});
