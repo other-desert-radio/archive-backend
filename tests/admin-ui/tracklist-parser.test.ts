@@ -8,10 +8,12 @@ import {
 for (const parser of tracklistParsers) {
 	test(`parses ${parser.title}, trims fields and ignores blank lines`, () => {
 		const line =
-			parser.title === "Song - Artist"
+			parser.title !== "Artist - Song"
 				? " Rørvikelva — JOE HARVEY-WHYTE "
 				: " JOE HARVEY-WHYTE — Rørvikelva ";
-		expect(parseTracklist(`\r\n${line}\r\n \r\n${line}\n`, parser)).toEqual({
+		expect(
+			parseTracklist(`\r\n${line}\r\n \r\n${line}\n`, parser, " — "),
+		).toEqual({
 			entries: Array.from({ length: 2 }, () => ({
 				artist: "JOE HARVEY-WHYTE",
 				song: "Rørvikelva",
@@ -51,7 +53,7 @@ test("retains valid rows and reports original line numbers for invalid lines", (
 	expect(result.errors).toEqual(
 		[3, 4, 5, 6, 7].map((line) => ({
 			line,
-			message: "Expected Song - Artist.",
+			message: "Expected ##. Song - Artist.",
 		})),
 	);
 });
@@ -81,7 +83,7 @@ test("custom dividers are literal text in both formats, including regex syntax",
 	]) {
 		for (const parser of tracklistParsers) {
 			const text =
-				parser === defaultTracklistParser
+				parser.title !== "Artist - Song"
 					? `Song${divider}Artist`
 					: `Artist${divider}Song`;
 			expect(parseTracklist(text, parser, divider)).toEqual({
@@ -100,9 +102,9 @@ test("requires the configured divider, including its spaces", () => {
 		"Song —Artist",
 		"Song— Artist",
 	]) {
-		expect(parseTracklist(text, defaultTracklistParser)).toEqual({
+		expect(parseTracklist(text, defaultTracklistParser, " — ")).toEqual({
 			entries: [],
-			errors: [{ line: 1, message: "Expected Song — Artist." }],
+			errors: [{ line: 1, message: "Expected ##. Song — Artist." }],
 		});
 	}
 });
@@ -119,5 +121,27 @@ test("empty dividers produce errors rather than splitting each character", () =>
 test("divider text stays literal in error messages", () => {
 	expect(
 		parseTracklist("Missing divider", defaultTracklistParser, "$&").errors,
-	).toEqual([{ line: 1, message: "Expected Song$&Artist." }]);
+	).toEqual([{ line: 1, message: "Expected ##. Song$&Artist." }]);
+});
+
+test("default format strips optional numbering and whitespace", () => {
+	for (const prefix of ["", "1 ", "2. ", "17.\t  ", "100   "]) {
+		expect(
+			parseTracklist(`  ${prefix}Song  -  Artist  `, defaultTracklistParser),
+		).toEqual({
+			entries: [{ song: "Song", artist: "Artist", start_time: null }],
+			errors: [],
+		});
+	}
+});
+test("plain formats preserve names starting with numbers", () => {
+	for (const parser of tracklistParsers.filter(
+		(parser) => parser !== defaultTracklistParser,
+	)) {
+		expect(parseTracklist("1. Name - 2 Artist", parser).entries).toEqual([
+			parser.title === "Song - Artist"
+				? { song: "1. Name", artist: "2 Artist", start_time: null }
+				: { artist: "1. Name", song: "2 Artist", start_time: null },
+		]);
+	}
 });

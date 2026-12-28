@@ -6,16 +6,23 @@ export type TracklistParser = {
 	hasTimestamps: boolean;
 };
 
-export const defaultTracklistDivider = " — ";
+export const defaultTracklistDivider = "-";
 
 export const defaultTracklistParser: TracklistParser = {
-	title: "Song - Artist",
-	expression: (divider) => new RegExp(`^(?<song>.+?)${divider}(?<artist>.+)$`),
+	title: "##. Song - Artist",
+	expression: (divider) =>
+		new RegExp(`^(?:\\d+\\.?\\s+)?(?<song>.+?)${divider}(?<artist>.+)$`),
 	hasTimestamps: false,
 };
 
 export const tracklistParsers: TracklistParser[] = [
 	defaultTracklistParser,
+	{
+		title: "Song - Artist",
+		expression: (divider) =>
+			new RegExp(`^(?<song>.+?)${divider}(?<artist>.+)$`),
+		hasTimestamps: false,
+	},
 	{
 		title: "Artist - Song",
 		expression: (divider) =>

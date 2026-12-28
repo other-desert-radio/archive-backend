@@ -271,10 +271,12 @@ tracklists open in Automatic; existing tracklists open in Manual. Save and
 Cancel remain outside both panes. Automatic shows a gray “Paste tracklist below”
 label vertically centered with trailing Divider and Format controls. Each
 control has its label beside it; Divider comes before Format. The divider is
-arbitrary literal text, defaulting to `—` including surrounding spaces. Regex
+arbitrary literal text, defaulting to `-` without surrounding spaces. Regex
 characters are escaped before insertion into the parser; empty dividers prevent
-parsing. Format offers song/artist and artist/song order, displaying the
-selected divider in each title. Source text, divider, and format are retained
+parsing. Format defaults to `##. Song - Artist`, stripping an optional leading
+number and optional period followed by whitespace, then trimming fields. Plain
+`Song - Artist` and `Artist - Song` preserve names beginning with numbers. All
+formats display the selected divider in each title. Source text, divider, and format are retained
 across mode switches. Source or divider edits count as unsaved changes. Each
 nonblank line is parsed immediately when text, divider, or format changes,
 splitting at the first exact occurrence of the divider. Unicode and other
@@ -286,7 +288,7 @@ border around the whole box, including its gutter. Valid lines render editable
 artist/song/type rows underneath the paste box; blank source has no rows. Type
 defaults to song and retains the existing chapter behavior. Automatic omits
 Remove and Add track; timestamp visibility follows the parser capability, and
-both current formats hide timestamps and produce unknown offsets. Invalid lines
+all current formats hide timestamps and produce unknown offsets. Invalid lines
 show errors with their original line numbers in a keyboard-scrollable list.
 Automatic Save is disabled while errors exist or no tracks have parsed.
 
