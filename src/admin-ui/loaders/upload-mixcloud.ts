@@ -41,6 +41,29 @@ export const uploadMixcloud = async (fields: {
 			"Unable to confirm upload. Check Mixcloud before trying again.",
 		);
 	}
+	const result: unknown = await response.json().catch(() => undefined);
+	if (isMatching({ success: false, uploaded: true, url: P.string }, result))
+		throw new Error(
+			`Uploaded to Mixcloud, but the pending show could not be saved. Do not upload again. Show: ${result.url}`,
+		);
+	if (isMatching({ success: false, source: "mixcloud" }, result)) {
+		if (isMatching({ providerStatus: P.number.int() }, result)) {
+			const prefix = `Mixcloud upload returned HTTP ${result.providerStatus}`;
+			if (isMatching({ failureStage: "response_body" }, result)) {
+				throw new Error(`${prefix}. The response body could not be read.`);
+			}
+			if (
+				isMatching({ responseBody: P.string }, result) &&
+				result.responseBody.length > 0
+			) {
+				throw new Error(`${prefix} — ${result.responseBody}`);
+			}
+			throw new Error(`${prefix}. The response body was empty.`);
+		}
+		throw new Error(
+			"The archive received no HTTP response from Mixcloud. The upload outcome is unknown.",
+		);
+	}
 	if (response.status === 403)
 		throw new Error("Reconnect Mixcloud before uploading again.");
 	if (response.status === 503) throw new Error("Mixcloud is not configured.");
@@ -48,15 +71,10 @@ export const uploadMixcloud = async (fields: {
 		throw new Error("Mixcloud rate limit reached. Wait before trying again.");
 	if (response.status === 502 || response.status === 504)
 		throw new Error(
-			"Unable to confirm Mixcloud upload. Check your Mixcloud account before retrying.",
+			`The archive upload endpoint returned HTTP ${response.status}. No Mixcloud response details are available.`,
 		);
 	if (response.status === 413)
 		throw new Error("The upload exceeds the allowed size or field limits.");
-	const result: unknown = await response.json();
-	if (isMatching({ success: false, uploaded: true, url: P.string }, result))
-		throw new Error(
-			`Uploaded to Mixcloud, but the pending show could not be saved. Do not upload again. Show: ${result.url}`,
-		);
 	if (
 		!response.ok ||
 		!isMatching(
