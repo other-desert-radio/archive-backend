@@ -464,6 +464,7 @@ test("application request/response logs omit callback query strings, including u
 	for (const role of ["editor", "anonymous"]) {
 		const { authentication, integration } = await setup({ role });
 		const app = buildApp(authentication, undefined, integration);
+		app.log.level = "debug";
 		apps.push(app);
 		const messages: string[] = [];
 		const logging = spyOn(process.stdout, "write").mockImplementation(
