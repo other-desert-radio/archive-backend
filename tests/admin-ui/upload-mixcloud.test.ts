@@ -128,7 +128,9 @@ for (const [status, body] of [
 				},
 				{ status: status === 200 ? 502 : status },
 			),
-			`Mixcloud upload returned HTTP ${status} — ${body}`,
+			status >= 400 && status < 500
+				? `Mixcloud rejected the upload (HTTP ${status}) — ${body}`
+				: `Mixcloud upload returned HTTP ${status} — ${body}`,
 		);
 	});
 }
@@ -189,4 +191,43 @@ test("handles missing provider diagnostics and gateway bodies", async () => {
 		Response.json({ success: false }, { status: 403 }),
 		"Reconnect Mixcloud",
 	);
+});
+
+test("unconfirmed uploads retain duplicate prevention guidance", async () => {
+	const warning =
+		"The upload outcome is unknown. Check Mixcloud before retrying to avoid a duplicate upload.";
+	for (const response of [
+		Response.json(
+			{
+				success: false,
+				source: "mixcloud",
+				providerStatus: 200,
+				failureStage: "response_body",
+			},
+			{ status: 502 },
+		),
+		Response.json(
+			{
+				success: false,
+				source: "mixcloud",
+				providerStatus: 200,
+				responseBody: '{"unexpected":true}',
+			},
+			{ status: 502 },
+		),
+		Response.json(
+			{
+				success: false,
+				source: "mixcloud",
+				providerStatus: 200,
+				responseBody: "",
+			},
+			{ status: 502 },
+		),
+		Response.json({ success: true }),
+		new Response("Gateway error", { status: 502 }),
+		new Response("Gateway timeout", { status: 504 }),
+	]) {
+		await expectFailure(response, warning);
+	}
 });
